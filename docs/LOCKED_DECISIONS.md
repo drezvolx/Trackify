@@ -970,6 +970,25 @@ User menyetujui pergantian palet solid menjadi gradien monokrom. Keputusan:
   `TrackifyMockupPalette` sudah digantikan `TrackifyColors` (§4.9). `ScreenTitle`, bottom nav, orientasi
   portrait, dan token dialog tidak berubah.
 
+### 3 Des 2026 — Fase 19: palet netral 14 token (amandemen tema)
+
+User menyetujui penggantian seluruh palet tema dengan 14 token netral dan memilih paket **palet + polish**.
+Kontrak satu sumber warna tidak berubah; yang berubah hanya nilai dan pemetaan token.
+
+- `res/values/colors.xml` mendefinisikan token mentah sekali: `neutral_black`, `neutral_950`, `neutral_900`,
+  `neutral_850`, `neutral_800`, `neutral_700`, `neutral_500`, `neutral_400`, `neutral_300`, `neutral_200`,
+  `neutral_100`, `neutral_50`, `neutral_white`, `neutral_ink`. Semua `AARRGGBB` monokrom. Token semantik
+  memakai referensi `@color`, sehingga satu perubahan palet cukup satu tempat.
+- Dark: background `900`, background end `950`, surface `850`, raised `800`, line `700`, ink `White`,
+  mute `400`, segment `500`. Light: background `100`, surface `50`, raised `200`, line `300`, ink `Ink`,
+  mute `500`, segment `300`. Gradien hero: dark `700/850/950`, light `700/800/900`.
+- Turunan alpha (`inverse_mute`, `inverse_track`, `inverse_line`, `launcher_shadow`) tetap berasal dari
+  White/Black dan bukan warna baru.
+- Visual polish hanya hierarchy warna lewat `TrackifyColors`, `TrackifyGradients`, `TrackifyTheme`, dan
+  `TrackifyMockupTheme`. **Dilarang** mengubah bentuk `TrackifyCard`/`TrackifyDialog`, outline tombol, skala spacing
+  4/8/12/16/24, `ScreenTitle`, tipografi, bottom nav, tema otomatis, orientasi portrait, atau format Bagikan Lokasi.
+- Tidak ada bump versi, tag, rilis, DB v9, atau autobackup akibat amandemen ini.
+
 ### 24 Nov 2026 — Fase 16: typography
 
 User menyetujui judul lebih tebal, angka tabular, dan koordinat monospaced. Keputusan:

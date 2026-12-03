@@ -10,7 +10,8 @@ import com.blankpages.trackify.R
  *
  * Kontrak: `colors.xml` adalah satu-satunya sumber warna. File Kotlin UI dilarang
  * memanggil `Color(...)`, `Color.Black`, `Color.White`, `Color.Transparent`, atau
- * `colorResource(...)` langsung; semua lewat objek ini.
+ * `colorResource(...)` langsung; semua lewat objek ini. Palet netral 14 token dipetakan
+ * ke token semantik di XML, jadi perubahan palet cukup satu tempat.
  */
 object TrackifyColors {
     val Transparent: Color
@@ -66,6 +67,9 @@ object TrackifyColors {
 
     val HeroLightMid: Color
         @Composable get() = colorResource(R.color.trackify_hero_light_mid)
+
+    val HeroLightEnd: Color
+        @Composable get() = colorResource(R.color.trackify_hero_light_end)
 
     val HeroDarkStart: Color
         @Composable get() = colorResource(R.color.trackify_hero_dark_start)

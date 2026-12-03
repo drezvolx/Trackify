@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.sp
 /** Meneruskan pilihan sistem ke token gradien tanpa menyimpan preferensi tema. */
 val LocalTrackifyDarkTheme = compositionLocalOf { false }
 
-/** Tema tunggal app: Royal Charcoal / Pure Charcoal (monokrom gradien) + Geist. */
+/** Tema tunggal app: palet netral 14 token (3 Des 2026) dengan gradien monokrom + Geist. */
 @Composable
 fun TrackifyTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalTrackifyDarkTheme provides darkTheme) {

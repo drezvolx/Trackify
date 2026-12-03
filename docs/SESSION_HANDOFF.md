@@ -5,15 +5,19 @@
 
 ## 1. Status saat ini
 
-- Commit terakhir: `4006c24` (`revert: hapus splash dan jadikan ikon launcher solid fill`).
+- Commit terakhir: selalu cek `git log -1`. Perubahan palet Fase 19 masuk riwayat 3 Des 2026.
 - Working tree bersih. `main` sudah di-push.
-- CI `validate` terakhir: run `45635063869` → `success`.
+- CI `validate` sebelum palet: run `47064821476` → `success`; run palet dicatat di `CHANGELOG.md`.
 - Versi aplikasi masih `versionCode = 4`, `versionName = "1.2.0"`.
 - **Belum ada tag/rilis baru** setelah `v1.2.0`. Jangan membuat tag/rilis tanpa perintah eksplisit user.
 - DB tetap v8. Autobackup tetap ditunda. Tidak ada migrasi v9/index komposit.
 
 ## 2. Keputusan terbaru yang paling sering terlewat
 
+- **Fase 19 (3 Des 2026):** tema memakai palet netral 14 token (`colors.xml` + `TrackifyColors`). Dark
+  `900/950`, surface `850/800`, garis `700`, teks `White`; light `100/50/200`, garis `300`, teks `Ink`.
+  Hero dark `700/850/950`, hero light `700/800/900`. Geometri kartu/dialog/tombol, spacing, dan `ScreenTitle`
+  tidak berubah.
 - **Splash screen tidak dipakai.** File `ui/splash/TrackifySplash.kt` sudah dihapus dan `MainActivity`
   dikembalikan ke versi tanpa overlay/animasi startup. Buka aplikasi langsung masuk layar utama.
 - **Ikon launcher solid fill**, bukan stroke. `drawable/ic_launcher_foreground.xml` adalah satu path

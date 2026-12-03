@@ -34,7 +34,7 @@ object TrackifyGradients {
     private fun lightHero(): List<Color> = listOf(
         TrackifyColors.HeroLightStart,
         TrackifyColors.HeroLightMid,
-        TrackifyColors.LightInk,
+        TrackifyColors.HeroLightEnd,
     )
 
     /** Warna teks di atas hero gradien (terang di kedua tema). */

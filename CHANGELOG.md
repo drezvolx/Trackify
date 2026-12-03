@@ -4,6 +4,35 @@ Catatan perubahan Trackify. Urutan terbaru di atas.
 
 ---
 
+## 3 Des 2026 — Fase 19: palet netral 14 token & visual polish (tanpa rilis baru)
+
+User meminta seluruh tema memakai palet 14 token netral dan memilih paket **palet + polish**. Tidak ada bump
+versi, tag, rilis, DB, autobackup, bottom nav, `ScreenTitle`, format Bagikan Lokasi, atau token bentuk
+`TrackifyCard`/`TrackifyDialog`/tombol.
+
+### Perubahan
+
+- `res/values/colors.xml` mendefinisikan 14 token mentah (`neutral_black` … `neutral_ink`) sekali, lalu
+  memetakannya ke token semantik lewat referensi `@color`. Dark: latar `900/950`, surface `850`, raised `800`,
+  garis `700`, teks `White`, sekunder `400/500`. Light: latar `100/50/200`, garis `300`, teks `Ink`, sekunder
+  `500`. Semua tetap `AARRGGBB` monokrom dan guard warna tetap hijau.
+- Gradien hero mengikuti palet: dark `700/850/950`, light `700/800/900`. Token baru
+  `trackify_hero_light_end` ditambahkan supaya stop terang tidak lagi memakai `LightInk`.
+- Visual polish dibataskan pada hierarchy warna: `TrackifyColors`, `TrackifyGradients`, `TrackifyTheme`, dan
+  `TrackifyMockupTheme` memakai palet baru tanpa mengubah geometri kartu/dialog/tombol, skala spacing 4/8/12/16/24,
+  `ScreenTitle`, tipografi, atau tema otomatis.
+- `docs/FEATURE_ROADMAP.md`, `docs/LOCKED_DECISIONS.md`, dan `docs/SESSION_HANDOFF.md` diselaraskan.
+
+### Verifikasi
+
+- ktlint `1.8.0` exit `0`; `:app:assembleDebug :app:assembleRelease :app:testDebugUnitTest` hijau.
+- Grep kontrak/tema: `ICON_CONTRACT_HITS=0`, `RAW_COLOR_HITS=0` (kecuali facade), `XML_HEX_HITS=0`,
+  `NON_NEUTRAL_TOTAL=0`, `CORE_ANDROID_HITS=0`.
+- Smoke light/dark di perangkat: layar utama muncul, tidak ada FATAL. Build debug terpasang; data asli utuh.
+- Belum ada rilis/tag baru. Versi tetap `1.2.0` / `versionCode=4`.
+
+---
+
 ## 3 Des 2026 — Catatan serah terima sesi (tanpa rilis baru)
 
 - File baru `docs/SESSION_HANDOFF.md` merangkum state terakhir, kontrak permanen, gate, kondisi perangkat, dan

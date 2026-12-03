@@ -121,6 +121,16 @@
 | 16 | Typography tebal di judul + gaya khas tiap layout | Selesai |
 | 17 | Tombol outline + spacing/typography konsisten | Selesai |
 | 18 | Tombol update, kredit, folder manajemen, README/docs | Selesai |
+| 19 | Palet netral 14 token & visual polish warna (tanpa rilis baru) | Selesai |
+
+Fase 19 mengganti palet tema dengan 14 token netral yang disetujui user 3 Des 2026: Black, 950, 900, 850,
+800, 700, 500, 400, 300, 200, 100, 50, White, dan Ink. `colors.xml` mendefinisikan nilai mentah sekali lalu
+memetakannya ke token semantik lewat referensi `@color`. Dark memakai `900/950` sebagai latar, `850/800` sebagai
+permukaan, `700` sebagai garis, `White` sebagai teks, dan `400/500` sebagai sekunder. Light memakai `100/50/200`
+sebagai latar/permukaan/raised, `300` sebagai garis, `Ink` sebagai teks, dan `500` sebagai sekunder. Gradien hero
+jadi `700/850/950` (dark) dan `700/800/900` (light). Polish hanya menyentuh hierarchy warna; bottom nav,
+`ScreenTitle`, bentuk kartu/dialog/tombol, skala spacing, tnum, orientasi portrait, tema otomatis, format Bagikan
+Lokasi, DB v8, dan autobackup tidak berubah.
 
 Fase 6 menambah `photoPath` pada `saved_locations` lewat `MIGRATION_6_7`. Foto kamera masuk galeri,
 lalu salinan stabil disimpan di `filesDir/location_photos`; preview tampil di editor, detail, dan kartu

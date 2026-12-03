@@ -16,8 +16,8 @@ import com.blankpages.trackify.R
 /**
  * Skema warna monokrom lengkap.
  *
- * Semua slot diisi token `TrackifyColors` supaya tidak ada default Material3
- * (merah error, ungu tertiary, hitam scrim) yang bocor ke UI.
+ * Semua slot diisi token `TrackifyColors` dari palet netral 14 token supaya tidak ada
+ * default Material3 (merah error, ungu tertiary, hitam scrim) yang bocor ke UI.
  */
 @Composable
 fun mockupDarkColorScheme(): ColorScheme = darkColorScheme(
