@@ -853,7 +853,7 @@ private fun MockupStepperRow(title: String, subtitle: String, valueText: String,
                     .clickable(onClick = onDec),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("âˆ’", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                Text("\u2212", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
             }
             Text(
                 text = valueText,
