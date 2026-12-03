@@ -78,6 +78,7 @@ import com.blankpages.trackify.ui.theme.TrackifyTextButton
 import com.blankpages.trackify.ui.theme.TrackifyTopBar
 import com.blankpages.trackify.ui.theme.trackifyFieldColors
 import com.blankpages.trackify.ui.wagePeriodLabel
+import com.blankpages.trackify.update.ApkInstaller
 import com.blankpages.trackify.update.ReleaseInfo
 import com.blankpages.trackify.update.openExternalUrl
 import java.text.NumberFormat
@@ -1296,14 +1297,24 @@ fun HomeScreen(
         val hasNewer = release?.isNewerThan(appVersion) == true
         TrackifyDialog(
             onDismissRequest = { showUpdateDialog = false },
-            title = { Text(stringResource(R.string.home_update_title)) },
+            title = {
+                Text(
+                    if (hasNewer) stringResource(R.string.update_dialog_title) else stringResource(R.string.home_update_title),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.home_installed_version, appVersion))
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        stringResource(R.string.home_installed_version, appVersion),
+                        fontSize = 13.sp,
+                        color = scheme.onSurfaceVariant,
+                    )
                     when {
-                        checkingRelease -> Text(stringResource(R.string.home_checking))
+                        checkingRelease -> Text(stringResource(R.string.home_checking), fontSize = 13.sp)
 
-                        release == null -> Text(stringResource(R.string.home_check_failed))
+                        release == null -> Text(stringResource(R.string.home_check_failed), fontSize = 13.sp)
 
                         else -> {
                             Text(
@@ -1312,8 +1323,50 @@ fun HomeScreen(
                                 } else {
                                     stringResource(R.string.home_up_to_date, release.tag)
                                 },
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = scheme.onSurface,
                             )
-                            Text(stringResource(R.string.home_update_not_auto))
+                            if (hasNewer && release.body.isNotBlank()) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = scheme.surfaceVariant.copy(alpha = 0.5f),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Text(
+                                            stringResource(R.string.update_changelog_header, release.tag),
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = scheme.onSurface,
+                                        )
+                                        Text(
+                                            release.body,
+                                            fontSize = 12.sp,
+                                            color = scheme.onSurfaceVariant,
+                                            lineHeight = 16.sp,
+                                        )
+                                    }
+                                }
+                            }
+                            if (hasNewer) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = scheme.secondaryContainer.copy(alpha = 0.4f),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Text(
+                                        stringResource(R.string.guide_play_protect_tip),
+                                        fontSize = 11.sp,
+                                        color = scheme.onSecondaryContainer,
+                                        modifier = Modifier.padding(8.dp),
+                                        lineHeight = 15.sp,
+                                    )
+                                }
+                            }
                             TrackifyTextButton(onClick = { openExternalUrl(context, release.url) }) {
                                 Text(stringResource(R.string.action_open_github))
                             }
@@ -1322,14 +1375,23 @@ fun HomeScreen(
                 }
             },
             confirmButton = {
-                TrackifyTextButton(onClick = { showUpdateDialog = false }) {
-                    Text(stringResource(R.string.action_close))
+                if (hasNewer) {
+                    TrackifyButton(onClick = {
+                        showUpdateDialog = false
+                        ApkInstaller.downloadAndInstall(context, downloadUrl, release?.url ?: "")
+                    }) {
+                        Text(stringResource(R.string.update_download_btn))
+                    }
+                } else {
+                    TrackifyTextButton(onClick = { showUpdateDialog = false }) {
+                        Text(stringResource(R.string.action_close))
+                    }
                 }
             },
-            dismissButton = if (hasNewer && downloadUrl != null) {
+            dismissButton = if (hasNewer) {
                 {
-                    TrackifyTextButton(onClick = { openExternalUrl(context, downloadUrl) }) {
-                        Text(stringResource(R.string.action_download_apk))
+                    TrackifyTextButton(onClick = { showUpdateDialog = false }) {
+                        Text(stringResource(R.string.action_cancel))
                     }
                 }
             } else {

@@ -214,6 +214,10 @@ class MainActivity : ComponentActivity() {
                                 onExportCsv = vm::exportCsvForMonth,
                                 onBackupData = vm::exportBackup,
                                 onRestoreData = vm::importBackup,
+                                courierName = state.settings.courierName,
+                                logisticsProvider = state.settings.logisticsProvider,
+                                onUpdateCourierProfile = vm::updateCourierProfile,
+                                onClearPhotoCache = vm::clearUnusedPhotoCache,
                                 onResetData = {
                                     vm.resetAllData { result ->
                                         Toast.makeText(

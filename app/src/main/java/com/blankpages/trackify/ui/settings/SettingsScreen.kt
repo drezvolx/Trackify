@@ -6,7 +6,6 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,6 +46,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -67,6 +68,7 @@ import com.blankpages.trackify.domain.WageCalculator
 import com.blankpages.trackify.domain.WageMode
 import com.blankpages.trackify.domain.WagePeriod
 import com.blankpages.trackify.ui.DataTaskResult
+import com.blankpages.trackify.ui.guide.AppGuideDialog
 import com.blankpages.trackify.ui.locations.LocationPhotoStore
 import com.blankpages.trackify.ui.message
 import com.blankpages.trackify.ui.theme.LocalPinnedBottomPadding
@@ -126,6 +128,10 @@ fun SettingsScreen(
     onBackupData: (Uri, (DataTaskResult) -> Unit) -> Unit = { _, _ -> },
     onRestoreData: (Uri, (DataTaskResult) -> Unit) -> Unit = { _, _ -> },
     onResetData: () -> Unit = {},
+    courierName: String = "",
+    logisticsProvider: String = "",
+    onUpdateCourierProfile: (String, String) -> Unit = { _, _ -> },
+    onClearPhotoCache: ((Int) -> Unit) -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -137,6 +143,10 @@ fun SettingsScreen(
     var flatText by rememberSaveable(flatDailyAmount) { mutableStateOf(flatDailyAmount.toLong().toString()) }
     var paydayText by rememberSaveable(paydayDate) { mutableStateOf(paydayDate.toString()) }
     var remVal by rememberSaveable(dailyReminderEnabled) { mutableStateOf(dailyReminderEnabled) }
+    var courierNameText by rememberSaveable(courierName) { mutableStateOf(courierName) }
+    var logisticsText by rememberSaveable(logisticsProvider) { mutableStateOf(logisticsProvider) }
+    var photoStorageSize by remember { mutableStateOf(LocationPhotoStore.getStorageSize(context)) }
+    var showGuide by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
     var showRestoreConfirm by remember { mutableStateOf(false) }
     var showQris by remember { mutableStateOf(false) }
@@ -471,6 +481,48 @@ fun SettingsScreen(
             }
         }
 
+        // Section > Courier Operational Profile
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    stringResource(R.string.settings_section_profile),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = scheme.onBackground,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+                TrackifyCard {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = courierNameText,
+                            onValueChange = {
+                                courierNameText = it
+                                onUpdateCourierProfile(it, logisticsText)
+                            },
+                            label = { Text(stringResource(R.string.settings_courier_name)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = trackifyFieldColors(),
+                        )
+                        OutlinedTextField(
+                            value = logisticsText,
+                            onValueChange = {
+                                logisticsText = it
+                                onUpdateCourierProfile(courierNameText, it)
+                            },
+                            label = { Text(stringResource(R.string.settings_logistics_provider)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = trackifyFieldColors(),
+                        )
+                    }
+                }
+            }
+        }
+
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
@@ -654,13 +706,15 @@ fun SettingsScreen(
                                     .background(scheme.surfaceVariant)
                                     .border(1.dp, scheme.outlineVariant, CircleShape)
                                     .clickable {
-                                        LocationPhotoStore.clearMemoryCache()
-                                        cachedCount = LocationPhotoStore.cachedCount()
-                                        Toast.makeText(
-                                            context,
-                                            context.getString(R.string.settings_cache_cleared),
-                                            Toast.LENGTH_SHORT,
-                                        ).show()
+                                        onClearPhotoCache { count ->
+                                            photoStorageSize = LocationPhotoStore.getStorageSize(context)
+                                            cachedCount = LocationPhotoStore.cachedCount()
+                                            Toast.makeText(
+                                                context,
+                                                context.getString(R.string.settings_cache_cleared),
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
+                                        }
                                     }
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
                             ) {
@@ -747,6 +801,41 @@ fun SettingsScreen(
             }
         }
 
+        // Section > Help & Guide
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    stringResource(R.string.settings_section_help),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = scheme.onBackground,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+                TrackifyCard(onClick = { showGuide = true }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.settings_app_guide),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = scheme.onSurface,
+                            )
+                            Text(
+                                stringResource(R.string.guide_slide1_title),
+                                fontSize = 12.sp,
+                                color = scheme.onSurfaceVariant,
+                            )
+                        }
+                        Text("\u203A", fontSize = 20.sp, color = scheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+
         // Section > Developer support
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -757,63 +846,18 @@ fun SettingsScreen(
                     color = scheme.onBackground,
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
-                TrackifyCard(onClick = { showQris = true }) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                stringResource(R.string.settings_support_title),
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = scheme.onSurface,
-                            )
-                            Text(
-                                stringResource(R.string.settings_support_subtitle),
-                                fontSize = 12.sp,
-                                color = scheme.onSurfaceVariant,
-                            )
-                        }
-                        Text("\u203A", fontSize = 20.sp, color = scheme.onSurfaceVariant)
-                    }
-                }
-                TrackifyCard {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.settings_credits),
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = scheme.onSurface,
-                        )
-                        Text("Drezvolx", fontSize = 14.sp, color = scheme.onSurface)
-                        Text(
-                            stringResource(R.string.settings_app_version, appVersion),
-                            fontSize = 12.sp,
-                            color = scheme.onSurfaceVariant,
-                        )
-                        Text("https://github.com/drezvolx", fontSize = 12.sp, color = scheme.onSurfaceVariant)
-                        TrackifyTextButton(onClick = { openExternalUrl(context, "https://github.com/drezvolx") }) {
-                            Text(stringResource(R.string.action_open_github))
-                        }
-                        Text(
-                            "https://discord.com/users/1182612195419369562",
-                            fontSize = 12.sp,
-                            color = scheme.onSurfaceVariant,
-                        )
-                        TrackifyTextButton(
-                            onClick = {
-                                openExternalUrl(context, "https://discord.com/users/1182612195419369562")
-                            },
-                        ) { Text(stringResource(R.string.action_open_discord)) }
-                    }
-                }
+                AuthorProfileCard(
+                    appVersion = appVersion,
+                    onOpenQris = { showQris = true },
+                    onOpenGithub = { openExternalUrl(context, "https://github.com/drezvolx") },
+                    onOpenDiscord = { openExternalUrl(context, "https://discord.com/users/1182612195419369562") },
+                )
             }
         }
+    }
+
+    if (showGuide) {
+        AppGuideDialog(onDismiss = { showGuide = false })
     }
 
     if (showTimePicker) {
@@ -899,14 +943,7 @@ fun SettingsScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Image(
-                        painter = painterResource(R.drawable.qris_support),
-                        contentDescription = stringResource(R.string.settings_qris_desc),
-                        modifier = Modifier
-                            .size(300.dp)
-                            .clip(RoundedCornerShape(12.dp)),
-                        contentScale = ContentScale.Fit,
-                    )
+                    QrisPaymentCard()
                 }
             },
             confirmButton = {
@@ -967,6 +1004,199 @@ private fun MockupStepperRow(title: String, subtitle: String, valueText: String,
                 contentAlignment = Alignment.Center,
             ) {
                 Text("+", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+            }
+        }
+    }
+}
+
+@Composable
+fun rememberNetworkBitmap(url: String): androidx.compose.ui.graphics.ImageBitmap? {
+    var bitmap by remember(url) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    LaunchedEffect(url) {
+        bitmap = withContext(Dispatchers.IO) {
+            kotlin.runCatching {
+                val conn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                conn.connectTimeout = 5000
+                conn.readTimeout = 5000
+                conn.inputStream.use { stream ->
+                    android.graphics.BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                }
+            }.getOrNull()
+        }
+    }
+    return bitmap
+}
+
+@Composable
+fun AuthorProfileCard(
+    appVersion: String,
+    onOpenQris: () -> Unit,
+    onOpenGithub: () -> Unit,
+    onOpenDiscord: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val avatarBitmap = rememberNetworkBitmap("https://github.com/drezvolx.png")
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = scheme.surface,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF22C55E)),
+                    )
+                    Text(
+                        "Available for Open Source",
+                        fontSize = 12.sp,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = scheme.surfaceVariant,
+                ) {
+                    Text(
+                        "v$appVersion",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(60.dp)
+                        .clip(CircleShape)
+                        .background(scheme.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (avatarBitmap != null) {
+                        androidx.compose.foundation.Image(
+                            bitmap = avatarBitmap,
+                            contentDescription = "GitHub Avatar",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                        )
+                    } else {
+                        Text(
+                            "DX",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.onPrimaryContainer,
+                        )
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
+                    Text(
+                        "Drezvolx (dre)",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.onSurface,
+                    )
+                    Text(
+                        "Android Developer & Open Source Creator",
+                        fontSize = 13.sp,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable(onClick = onOpenQris),
+                    shape = RoundedCornerShape(14.dp),
+                    color = scheme.primary,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 12.dp, horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "QRIS Support",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.onPrimary,
+                        )
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .border(1.dp, scheme.outlineVariant, RoundedCornerShape(14.dp))
+                        .clickable(onClick = onOpenGithub),
+                    shape = RoundedCornerShape(14.dp),
+                    color = scheme.surfaceVariant.copy(alpha = 0.6f),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 12.dp, horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "GitHub Profile",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.onSurface,
+                        )
+                    }
+                }
+            }
+
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .border(1.dp, scheme.outlineVariant, RoundedCornerShape(14.dp))
+                    .clickable(onClick = onOpenDiscord),
+                shape = RoundedCornerShape(14.dp),
+                color = scheme.secondaryContainer.copy(alpha = 0.3f),
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "Connect on Discord (@drezvolx)",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = scheme.onSecondaryContainer,
+                    )
+                    Text("›", fontSize = 16.sp, color = scheme.onSecondaryContainer)
+                }
             }
         }
     }

@@ -3,7 +3,13 @@ package com.blankpages.trackify.update
 import org.json.JSONObject
 
 /** Latest release data used by the update dialog. No automatic install. */
-data class ReleaseInfo(val tag: String, val name: String, val url: String, val downloadUrl: String? = null) {
+data class ReleaseInfo(
+    val tag: String,
+    val name: String,
+    val url: String,
+    val downloadUrl: String? = null,
+    val body: String = "",
+) {
     val version: ReleaseVersion?
         get() = ReleaseVersion.parse(tag)
 
@@ -26,6 +32,7 @@ object ReleaseInfoParser {
         if (tag.isEmpty() || url.isEmpty()) return null
 
         val name = json.optString("name").trim().ifEmpty { tag }
+        val releaseBody = json.optString("body").trim()
         val assets = json.optJSONArray("assets")
         var downloadUrl: String? = null
         if (assets != null) {
@@ -39,6 +46,6 @@ object ReleaseInfoParser {
                 }
             }
         }
-        return ReleaseInfo(tag = tag, name = name, url = url, downloadUrl = downloadUrl)
+        return ReleaseInfo(tag = tag, name = name, url = url, downloadUrl = downloadUrl, body = releaseBody)
     }
 }

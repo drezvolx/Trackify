@@ -362,4 +362,29 @@
     <string name="summary_save_log">Simpan log</string>
     <string name="summary_pill_step_down">−</string>
     <string name="summary_pill_step_up">+</string>
+
+    <!-- Panduan Aplikasi, Profil & Pembaruan -->
+    <string name="settings_author">Pengembang: Drezvolx (dre)</string>
+    <string name="settings_license">Lisensi: GNU General Public License v3.0 (GPLv3)</string>
+    <string name="settings_section_profile">Profil Kurir</string>
+    <string name="settings_courier_name">Nama Kurir</string>
+    <string name="settings_logistics_provider">Perusahaan Pengiriman</string>
+    <string name="settings_vehicle_info">Info Kendaraan / Plat Nomor</string>
+    <string name="settings_storage_usage">Penggunaan foto: %1$.1f MB</string>
+    <string name="settings_section_help">Bantuan &amp; Panduan</string>
+    <string name="settings_app_guide">Panduan Penggunaan Trackify</string>
+    <string name="update_dialog_title">Versi Baru Tersedia!</string>
+    <string name="update_changelog_header">Yang Baru di v%1$s:</string>
+    <string name="update_download_btn">Unduh &amp; Install</string>
+    <string name="guide_play_protect_tip">Catatan Instalasi: Jika Google Play Protect menampilkan peringatan saat pasang APK langsung, ketuk \'Detail selengkapnya\' -> \'Tetap install\'.</string>
+    <string name="guide_slide1_title">1. Pencatatan Paket &amp; Pendapatan Harian</string>
+    <string name="guide_slide1_desc">Masukkan jumlah paket dibawa dan terkirim langsung via keyboard atau tombol cepat (+1, +5, +10). Pendapatan dan progres target dihitung otomatis.</string>
+    <string name="guide_slide2_title">2. Rekap &amp; Pilihan Skema Gaji</string>
+    <string name="guide_slide2_desc">Pantau hari kerja aktif, total paket terkirim, dan pendapatan bersih. Atur tarif per paket atau nominal harian di Setelan dan ekspor laporan CSV bulanan.</string>
+    <string name="guide_slide3_title">3. Lokasi Pelanggan &amp; Bagikan Maps</string>
+    <string name="guide_slide3_desc">Simpan koordinat pelanggan, foto patokan, dan catatan. Urutkan lokasi berdasarkan jarak terdekat dan bagikan rincian penerima dalam format 4 baris rapi.</string>
+    <string name="guide_slide4_title">4. Catatan Operasional &amp; Checklists</string>
+    <string name="guide_slide4_desc">Buat catatan dengan judul, daftar poin, checklist tugas interaktif, dan penghitung kata. Tautkan catatan langsung ke lokasi pelanggan dan lampirkan foto.</string>
+    <string name="guide_slide5_title">5. Cadangan Offline &amp; Privasi</string>
+    <string name="guide_slide5_desc">Trackify berjalan 100% offline. Ekspor file backup JSON kapan saja untuk mengamankan log harian, lokasi, catatan, dan pengaturan Anda.</string>
 </resources>

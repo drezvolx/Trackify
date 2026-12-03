@@ -362,4 +362,29 @@
     <string name="summary_save_log">Save log</string>
     <string name="summary_pill_step_down">−</string>
     <string name="summary_pill_step_up">+</string>
+
+    <!-- App Guide, Profile & Updates -->
+    <string name="settings_author">Developer: Drezvolx (dre)</string>
+    <string name="settings_license">License: GNU General Public License v3.0 (GPLv3)</string>
+    <string name="settings_section_profile">Courier Profile</string>
+    <string name="settings_courier_name">Courier Name</string>
+    <string name="settings_logistics_provider">Logistics Provider / Company</string>
+    <string name="settings_vehicle_info">Vehicle Info / License Plate</string>
+    <string name="settings_storage_usage">Photo storage used: %1$.1f MB</string>
+    <string name="settings_section_help">Help &amp; Guide</string>
+    <string name="settings_app_guide">Trackify User Guide</string>
+    <string name="update_dialog_title">New Version Available!</string>
+    <string name="update_changelog_header">What\'s New in v%1$s:</string>
+    <string name="update_download_btn">Download &amp; Install</string>
+    <string name="guide_play_protect_tip">Installation Note: If Google Play Protect warns during direct APK installation, tap \'More details\' -> \'Install anyway\'.</string>
+    <string name="guide_slide1_title">1. Daily Package Logging &amp; Earnings</string>
+    <string name="guide_slide1_desc">Input packages carried and delivered directly via numeric keyboard or quick adjustment buttons (+1, +5, +10). Income and target progress recalculate automatically.</string>
+    <string name="guide_slide2_title">2. Summary &amp; Wage Options</string>
+    <string name="guide_slide2_desc">Track active work days, total delivered, and net income. Configure rate per package or flat daily wage in Settings and export monthly CSV reports.</string>
+    <string name="guide_slide3_title">3. Customer GPS &amp; Map Sharing</string>
+    <string name="guide_slide3_desc">Save customer coordinates, landmark notes, and photos. Sort locations by live distance and share recipient details with map links in a clean 4-line format.</string>
+    <string name="guide_slide4_title">4. Operational Notes &amp; Checklists</string>
+    <string name="guide_slide4_desc">Create notes with headings, bullet lists, interactive task checkboxes, and word counters. Link notes directly to customer locations and attach photos.</string>
+    <string name="guide_slide5_title">5. Offline Backup &amp; Privacy</string>
+    <string name="guide_slide5_desc">Trackify runs 100% offline. Export full JSON snapshots anytime to safeguard your daily logs, locations, notes, and settings.</string>
 </resources>

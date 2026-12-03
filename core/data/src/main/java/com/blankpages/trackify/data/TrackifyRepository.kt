@@ -32,6 +32,8 @@ data class TrackifySettings(
     val paydayDate: Int = 25,
     val reminderTime: ReminderTime = ReminderTime.DEFAULT,
     val lastBackupTimestamp: Long = 0L,
+    val courierName: String = "",
+    val logisticsProvider: String = "",
 )
 
 /**
@@ -63,7 +65,14 @@ class TrackifyRepository @Inject constructor(private val dao: TrackifyDao, priva
         paydayDate = prefs.paydayDate,
         reminderTime = prefs.reminderTime,
         lastBackupTimestamp = prefs.lastBackupTimestamp,
+        courierName = prefs.courierName,
+        logisticsProvider = prefs.logisticsProvider,
     )
+
+    fun setCourierProfile(name: String, provider: String) {
+        prefs.courierName = name
+        prefs.logisticsProvider = provider
+    }
 
     fun setDefaultRate(value: Double) {
         prefs.defaultRatePerPackage = value

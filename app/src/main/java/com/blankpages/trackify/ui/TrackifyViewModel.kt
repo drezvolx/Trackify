@@ -54,6 +54,8 @@ data class AppSettings(
     val paydayDate: Int = 25,
     val reminderTime: ReminderTime = ReminderTime.DEFAULT,
     val lastBackupTimestamp: Long = 0L,
+    val courierName: String = "",
+    val logisticsProvider: String = "",
 )
 
 @Immutable
@@ -97,6 +99,8 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
             paydayDate = saved.paydayDate,
             reminderTime = saved.reminderTime,
             lastBackupTimestamp = saved.lastBackupTimestamp,
+            courierName = saved.courierName,
+            logisticsProvider = saved.logisticsProvider,
         )
     }
 
@@ -323,6 +327,26 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
     fun updatePaydayDate(value: Int) {
         repository.setPaydayDate(value)
         settingsFlow.value = settingsFlow.value.copy(paydayDate = repository.readSettings().paydayDate)
+    }
+
+    fun updateCourierProfile(name: String, provider: String) {
+        repository.setCourierProfile(name, provider)
+        settingsFlow.value = settingsFlow.value.copy(
+            courierName = name,
+            logisticsProvider = provider,
+        )
+    }
+
+    fun clearUnusedPhotoCache(onDone: (Int) -> Unit = {}) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val locPhotos = repository.dumpLocations().mapNotNull { it.photoPath.takeIf { p -> p.isNotBlank() } }
+            val notePhotos = repository.dumpNotePhotos().map { it.path }
+            val active = (locPhotos + notePhotos).toSet()
+            val deleted = com.blankpages.trackify.ui.locations.LocationPhotoStore.cleanUnusedPhotos(getApplication(), active)
+            withContext(Dispatchers.Main) {
+                onDone(deleted)
+            }
+        }
     }
 
     // Section > Daily logs

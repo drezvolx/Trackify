@@ -143,6 +143,25 @@ object LocationPhotoStore {
         return if (kb > 1024) "%.1f MB".format(kb / 1024.0) else "$kb KB"
     }
 
+    fun cleanUnusedPhotos(context: Context, activePhotoPaths: Set<String>): Int {
+        val dirs = listOf(
+            File(context.filesDir, "location_photos"),
+            File(context.filesDir, "note_photos"),
+        )
+        var deletedCount = 0
+        dirs.filter { it.exists() }.forEach { dir ->
+            dir.listFiles()?.filter { it.isFile }?.forEach { file ->
+                if (file.absolutePath !in activePhotoPaths) {
+                    if (file.delete()) {
+                        deletedCount++
+                    }
+                }
+            }
+        }
+        clearMemoryCache()
+        return deletedCount
+    }
+
     private const val CACHE_INITIAL_CAPACITY = 16
     private const val CACHE_MAX_ENTRIES = 24
     private const val CACHE_LOAD_FACTOR = 0.75f

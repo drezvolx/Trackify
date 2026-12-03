@@ -123,6 +123,19 @@ class AppPreferences(context: Context) {
         return updated
     }
 
+    /** Courier operational profile fields. */
+    var courierName: String
+        get() = prefs.getString(KEY_COURIER_NAME, "") ?: ""
+        set(value) {
+            prefs.edit().putString(KEY_COURIER_NAME, value).apply()
+        }
+
+    var logisticsProvider: String
+        get() = prefs.getString(KEY_LOGISTICS_PROVIDER, "") ?: ""
+        set(value) {
+            prefs.edit().putString(KEY_LOGISTICS_PROVIDER, value).apply()
+        }
+
     /** Reset all preferences to defaults (used on data reset). */
     fun resetAll() {
         prefs.edit().clear().apply()
@@ -142,5 +155,7 @@ class AppPreferences(context: Context) {
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_LAST_BACKUP_TIMESTAMP = "last_backup_timestamp"
         private const val KEY_FAVORITE_LOCATION_IDS = "favorite_location_ids"
+        private const val KEY_COURIER_NAME = "courier_name"
+        private const val KEY_LOGISTICS_PROVIDER = "logistics_provider"
     }
 }
