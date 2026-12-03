@@ -18,21 +18,21 @@
 
 ---
 
-## 🖤 Overview
+##  Overview
 
 **Trackify** is a production-grade, offline-first Android application architected for professional delivery drivers and couriers. It provides lightning-fast package logging, dynamic wage computation, precise GPS customer location mapping, and robust operational note-keeping—stored securely and locally on-device.
 
 ---
 
-## ⚡ Core Modules & Features
+##  Core Modules & Features
 
-| ⌂ Tab | 📄 Description | ⚙️ Highlights |
+|  Tab |  Description |  Highlights |
 | :---: | :--- | :--- |
-| **🏠 Home** | Daily command center | Live package tracking, daily pace speedometer, quick notes, and status toggle. |
-| **📊 Summary** | Financial overview | Monthly statistics, calendar grid, income breakdown, and CSV export. |
-| **📍 Locations** | Customer mapping | GPS fix validation, distance sorting, Google Maps routing, and photo attachment. |
-| **📝 Notes** | Operational logs | Task lists, pinned urgent notes, markdown blocks, and location linking. |
-| **⚙️ Settings** | Configuration | Flexible wage schemes, backup/restore JSON, and QRIS dev support. |
+| ** Home** | Daily command center | Live package tracking, daily pace speedometer, quick notes, and status toggle. |
+| ** Summary** | Financial overview | Monthly statistics, calendar grid, income breakdown, and CSV export. |
+| ** Locations** | Customer mapping | GPS fix validation, distance sorting, Google Maps routing, and photo attachment. |
+| ** Notes** | Operational logs | Task lists, pinned urgent notes, markdown blocks, and location linking. |
+| ** Settings** | Configuration | Flexible wage schemes, backup/restore JSON, and QRIS dev support. |
 
 ---
 
@@ -41,20 +41,20 @@
 Trackify follows a **Feature-First Modular Clean Architecture** coupled with native Rust math cores and Compose UI:
 
 ```text
-├── 📱 :app                 → Presentation entry point, Hilt DI, Navigation host
-├── 🎨 :core:designsystem   → Centralized Cupertino HIG design tokens & Iconoir solid icons
-├── 📦 :core:model          → Shared domain data structures
-├── 🗄️ :core:database       → Room Database v8, DAOs, and entities
-├── ⚙️ :core:domain         → Pure business logic, wage calculation engines
-├── 📊 :core:performance    → TPG Frame health governor & query guards
-└── 🧩 :feature:*           → Independent feature modules (home, rekap, locations, notes, settings)
+├──  :app                 → Presentation entry point, Hilt DI, Navigation host
+├──  :core:designsystem   → Centralized Cupertino HIG design tokens & Iconoir solid icons
+├──  :core:model          → Shared domain data structures
+├──  :core:database       → Room Database v8, DAOs, and entities
+├──  :core:domain         → Pure business logic, wage calculation engines
+├──  :core:performance    → TPG Frame health governor & query guards
+└──  :feature:*           → Independent feature modules (home, rekap, locations, notes, settings)
 ```
 
 **Tech Stack**: Kotlin · Jetpack Compose · Material 3 · MVVM · Coroutines & Flow · Hilt `2.60.1` · Room · R8 · Native Rust.
 
 ---
 
-## 📚 Documentation & Logs
+##  Documentation & Logs
 
 All technical specifications, phase records, and governance rules are organized in dedicated files:
 - [CHANGELOG.md](CHANGELOG.md) — Complete release history and phase logs.
@@ -65,7 +65,7 @@ All technical specifications, phase records, and governance rules are organized 
 
 ---
 
-## 👨‍💻 Author & Support
+##  Author & Support
 
 Developed by **Drezvolx** · [GitHub](https://github.com/drezvolx) · [Discord](https://discord.com/users/1182612195419369562). QRIS support is available in the Settings tab.
 
