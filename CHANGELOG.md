@@ -4,6 +4,13 @@ Catatan perubahan Trackify. Urutan terbaru di atas.
 
 ---
 
+## 3 Des 2026 — Catatan serah terima sesi (tanpa rilis baru)
+
+- File baru `docs/SESSION_HANDOFF.md` merangkum state terakhir, kontrak permanen, gate, kondisi perangkat, dan
+  langkah lanjutan untuk sesi baru. Tidak ada perubahan kode, versi, tag, rilis, DB, atau autobackup.
+
+---
+
 ## 25 Nov 2026 — Splash dihapus & ikon launcher solid fill (tanpa rilis baru)
 
 Keputusan terbaru user menggantikan bagian splash dari entri sebelumnya: tidak ada splash screen sama sekali,
