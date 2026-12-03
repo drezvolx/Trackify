@@ -716,14 +716,14 @@ private fun NoteEditorDialog(
         }
     }
 
-    var title by remember { mutableStateOf(initial.title) }
+    var title by remember(initial.id) { mutableStateOf(initial.title) }
     val blocks = remember(initial.id) {
         NoteBlocks.parse(initial.content)
             .ifEmpty { listOf(NoteBlock(NoteBlock.Type.PARAGRAPH, "", 0)) }
             .toMutableStateList()
     }
-    var isPinned by remember { mutableStateOf(initial.isPinned) }
-    var linkedId by remember { mutableStateOf(initial.linkedLocationId) }
+    var isPinned by remember(initial.id) { mutableStateOf(initial.isPinned) }
+    var linkedId by remember(initial.id) { mutableStateOf(initial.linkedLocationId) }
 
     TrackifyDialog(
         onDismissRequest = onDismiss,

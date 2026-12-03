@@ -149,8 +149,12 @@ fun HomeScreen(
     var selectedBarIndex by rememberSaveable { mutableIntStateOf(last7Days.lastIndex) }
     val selectedBar = last7Days.getOrNull(selectedBarIndex) ?: last7Days.last()
     var pendingPause by remember { mutableStateOf(false) }
-    var carriedText by remember { mutableStateOf(activeToday.safeCarried.toString()) }
-    var deliveredText by remember { mutableStateOf(activeToday.safeDelivered.toString()) }
+    var carriedText by remember(activeToday.date, activeToday.safeCarried) {
+        mutableStateOf(activeToday.safeCarried.toString())
+    }
+    var deliveredText by remember(activeToday.date, activeToday.safeDelivered) {
+        mutableStateOf(activeToday.safeDelivered.toString())
+    }
     var showUpdateDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(activeToday.safeCarried, activeToday.safeDelivered) {
