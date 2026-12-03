@@ -22,8 +22,23 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            val keystoreFile = project.findProperty("MYAPP_RELEASE_STORE_FILE") as String?
+            if (keystoreFile != null && file(keystoreFile).exists()) {
+                storeFile = file(keystoreFile)
+                storePassword = project.findProperty("MYAPP_RELEASE_STORE_PASSWORD") as String? ?: ""
+                keyAlias = project.findProperty("MYAPP_RELEASE_KEY_ALIAS") as String? ?: ""
+                keyPassword = project.findProperty("MYAPP_RELEASE_KEY_PASSWORD") as String? ?: ""
+            } else {
+                initWith(getByName("debug"))
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = true
                 // R8 > Avoid packageScope: limited scope produced an APK that exited

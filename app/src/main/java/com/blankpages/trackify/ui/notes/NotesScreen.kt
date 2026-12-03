@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -545,26 +546,65 @@ fun NotesScreen(
                     if (previewBlocks.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             previewBlocks.forEach { block ->
-                                val mark = if (block.checked) "[x]" else "[ ]"
-                                val rendered = when (block.type) {
-                                    NoteBlock.Type.HEADING -> block.text
-                                    NoteBlock.Type.BULLET -> "\u2022 ${block.text}"
-                                    NoteBlock.Type.TASK -> "$mark ${block.text}"
-                                    NoteBlock.Type.PARAGRAPH -> block.text
+                                if (block.type == NoteBlock.Type.TASK) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.clickable {
+                                            val blocks = NoteBlocks.parse(note.content).map { b ->
+                                                if (b.type == NoteBlock.Type.TASK && b.text == block.text) {
+                                                    b.copy(checked = !b.checked)
+                                                } else {
+                                                    b
+                                                }
+                                            }
+                                            onSaveNote(
+                                                note.copy(content = NoteBlocks.serialize(blocks)),
+                                                false,
+                                                notePhotos[note.id].orEmpty(),
+                                            )
+                                        },
+                                    ) {
+                                        Text(
+                                            text = if (block.checked) "\u2611 " else "\u2610 ",
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (block.checked) scheme.primary else scheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = block.text,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = scheme.onSurfaceVariant,
+                                            textDecoration = if (block.checked ||
+                                                note.isResolved
+                                            ) {
+                                                TextDecoration.LineThrough
+                                            } else {
+                                                null
+                                            },
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                } else {
+                                    val rendered = when (block.type) {
+                                        NoteBlock.Type.HEADING -> block.text
+                                        NoteBlock.Type.BULLET -> "\u2022 ${block.text}"
+                                        else -> block.text
+                                    }
+                                    Text(
+                                        text = rendered,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = if (block.type == NoteBlock.Type.HEADING) {
+                                            FontWeight.ExtraBold
+                                        } else {
+                                            FontWeight.Normal
+                                        },
+                                        color = scheme.onSurfaceVariant,
+                                        textDecoration = if (note.isResolved) TextDecoration.LineThrough else null,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
-                                Text(
-                                    text = rendered,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = if (block.type == NoteBlock.Type.HEADING) {
-                                        FontWeight.ExtraBold
-                                    } else {
-                                        FontWeight.Normal
-                                    },
-                                    color = scheme.onSurfaceVariant,
-                                    textDecoration = if (note.isResolved) TextDecoration.LineThrough else null,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
                             }
                         }
                     }
@@ -823,6 +863,14 @@ private fun NoteEditorDialog(
                     shape = RoundedCornerShape(12.dp),
                     colors = trackifyFieldColors(),
                     modifier = Modifier.fillMaxWidth(),
+                )
+                val fullText = title.trim() + " " + blocks.joinToString(" ") { it.text }
+                val charCount = fullText.length
+                val wordCount = if (fullText.isBlank()) 0 else fullText.split("\\s+".toRegex()).size
+                Text(
+                    text = "$charCount karakter \u2022 $wordCount kata",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
                 )
                 Text(
                     text = stringResource(R.string.notes_blocks_label),
