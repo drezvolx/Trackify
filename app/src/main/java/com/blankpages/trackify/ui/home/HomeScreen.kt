@@ -2,6 +2,7 @@ package com.blankpages.trackify.ui.home
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,12 +40,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blankpages.trackify.R
@@ -105,6 +111,7 @@ fun HomeScreen(
     onOpenLocations: () -> Unit,
     onOpenNotes: () -> Unit,
     onUpdateTodayLog: (DailyLog) -> Unit,
+    onQuickNote: (title: String, content: String) -> Unit = { _, _ -> },
 ) {
     val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -157,6 +164,7 @@ fun HomeScreen(
         mutableStateOf(activeToday.safeDelivered.toString())
     }
     var showUpdateDialog by remember { mutableStateOf(false) }
+    var quickNoteTemplate by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     LaunchedEffect(activeToday.safeCarried, activeToday.safeDelivered) {
         carriedText = activeToday.safeCarried.toString()
@@ -250,12 +258,41 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = stringResource(R.string.home_today_delivered),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = hero.onSurfaceVariant,
-                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.home_today_delivered),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = hero.onSurfaceVariant,
+                            )
+                            val yesterdayStr = todayObj.minusDays(1).toString()
+                            val yesterdayLog = logsByDate[yesterdayStr]
+                            val yesterdayRemaining = if (yesterdayLog != null &&
+                                yesterdayLog.isWorkingDay
+                            ) {
+                                yesterdayLog.remainingPackages
+                            } else {
+                                0
+                            }
+                            if (yesterdayRemaining > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(hero.surfaceVariant)
+                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                                ) {
+                                    Text(
+                                        text = "Sisa kemarin: $yesterdayRemaining pkt",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = hero.onSurface,
+                                    )
+                                }
+                            }
+                        }
 
                         Box(
                             modifier = Modifier
@@ -618,12 +655,18 @@ fun HomeScreen(
                                     fontWeight = FontWeight.SemiBold,
                                     color = scheme.onSurface,
                                 )
-                                Text(
-                                    text = "$targetPct%",
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = scheme.onSurface,
-                                )
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    TargetProgressRing(progress = (targetPct / 100f).coerceIn(0f, 1f))
+                                    Text(
+                                        text = "$targetPct%",
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = scheme.onSurface,
+                                    )
+                                }
                             }
                             Text(
                                 text = stringResource(
@@ -656,6 +699,70 @@ fun HomeScreen(
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Section > Quick Notes
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "Catatan Cepat",
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = scheme.onBackground,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = scheme.surface,
+                    border = BorderStroke(1.dp, scheme.outlineVariant),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(scheme.surfaceVariant)
+                                .border(1.dp, scheme.outlineVariant, RoundedCornerShape(12.dp))
+                                .clickable {
+                                    quickNoteTemplate =
+                                        "Kendala Kirim" to "Alamat tidak ditemukan / penerima tidak ada di tempat."
+                                }
+                                .padding(vertical = 12.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "Kendala Kirim",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = scheme.onSurface,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(scheme.surfaceVariant)
+                                .border(1.dp, scheme.outlineVariant, RoundedCornerShape(12.dp))
+                                .clickable {
+                                    quickNoteTemplate = "Titipan Paket" to "Titip di satpam / tetangga sebelah."
+                                }
+                                .padding(vertical = 12.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "Titipan Paket",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = scheme.onSurface,
+                            )
                         }
                     }
                 }
@@ -995,5 +1102,87 @@ fun HomeScreen(
                 null
             },
         )
+    }
+
+    val activeQuickNote = quickNoteTemplate
+    if (activeQuickNote != null) {
+        var noteTitle by remember(activeQuickNote) { mutableStateOf(activeQuickNote.first) }
+        var noteContent by remember(activeQuickNote) { mutableStateOf(activeQuickNote.second) }
+        TrackifyDialog(
+            onDismissRequest = { quickNoteTemplate = null },
+            title = { Text("Catatan Cepat") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = noteTitle,
+                        onValueChange = { noteTitle = it },
+                        label = { Text("Judul") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = trackifyFieldColors(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = noteContent,
+                        onValueChange = { noteContent = it },
+                        label = { Text("Isi Catatan") },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = trackifyFieldColors(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TrackifyTextButton(
+                    onClick = {
+                        if (noteTitle.isNotBlank()) {
+                            onQuickNote(noteTitle.trim(), noteContent.trim())
+                            android.widget.Toast.makeText(
+                                context,
+                                "Catatan tersimpan",
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                        quickNoteTemplate = null
+                    },
+                ) { Text("Simpan") }
+            },
+            dismissButton = {
+                TrackifyTextButton(onClick = { quickNoteTemplate = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun TargetProgressRing(
+    progress: Float,
+    modifier: Modifier = Modifier.size(38.dp),
+    trackColor: Color = MaterialTheme.colorScheme.surfaceVariant,
+    progressColor: Color = MaterialTheme.colorScheme.onSurface,
+    strokeWidth: Dp = 4.dp,
+) {
+    val density = LocalDensity.current
+    val strokeWidthPx = with(density) { strokeWidth.toPx() }
+    Canvas(modifier = modifier) {
+        val sweepAngle = (progress.coerceIn(0f, 1f)) * 360f
+        drawArc(
+            color = trackColor,
+            startAngle = -90f,
+            sweepAngle = 360f,
+            useCenter = false,
+            style = Stroke(width = strokeWidthPx, cap = StrokeCap.Round),
+        )
+        if (sweepAngle > 0f) {
+            drawArc(
+                color = progressColor,
+                startAngle = -90f,
+                sweepAngle = sweepAngle,
+                useCenter = false,
+                style = Stroke(width = strokeWidthPx, cap = StrokeCap.Round),
+            )
+        }
     }
 }

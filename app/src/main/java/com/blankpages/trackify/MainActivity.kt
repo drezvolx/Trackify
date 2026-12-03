@@ -277,6 +277,15 @@ private fun TabContent(
             onOpenLocations = { onNavigateTab(TrackifyTab.LOKASI) },
             onOpenNotes = { onNavigateTab(TrackifyTab.CATATAN) },
             onUpdateTodayLog = vm::upsertLog,
+            onQuickNote = { title, content ->
+                vm.upsertNote(
+                    com.blankpages.trackify.domain.CourierNote(
+                        title = title,
+                        content = content,
+                        updatedAt = java.time.LocalDate.now().toString(),
+                    ),
+                )
+            },
         )
 
         TrackifyTab.REKAP -> SpreadsheetScreen(
