@@ -6,12 +6,12 @@ import androidx.compose.ui.res.colorResource
 import com.blankpages.trackify.R
 
 /**
- * Facade warna Compose untuk token di `res/values/colors.xml`.
+ * Compose color facade for tokens in `res/values/colors.xml`.
  *
- * Kontrak: `colors.xml` adalah satu-satunya sumber warna. File Kotlin UI dilarang
- * memanggil `Color(...)`, `Color.Black`, `Color.White`, `Color.Transparent`, atau
- * `colorResource(...)` langsung; semua lewat objek ini. Palet netral 14 token dipetakan
- * ke token semantik di XML, jadi perubahan palet cukup satu tempat.
+ * Contract: `colors.xml` is the single source of color. UI Kotlin files must not
+ * call `Color(...)`, `Color.Black`, `Color.White`, `Color.Transparent`, or
+ * `colorResource(...)` directly; everything goes through this object. The 14-token
+ * neutral palette is mapped to semantic tokens in XML, so palette changes are in one place.
  */
 object TrackifyColors {
     val Transparent: Color
@@ -92,10 +92,36 @@ object TrackifyColors {
     val InverseLine: Color
         @Composable get() = colorResource(R.color.trackify_inverse_line)
 
+    val GlassDark: Color
+        @Composable get() = colorResource(R.color.trackify_glass_dark)
+
+    val GlassLight: Color
+        @Composable get() = colorResource(R.color.trackify_glass_light)
+
+    val GlassLineDark: Color
+        @Composable get() = colorResource(R.color.trackify_glass_line_dark)
+
+    val GlassLineLight: Color
+        @Composable get() = colorResource(R.color.trackify_glass_line_light)
+
+    val GlassHighlightDark: Color
+        @Composable get() = colorResource(R.color.trackify_glass_highlight_dark)
+
+    val GlassHighlightLight: Color
+        @Composable get() = colorResource(R.color.trackify_glass_highlight_light)
+
+    val GlassSelectedDark: Color
+        @Composable get() = colorResource(R.color.trackify_glass_selected_dark)
+
+    val GlassSelectedLight: Color
+        @Composable get() = colorResource(R.color.trackify_glass_selected_light)
+
+    val Shadow: Color
+        @Composable get() = colorResource(R.color.trackify_shadow)
+
     /**
-     * Mask ikon dengan alpha penuh. RGB nilai ini tidak pernah tampil: `Icon` menimpa path
-     * lewat `tint`, tetapi path butuh alpha 1 supaya tint punya area untuk diwarnai.
-     * Disimpan di facade supaya tidak ada literal warna di `TrackifyIcons.kt`.
+     * Opaque mask for icon paths. The RGB never shows because `Icon` replaces it with
+     * `tint`, but the path needs alpha 1 for the tint to have an area to cover.
      */
     val IconMask: Color = Color.White
 }

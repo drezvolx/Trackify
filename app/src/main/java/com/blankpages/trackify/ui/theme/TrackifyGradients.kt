@@ -5,8 +5,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 /**
- * Gradien monokrom. Sumber kebenaran warna: `res/values/colors.xml`.
- * Tema tetap mengikuti sistem; tidak ada toggle manual.
+ * Monochrome gradient. Single source of truth for color: `res/values/colors.xml`.
+ * Theme always follows the system; no manual toggle.
  */
 object TrackifyGradients {
     @Composable
@@ -37,7 +37,7 @@ object TrackifyGradients {
         TrackifyColors.HeroLightEnd,
     )
 
-    /** Warna teks di atas hero gradien (terang di kedua tema). */
+    /** Text color on top of the hero gradient (light in both themes). */
     val HeroInk: Color
         @Composable get() = TrackifyColors.Inverse
 

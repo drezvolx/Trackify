@@ -5,11 +5,11 @@ import androidx.room.RoomDatabase
 import com.blankpages.trackify.performance.TrackifyGovernor
 
 /**
- * Menghubungkan `RoomDatabase.QueryCallback` ke TPG. Room 2.7.1 hanya
- * menyediakan `onQuery(sqlQuery, bindArgs)` tanpa waktu mulai/selesai, jadi
- * guard ini melaporkan **bentuk query berisiko**, bukan durasi. Callback
- * dijalankan pada thread query; pekerjaannya dibatasi satu klasifikasi dan
- * satu log yang sudah di-de-duplikasi governor.
+ * Connects `RoomDatabase.QueryCallback` to TPG. Room 2.7.1 only
+ * provides `onQuery(sqlQuery, bindArgs)` without start/end time, so
+ * this guard reports **risky query shape**, not duration. Callbacks
+ * run on the query thread; work is limited to one classification and
+ * one log already de-duplicated by the governor.
  */
 class RoomQueryGuard(
     private val governor: TrackifyGovernor,

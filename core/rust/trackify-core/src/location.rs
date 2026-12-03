@@ -1,0 +1,120 @@
+//! `LocationShareText`, `MapUrlParser`. Pure.
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LocationShareLabels {
+    pub recipient: String,
+    pub detail: String,
+    pub maps: String,
+    pub footer: String,
+}
+
+impl Default for LocationShareLabels {
+    fn default() -> Self {
+        Self { recipient: "Recipient".into(), detail: "Detail/Landmark".into(), maps: "Maps".into(), footer: "by Trackify.".into() }
+    }
+}
+
+pub fn location_share_text(customer_name: &str, landmark_note: &str, latitude: f64, longitude: f64, labels: &LocationShareLabels) -> String {
+    let maps_url = format!("https://www.google.com/maps/search/?api=1&query={:.6},{:.6}", latitude, longitude);
+    [
+        format!("{} : {}", labels.recipient, customer_name.trim()),
+        format!("{} : {}", labels.detail, landmark_note.trim()),
+        format!("{} : {}", labels.maps, maps_url),
+        labels.footer.clone(),
+    ].join("\n")
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Coordinates { pub latitude: f64, pub longitude: f64 }
+
+/// Parse Google Maps URL or `lat,lon`. `!3d/!4d`, `@lat,lon`, `q/query/destination/ll/center`.
+pub fn parse_map_url(input: &str) -> Option<Coordinates> {
+    let cleaned = input.trim();
+    if cleaned.is_empty() { return None; }
+
+    if let Some(coords) = parse_coordinate_pair(cleaned) { return Some(coords); }
+
+    // !3dLAT!4dLON
+    if let Some(rest) = cleaned.split("!3d").nth(1) {
+        let mut parts = rest.split("!4d");
+        if let (Some(lat), Some(lon)) = (parts.next(), parts.next()) {
+            let lat = lat.split(['!', '&', '?', '#']).next()?.parse::<f64>().ok()?;
+            let lon = lon.split(['!', '&', '?', '#', '/']).next()?.parse::<f64>().ok()?;
+            return valid(lat, lon);
+        }
+    }
+
+    // @lat,lon
+    if let Some(at) = cleaned.split('@').nth(1) {
+        let pair = at.split(['/', '?', '&', '#']).next().unwrap_or("");
+        if let Some(c) = parse_coordinate_pair(pair) { return Some(c); }
+    }
+
+    // query keys
+    for key in ["q", "query", "destination", "ll", "center"] {
+        let needle = format!("{}=", key);
+        let lower = cleaned.to_lowercase();
+        if let Some(pos) = lower.find(&needle) {
+            let value = cleaned[pos + needle.len()..].split(['&', '#']).next().unwrap_or("");
+            let value = url_decode(value);
+            if let Some(c) = parse_coordinate_pair(&value) { return Some(c); }
+        }
+    }
+
+    None
+}
+
+pub fn parse_coordinate_pair(value: &str) -> Option<Coordinates> {
+    let value = value.trim().trim_start_matches('@');
+    let parts: Vec<&str> = value.split([',', ';', ' ']).filter(|s| !s.is_empty()).collect();
+    if parts.len() < 2 { return None; }
+    let lat = parts[0].parse::<f64>().ok()?;
+    let lon = parts[1].parse::<f64>().ok()?;
+    valid(lat, lon)
+}
+
+fn valid(lat: f64, lon: f64) -> Option<Coordinates> {
+    if (-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon) { Some(Coordinates { latitude: lat, longitude: lon }) } else { None }
+}
+
+fn url_decode(value: &str) -> String {
+    let mut out = String::new();
+    let bytes = value.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let Ok(b) = u8::from_str_radix(&value[i + 1..i + 3], 16) { out.push(b as char); i += 3; continue; }
+        }
+        if bytes[i] == b'+' { out.push(' '); } else { out.push(bytes[i] as char); }
+        i += 1;
+    }
+    out
+}
+
+/// Haversine distance in meters.
+pub fn distance_meters(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
+    let r = 6_371_000.0;
+    let dlat = (lat2 - lat1).to_radians();
+    let dlon = (lon2 - lon1).to_radians();
+    let a = (dlat / 2.0).sin().powi(2) + (lat1.to_radians().cos() * lat2.to_radians().cos() * (dlon / 2.0).sin().powi(2));
+    2.0 * r * a.sqrt().atan2((1.0 - a).sqrt())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn share_layout() {
+        let t = location_share_text(" Bud ", " Depan ", -6.2, 106.8, &LocationShareLabels::default());
+        assert!(t.starts_with("Recipient : Bud"));
+        assert!(t.contains("Detail/Landmark : Depan"));
+        assert!(t.contains("query=-6.200000,106.800000"));
+    }
+    #[test]
+    fn parse_maps() {
+        assert_eq!(parse_map_url("https://www.google.com/maps/search/?api=1&query=-6.2,106.8"), Some(Coordinates { latitude: -6.2, longitude: 106.8 }));
+        assert_eq!(parse_map_url("https://maps.google.com/?q=1.0,2.0").map(|c| (c.latitude, c.longitude)), Some((1.0, 2.0)));
+        assert_eq!(parse_map_url("-6.374365, 106.892254").map(|c| (c.latitude, c.longitude)), Some((-6.374365, 106.892254)));
+    }
+}

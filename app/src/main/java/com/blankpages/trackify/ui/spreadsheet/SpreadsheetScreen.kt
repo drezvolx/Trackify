@@ -57,13 +57,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.blankpages.trackify.R
 import com.blankpages.trackify.domain.DailyLog
 import com.blankpages.trackify.domain.MonthlySummary
 import com.blankpages.trackify.domain.PeriodBreakdown
@@ -71,6 +74,9 @@ import com.blankpages.trackify.domain.TrackifyEngine
 import com.blankpages.trackify.domain.WageCalculator
 import com.blankpages.trackify.domain.WageMode
 import com.blankpages.trackify.domain.WagePeriod
+import com.blankpages.trackify.ui.DataTaskResult
+import com.blankpages.trackify.ui.message
+import com.blankpages.trackify.ui.theme.LocalPinnedBottomPadding
 import com.blankpages.trackify.ui.theme.ScreenTitle
 import com.blankpages.trackify.ui.theme.TrackifyButton
 import com.blankpages.trackify.ui.theme.TrackifyColors
@@ -80,6 +86,7 @@ import com.blankpages.trackify.ui.theme.TrackifyIconButton
 import com.blankpages.trackify.ui.theme.TrackifyIcons
 import com.blankpages.trackify.ui.theme.TrackifyTextButton
 import com.blankpages.trackify.ui.theme.trackifyFieldColors
+import com.blankpages.trackify.ui.wagePeriodLabel
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -90,8 +97,12 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private val idLocale = Locale.forLanguageTag("id-ID")
-private val monthFmt = DateTimeFormatter.ofPattern("MMMM yyyy", idLocale)
+// Indonesian Rupiah always formats with id-ID grouping; month/day names follow the app locale.
+private val idrLocale = Locale.forLanguageTag("id-ID")
+
+private fun monthFmt(locale: Locale) = DateTimeFormatter.ofPattern("MMMM yyyy", locale)
+private fun shortMonthFmt(locale: Locale) = DateTimeFormatter.ofPattern("MMM", locale)
+private fun shortDayFmt(locale: Locale) = DateTimeFormatter.ofPattern("EEE", locale)
 
 private fun sanitizeDecimalInput(value: String): String {
     val normalized = value.replace(',', '.')
@@ -101,10 +112,10 @@ private fun sanitizeDecimalInput(value: String): String {
     val after = normalized.substring(firstDot + 1).filter { it.isDigit() }
     return "$before.$after"
 }
-private val shortMonthFmt = DateTimeFormatter.ofPattern("MMM", idLocale)
-private val shortDayFmt = DateTimeFormatter.ofPattern("EEE", idLocale)
 
-private val idrFormat = NumberFormat.getCurrencyInstance(idLocale).apply {
+// idrLocale is reused for currency grouping.
+
+private val idrFormat = NumberFormat.getCurrencyInstance(idrLocale).apply {
     maximumFractionDigits = 0
     minimumFractionDigits = 0
 }
@@ -117,7 +128,7 @@ private fun Double.formatCompactK(): String {
     val absVal = abs(rounded)
     return if (absVal >= 1000) {
         val kVal = absVal / 1000.0
-        val formatted = if (kVal % 1.0 == 0.0) kVal.toInt().toString() else "%.1f".format(idLocale, kVal)
+        val formatted = if (kVal % 1.0 == 0.0) kVal.toInt().toString() else "%.1f".format(idrLocale, kVal)
         "${sign}${formatted}k"
     } else {
         "${sign}$absVal"
@@ -140,12 +151,13 @@ fun SpreadsheetScreen(
     onUpdateTarget: (Double) -> Unit = {},
     onShiftMonth: (Long) -> Unit,
     onCarryoverYesterday: () -> Unit,
-    onExportCsv: (Uri, (String) -> Unit) -> Unit,
+    onExportCsv: (Uri, (DataTaskResult) -> Unit) -> Unit,
     onUpdateLog: (DailyLog) -> Unit,
     onDeleteLog: (DailyLog) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
+    val appLocale = LocalConfiguration.current.locales[0]
 
     var subTab by rememberSaveable { mutableIntStateOf(0) }
     var viewMode by rememberSaveable { mutableIntStateOf(0) }
@@ -164,15 +176,15 @@ fun SpreadsheetScreen(
         contract = ActivityResultContracts.CreateDocument("text/csv"),
     ) { uri ->
         if (uri != null) {
-            onExportCsv(uri) { msg ->
-                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            onExportCsv(uri) { result ->
+                Toast.makeText(context, result.message(context), Toast.LENGTH_SHORT).show()
             }
         }
     }
 
-    val monthLabel = remember(selectedMonth) {
-        selectedMonth.atDay(1).format(monthFmt).replaceFirstChar {
-            if (it.isLowerCase()) it.titlecase(idLocale) else it.toString()
+    val monthLabel = remember(selectedMonth, appLocale) {
+        selectedMonth.atDay(1).format(monthFmt(appLocale)).replaceFirstChar {
+            if (it.isLowerCase()) it.titlecase(appLocale) else it.toString()
         }
     }
 
@@ -229,7 +241,7 @@ fun SpreadsheetScreen(
         0f
     }
 
-    val filteredLogs = remember(monthlyLogs, filterMode, sortDesc, searchQuery) {
+    val filteredLogs = remember(monthlyLogs, filterMode, sortDesc, searchQuery, appLocale, selectedMonth) {
         val q = searchQuery.trim()
         monthlyLogs
             .map { it.sanitized() }
@@ -245,7 +257,7 @@ fun SpreadsheetScreen(
                 val dayNum = log.date.takeLast(2).toIntOrNull()
                 val dayLabel = if (dayNum != null && dayNum in 1..selectedMonth.lengthOfMonth()) {
                     val dt = selectedMonth.atDay(dayNum)
-                    "${dt.format(shortDayFmt)}, $dayNum ${dt.format(shortMonthFmt)}"
+                    "${dt.format(shortDayFmt(appLocale))}, $dayNum ${dt.format(shortMonthFmt(appLocale))}"
                 } else {
                     ""
                 }
@@ -263,7 +275,12 @@ fun SpreadsheetScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(TrackifyGradients.background()),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 12.dp,
+            bottom = LocalPinnedBottomPadding.current.calculateBottomPadding(),
+        ),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         item {
@@ -273,14 +290,16 @@ fun SpreadsheetScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ScreenTitle(
-                    text = "Rekap",
+                    text = stringResource(R.string.summary_title),
                     modifier = Modifier.weight(1f),
                 )
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SheetPillAction(text = "Tanggal", onClick = { showDatePicker = true })
+                    SheetPillAction(text = stringResource(R.string.summary_pill_date), onClick = {
+                        showDatePicker = true
+                    })
                     SheetPillAction(
-                        text = "+ Log",
+                        text = stringResource(R.string.summary_pill_add_log),
                         onClick = {
                             val defaultDate = if (YearMonth.now() == selectedMonth) {
                                 LocalDate.now().toString()
@@ -307,7 +326,7 @@ fun SpreadsheetScreen(
                     SheetCircleIconButton(onClick = { onShiftMonth(-1L) }) {
                         Icon(
                             imageVector = TrackifyIcons.ChevronLeft,
-                            contentDescription = "Bulan sebelumnya",
+                            contentDescription = stringResource(R.string.summary_month_prev),
                             tint = scheme.onSurface,
                             modifier = Modifier.size(20.dp),
                         )
@@ -326,7 +345,7 @@ fun SpreadsheetScreen(
                     SheetCircleIconButton(onClick = { onShiftMonth(1L) }) {
                         Icon(
                             imageVector = TrackifyIcons.ChevronRight,
-                            contentDescription = "Bulan berikutnya",
+                            contentDescription = stringResource(R.string.summary_month_next),
                             tint = scheme.onSurface,
                             modifier = Modifier.size(20.dp),
                         )
@@ -339,7 +358,11 @@ fun SpreadsheetScreen(
                         .padding(horizontal = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(24.dp),
                 ) {
-                    listOf("Ringkasan", "Grafik").forEachIndexed { idx, title ->
+                    val subTabs = listOf(
+                        stringResource(R.string.summary_tab_summary),
+                        stringResource(R.string.summary_tab_chart),
+                    )
+                    subTabs.forEachIndexed { idx, title ->
                         val active = subTab == idx
                         Column(
                             modifier = Modifier
@@ -372,7 +395,7 @@ fun SpreadsheetScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = "Ringkasan",
+                        text = stringResource(R.string.summary_section_summary),
                         fontSize = 17.sp,
                         lineHeight = 22.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -385,22 +408,34 @@ fun SpreadsheetScreen(
                             Row(modifier = Modifier.fillMaxWidth()) {
                                 SheetStatItem(
                                     "${summary.totalWorkingDays}",
-                                    "Hari kerja",
+                                    stringResource(R.string.summary_working_days),
                                     modifier = Modifier.weight(1f),
                                 )
-                                SheetStatItem("${summary.totalDelivered}", "Terkirim", modifier = Modifier.weight(1f))
                                 SheetStatItem(
-                                    "%.1f".format(idLocale, avgPerWorkDay),
-                                    "Rata-rata/hari",
+                                    "${summary.totalDelivered}",
+                                    stringResource(R.string.summary_delivered),
+                                    modifier = Modifier.weight(1f),
+                                )
+                                SheetStatItem(
+                                    "%.1f".format(appLocale, avgPerWorkDay),
+                                    stringResource(R.string.summary_avg_per_day),
                                     modifier = Modifier.weight(1f),
                                 )
                             }
                             Row(modifier = Modifier.fillMaxWidth()) {
-                                SheetStatItem(grossTotal.formatIdr(), "Kotor", modifier = Modifier.weight(1f))
-                                SheetStatItem(expenseTotal.formatIdr(), "Potongan", modifier = Modifier.weight(1f))
+                                SheetStatItem(
+                                    grossTotal.formatIdr(),
+                                    stringResource(R.string.summary_gross),
+                                    modifier = Modifier.weight(1f),
+                                )
+                                SheetStatItem(
+                                    expenseTotal.formatIdr(),
+                                    stringResource(R.string.summary_deduction),
+                                    modifier = Modifier.weight(1f),
+                                )
                                 SheetStatItem(
                                     summary.totalNetIncome.formatIdr(),
-                                    "Bersih",
+                                    stringResource(R.string.summary_net),
                                     modifier = Modifier.weight(1f),
                                 )
                             }
@@ -419,14 +454,14 @@ fun SpreadsheetScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Estimasi",
+                            text = stringResource(R.string.summary_estimate),
                             fontSize = 17.sp,
                             lineHeight = 22.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = scheme.onBackground,
                         )
                         Text(
-                            text = "Total ${summary.totalNetIncome.formatIdr()}",
+                            text = stringResource(R.string.summary_total, summary.totalNetIncome.formatIdr()),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             color = scheme.onSurfaceVariant,
@@ -454,7 +489,7 @@ fun SpreadsheetScreen(
                                     contentAlignment = Alignment.CenterStart,
                                 ) {
                                     Text(
-                                        "Periode 1",
+                                        stringResource(R.string.summary_period_1),
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = scheme.surface,
@@ -470,7 +505,7 @@ fun SpreadsheetScreen(
                                     contentAlignment = Alignment.CenterStart,
                                 ) {
                                     Text(
-                                        "Periode 2",
+                                        stringResource(R.string.summary_period_2),
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = scheme.onSurface,
@@ -485,13 +520,13 @@ fun SpreadsheetScreen(
                             ) {
                                 SheetStatItem(
                                     value = gajian1.formatIdr(),
-                                    label = "Tanggal 15 (${breakdown.p1Delivered} pkt)",
+                                    label = stringResource(R.string.summary_p1_label, breakdown.p1Delivered),
                                     large = true,
                                     modifier = Modifier.weight(1f),
                                 )
                                 SheetStatItem(
                                     value = gajian2.formatIdr(),
-                                    label = "Akhir Bulan (${breakdown.p2Delivered} pkt)",
+                                    label = stringResource(R.string.summary_p2_label, breakdown.p2Delivered),
                                     large = true,
                                     modifier = Modifier.weight(1f),
                                 )
@@ -511,13 +546,16 @@ fun SpreadsheetScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Target",
+                            text = stringResource(R.string.summary_target),
                             fontSize = 17.sp,
                             lineHeight = 22.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = scheme.onBackground,
                         )
-                        SheetPillAction(text = "Atur", onClick = { showTargetSheet = true })
+                        SheetPillAction(text = stringResource(R.string.summary_pill_set), onClick = {
+                            showTargetSheet =
+                                true
+                        })
                     }
 
                     SheetCard {
@@ -534,7 +572,11 @@ fun SpreadsheetScreen(
                                     color = scheme.onSurface,
                                 )
                                 Text(
-                                    text = "dari ${targetRupiah.formatIdr()} • ${WageCalculator.labelOf(wagePeriod)}",
+                                    text = stringResource(
+                                        R.string.summary_target_meta,
+                                        targetRupiah.formatIdr(),
+                                        wagePeriodLabel(wagePeriod),
+                                    ),
                                     fontSize = 12.sp,
                                     color = scheme.onSurfaceVariant,
                                 )
@@ -553,7 +595,11 @@ fun SpreadsheetScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text("$pctInt% tercapai", fontSize = 12.sp, color = scheme.onSurfaceVariant)
+                                Text(
+                                    stringResource(R.string.summary_pct_reached, pctInt),
+                                    fontSize = 12.sp,
+                                    color = scheme.onSurfaceVariant,
+                                )
                                 if (showProj) {
                                     Text("${projVal.formatIdr()}", fontSize = 12.sp, color = scheme.onSurfaceVariant)
                                 }
@@ -566,7 +612,7 @@ fun SpreadsheetScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = "Paket terkirim per hari",
+                        text = stringResource(R.string.summary_chart_title),
                         fontSize = 17.sp,
                         lineHeight = 22.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -586,7 +632,7 @@ fun SpreadsheetScreen(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
-                                    "Grafik muncul setelah ada log hari kerja.",
+                                    stringResource(R.string.summary_chart_empty),
                                     fontSize = 13.sp,
                                     color = scheme.onSurfaceVariant,
                                 )
@@ -643,20 +689,22 @@ fun SpreadsheetScreen(
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
                                     SheetStatItem(
-                                        value = "%.1f paket".format(idLocale, avgPerWorkDay),
+                                        value = stringResource(R.string.summary_avg_value, avgPerWorkDay),
                                         label = "Rata-rata per hari",
                                         large = true,
                                         modifier = Modifier.weight(1f),
                                     )
                                     SheetStatItem(
                                         value = if (peakDay != null) {
-                                            "tgl ${peakDay.dateStr.takeLast(
-                                                2,
-                                            ).toIntOrNull() ?: 1} · ${peakDay.delivered}"
+                                            stringResource(
+                                                R.string.summary_peak_value,
+                                                peakDay.dateStr.takeLast(2).toIntOrNull() ?: 1,
+                                                peakDay.delivered,
+                                            )
                                         } else {
                                             "-"
                                         },
-                                        label = "Hari Puncak",
+                                        label = stringResource(R.string.summary_peak_day),
                                         large = true,
                                         modifier = Modifier.weight(1f),
                                     )
@@ -672,9 +720,9 @@ fun SpreadsheetScreen(
             item {
                 val activeToday = todayLog.sanitized()
                 val dateObj = runCatching { LocalDate.parse(activeToday.date) }.getOrElse { LocalDate.now() }
-                val dayHeader = "${dateObj.format(shortDayFmt).replaceFirstChar {
-                    it.titlecase(idLocale)
-                }}, ${dateObj.dayOfMonth} ${dateObj.format(shortMonthFmt)}"
+                val dayHeader = "${dateObj.format(shortDayFmt(appLocale)).replaceFirstChar {
+                    it.titlecase(appLocale)
+                }}, ${dateObj.dayOfMonth} ${dateObj.format(shortMonthFmt(appLocale))}"
 
                 var carriedText by remember(activeToday.date, activeToday.safeCarried) {
                     mutableStateOf(activeToday.safeCarried.toString())
@@ -685,7 +733,7 @@ fun SpreadsheetScreen(
 
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = "Hari ini",
+                        text = stringResource(R.string.summary_today),
                         fontSize = 17.sp,
                         lineHeight = 22.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -713,7 +761,11 @@ fun SpreadsheetScreen(
                                         .background(scheme.surfaceVariant)
                                         .padding(4.dp),
                                 ) {
-                                    listOf(true to "Masuk", false to "Libur").forEach { (stateVal, labelTxt) ->
+                                    val stateLabels = listOf(
+                                        true to stringResource(R.string.summary_working),
+                                        false to stringResource(R.string.summary_off),
+                                    )
+                                    stateLabels.forEach { (stateVal, labelTxt) ->
                                         val sel = activeToday.isWorkingDay == stateVal
                                         Box(
                                             modifier = Modifier
@@ -754,7 +806,7 @@ fun SpreadsheetScreen(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
-                                        "Libur hari ini. Paket tidak dihitung.",
+                                        stringResource(R.string.summary_day_off_body),
                                         fontSize = 13.sp,
                                         color = scheme.onSurfaceVariant,
                                     )
@@ -772,7 +824,7 @@ fun SpreadsheetScreen(
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Text(
-                                            text = "Bawa sisa kemarin ($yesterdayRemaining paket)",
+                                            text = stringResource(R.string.summary_carry_yesterday, yesterdayRemaining),
                                             fontSize = 13.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             color = scheme.onSurface,
@@ -792,7 +844,7 @@ fun SpreadsheetScreen(
                                             .padding(horizontal = 12.dp, vertical = 12.dp),
                                     ) {
                                         Text(
-                                            "Dibawa",
+                                            stringResource(R.string.summary_carried),
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Medium,
                                             color = scheme.onSurface,
@@ -823,7 +875,7 @@ fun SpreadsheetScreen(
                                             .padding(horizontal = 12.dp, vertical = 12.dp),
                                     ) {
                                         Text(
-                                            "Terkirim",
+                                            stringResource(R.string.summary_delivered_label),
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Medium,
                                             color = scheme.onSurface,
@@ -898,8 +950,15 @@ fun SpreadsheetScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    SheetStatItem("${activeToday.remainingPackages}", "Sisa hari ini", large = true)
-                                    SheetPillAction(text = "Edit", onClick = { editingLog = activeToday })
+                                    SheetStatItem(
+                                        "${activeToday.remainingPackages}",
+                                        stringResource(R.string.summary_remaining_today),
+                                        large = true,
+                                    )
+                                    SheetPillAction(
+                                        text = stringResource(R.string.summary_pill_edit),
+                                        onClick = { editingLog = activeToday },
+                                    )
                                 }
                             }
                         }
@@ -918,7 +977,7 @@ fun SpreadsheetScreen(
 
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Kalender",
+                    text = stringResource(R.string.summary_calendar),
                     fontSize = 17.sp,
                     lineHeight = 22.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -934,9 +993,18 @@ fun SpreadsheetScreen(
                                 .padding(bottom = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            listOf("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min").forEach { dow ->
+                            val dow = listOf(
+                                stringResource(R.string.summary_dow_mon),
+                                stringResource(R.string.summary_dow_tue),
+                                stringResource(R.string.summary_dow_wed),
+                                stringResource(R.string.summary_dow_thu),
+                                stringResource(R.string.summary_dow_fri),
+                                stringResource(R.string.summary_dow_sat),
+                                stringResource(R.string.summary_dow_sun),
+                            )
+                            dow.forEach { dowLabel ->
                                 Text(
-                                    text = dow,
+                                    text = dowLabel,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = scheme.onSurfaceVariant,
@@ -1012,7 +1080,7 @@ fun SpreadsheetScreen(
                                                     text = when {
                                                         logItem == null -> " "
                                                         logItem.isWorkingDay -> "${logItem.safeDelivered}"
-                                                        else -> "LBR"
+                                                        else -> stringResource(R.string.summary_day_off_short)
                                                     },
                                                     fontSize = 10.sp,
                                                     lineHeight = 12.sp,
@@ -1041,7 +1109,7 @@ fun SpreadsheetScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "Riwayat",
+                        stringResource(R.string.summary_history),
                         fontSize = 17.sp,
                         lineHeight = 22.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -1049,7 +1117,7 @@ fun SpreadsheetScreen(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SheetPillAction(
-                            text = "Salin",
+                            text = stringResource(R.string.summary_pill_copy),
                             onClick = {
                                 val report = TrackifyEngine.formatMonthlyWhatsappReport(
                                     monthLabel = monthLabel,
@@ -1058,11 +1126,23 @@ fun SpreadsheetScreen(
                                     breakdown = breakdown,
                                 )
                                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                cm.setPrimaryClip(ClipData.newPlainText("Rekap Trackify", report))
-                                Toast.makeText(context, "Laporan disalin", Toast.LENGTH_SHORT).show()
+                                cm.setPrimaryClip(
+                                    ClipData.newPlainText(
+                                        context.getString(R.string.summary_report_clip_label),
+                                        report,
+                                    ),
+                                )
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.summary_report_copied),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
                             },
                         )
-                        SheetPillAction(text = "CSV", onClick = { csvExporter.launch("Trackify_$selectedMonth.csv") })
+                        SheetPillAction(
+                            text = stringResource(R.string.summary_pill_csv),
+                            onClick = { csvExporter.launch("Trackify_$selectedMonth.csv") },
+                        )
                     }
                 }
 
@@ -1080,7 +1160,11 @@ fun SpreadsheetScreen(
                                     .background(scheme.surfaceVariant)
                                     .padding(4.dp),
                             ) {
-                                listOf(0 to "Kartu", 1 to "Grid").forEach { (idx, lbl) ->
+                                val viewLabels = listOf(
+                                    0 to stringResource(R.string.summary_view_cards),
+                                    1 to stringResource(R.string.summary_view_grid),
+                                )
+                                viewLabels.forEach { (idx, lbl) ->
                                     val sel = viewMode == idx
                                     Box(
                                         modifier = Modifier
@@ -1102,10 +1186,12 @@ fun SpreadsheetScreen(
                                 }
                             }
 
-                            SheetPillAction(text = if (sortDesc) "Terbaru" else "Terlama", onClick = {
-                                sortDesc =
-                                    !sortDesc
-                            })
+                            SheetPillAction(
+                                text = stringResource(
+                                    if (sortDesc) R.string.summary_sort_newest else R.string.summary_sort_oldest,
+                                ),
+                                onClick = { sortDesc = !sortDesc },
+                            )
 
                             Box(
                                 modifier = Modifier
@@ -1121,7 +1207,7 @@ fun SpreadsheetScreen(
                             ) {
                                 Icon(
                                     imageVector = TrackifyIcons.Search,
-                                    contentDescription = "Cari",
+                                    contentDescription = stringResource(R.string.summary_search_desc),
                                     tint = if (showSearch) scheme.surface else scheme.onSurface,
                                     modifier = Modifier.size(16.dp),
                                 )
@@ -1134,7 +1220,7 @@ fun SpreadsheetScreen(
                                 onValueChange = { searchQuery = it },
                                 placeholder = {
                                     Text(
-                                        "Cari tanggal, misal 12 Nov",
+                                        stringResource(R.string.summary_search_hint),
                                         fontSize = 13.sp,
                                         color = scheme.onSurfaceVariant,
                                     )
@@ -1152,7 +1238,13 @@ fun SpreadsheetScreen(
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            listOf("Semua", "Masuk", "Libur", "Sisa").forEachIndexed { idx, chipLabel ->
+                            val filters = listOf(
+                                stringResource(R.string.summary_filter_all),
+                                stringResource(R.string.summary_filter_on),
+                                stringResource(R.string.summary_filter_off),
+                                stringResource(R.string.summary_filter_remaining),
+                            )
+                            filters.forEachIndexed { idx, chipLabel ->
                                 val active = filterMode == idx
                                 Box(
                                     modifier = Modifier
@@ -1183,8 +1275,7 @@ fun SpreadsheetScreen(
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 Text(
-                                    text = "Belum ada log di $monthLabel. Mulai dari tanggal 1 atau pilih " +
-                                        "tanggal di kalender.",
+                                    text = stringResource(R.string.summary_empty_month, monthLabel),
                                     fontSize = 13.sp,
                                     color = scheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center,
@@ -1196,7 +1287,11 @@ fun SpreadsheetScreen(
                                     },
                                     shape = RoundedCornerShape(12.dp),
                                 ) {
-                                    Text("Tambah log", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        stringResource(R.string.summary_add_log),
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
                                 }
                             }
                         } else if (filteredLogs.isEmpty()) {
@@ -1208,12 +1303,12 @@ fun SpreadsheetScreen(
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 Text(
-                                    "Tidak ada log yang cocok dengan filter.",
+                                    stringResource(R.string.summary_no_match),
                                     fontSize = 13.sp,
                                     color = scheme.onSurfaceVariant,
                                 )
                                 SheetPillAction(
-                                    text = "Reset filter",
+                                    text = stringResource(R.string.summary_reset_filter),
                                     onClick = {
                                         filterMode = 0
                                         searchQuery = ""
@@ -1226,9 +1321,9 @@ fun SpreadsheetScreen(
                                     if (idx > 0) HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
                                     val dayNum = item.date.takeLast(2).toIntOrNull() ?: 1
                                     val dt = selectedMonth.atDay(dayNum.coerceIn(1, selectedMonth.lengthOfMonth()))
-                                    val rowTitle = "${dt.format(shortDayFmt).replaceFirstChar {
-                                        it.titlecase(idLocale)
-                                    }}, ${dt.dayOfMonth} ${dt.format(shortMonthFmt)}"
+                                    val rowTitle = "${dt.format(shortDayFmt(appLocale)).replaceFirstChar {
+                                        it.titlecase(appLocale)
+                                    }}, ${dt.dayOfMonth} ${dt.format(shortMonthFmt(appLocale))}"
 
                                     Row(
                                         modifier = Modifier
@@ -1276,7 +1371,13 @@ fun SpreadsheetScreen(
                                                         .padding(horizontal = 8.dp, vertical = 4.dp),
                                                 ) {
                                                     Text(
-                                                        text = if (item.isWorkingDay) "Masuk" else "Libur",
+                                                        text = stringResource(
+                                                            if (item.isWorkingDay) {
+                                                                R.string.summary_working
+                                                            } else {
+                                                                R.string.summary_off
+                                                            },
+                                                        ),
                                                         fontSize = 11.sp,
                                                         fontWeight = FontWeight.SemiBold,
                                                         color = if (item.isWorkingDay) {
@@ -1289,16 +1390,21 @@ fun SpreadsheetScreen(
                                             }
                                             Text(
                                                 text = if (item.isWorkingDay) {
-                                                    val remPart = if (item.remainingPackages >
-                                                        0
-                                                    ) {
-                                                        " · sisa ${item.remainingPackages}"
+                                                    val remPart = if (item.remainingPackages > 0) {
+                                                        stringResource(
+                                                            R.string.summary_remaining_suffix,
+                                                            item.remainingPackages,
+                                                        )
                                                     } else {
                                                         ""
                                                     }
-                                                    "${item.safeDelivered} dari ${item.safeCarried} paket$remPart"
+                                                    stringResource(
+                                                        R.string.summary_packages_of,
+                                                        item.safeDelivered,
+                                                        item.safeCarried,
+                                                    ) + remPart
                                                 } else {
-                                                    "Tidak ada paket"
+                                                    stringResource(R.string.summary_no_packages)
                                                 },
                                                 fontSize = 13.sp,
                                                 color = scheme.onSurfaceVariant,
@@ -1327,41 +1433,41 @@ fun SpreadsheetScreen(
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 Row(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                                     Text(
-                                        "Tgl",
+                                        stringResource(R.string.summary_col_date),
                                         fontSize = 12.sp,
                                         color = scheme.onSurfaceVariant,
                                         modifier = Modifier.weight(0.9f),
                                     )
                                     Text(
-                                        "Bawa",
+                                        stringResource(R.string.summary_col_carried),
                                         fontSize = 12.sp,
                                         color = scheme.onSurfaceVariant,
                                         textAlign = TextAlign.End,
                                         modifier = Modifier.weight(1f),
                                     )
                                     Text(
-                                        "Kirim",
+                                        stringResource(R.string.summary_col_delivered),
                                         fontSize = 12.sp,
                                         color = scheme.onSurfaceVariant,
                                         textAlign = TextAlign.End,
                                         modifier = Modifier.weight(1f),
                                     )
                                     Text(
-                                        "Sisa",
+                                        stringResource(R.string.summary_col_remaining),
                                         fontSize = 12.sp,
                                         color = scheme.onSurfaceVariant,
                                         textAlign = TextAlign.End,
                                         modifier = Modifier.weight(0.9f),
                                     )
                                     Text(
-                                        "Pot.",
+                                        stringResource(R.string.summary_col_deduction),
                                         fontSize = 12.sp,
                                         color = scheme.onSurfaceVariant,
                                         textAlign = TextAlign.End,
                                         modifier = Modifier.weight(1f),
                                     )
                                     Text(
-                                        "Bersih",
+                                        stringResource(R.string.summary_col_net),
                                         fontSize = 12.sp,
                                         color = scheme.onSurfaceVariant,
                                         textAlign = TextAlign.End,
@@ -1429,7 +1535,7 @@ fun SpreadsheetScreen(
                                 HorizontalDivider(thickness = 2.dp, color = scheme.onSurface)
                                 Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                                     Text(
-                                        "TOTAL",
+                                        stringResource(R.string.summary_total_label),
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = scheme.onSurface,
@@ -1507,9 +1613,13 @@ fun SpreadsheetScreen(
                         }
                         showDatePicker = false
                     },
-                ) { Text("Pilih") }
+                ) { Text(stringResource(R.string.summary_pick)) }
             },
-            dismissButton = { TrackifyTextButton(onClick = { showDatePicker = false }) { Text("Batal") } },
+            dismissButton = {
+                TrackifyTextButton(onClick = { showDatePicker = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
         ) { DatePicker(state = datePickerState) }
     }
 
@@ -1517,19 +1627,25 @@ fun SpreadsheetScreen(
         var draftTarget by remember(targetRupiah) { mutableDoubleStateOf(targetRupiah) }
         TrackifyDialog(
             onDismissRequest = { showTargetSheet = false },
-            title = { Text("Atur target bulan", fontSize = 18.sp, fontWeight = FontWeight.SemiBold) },
+            title = {
+                Text(
+                    stringResource(R.string.summary_target_dialog_title),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            },
             text = {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Target bersih", fontSize = 14.sp)
+                    Text(stringResource(R.string.summary_target_net), fontSize = 14.sp)
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        SheetPillAction("−") { draftTarget = (draftTarget - 100_000.0).coerceAtLeast(0.0) }
+                        SheetPillAction("âˆ’") { draftTarget = (draftTarget - 100_000.0).coerceAtLeast(0.0) }
                         Text(draftTarget.formatIdr(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         SheetPillAction("+") { draftTarget += 100_000.0 }
                     }
@@ -1542,9 +1658,13 @@ fun SpreadsheetScreen(
                         onUpdateTarget(draftTarget)
                         showTargetSheet = false
                     },
-                ) { Text("Simpan target") }
+                ) { Text(stringResource(R.string.summary_target_save)) }
             },
-            dismissButton = { TrackifyTextButton(onClick = { showTargetSheet = false }) { Text("Batal") } },
+            dismissButton = {
+                TrackifyTextButton(onClick = { showTargetSheet = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
         )
     }
 
@@ -1567,8 +1687,8 @@ fun SpreadsheetScreen(
     pendingDeleteLog?.let { target ->
         TrackifyDialog(
             onDismissRequest = { pendingDeleteLog = null },
-            title = { Text("Hapus log?", fontWeight = FontWeight.SemiBold) },
-            text = { Text("Log ${target.date} akan dihapus. Tindakan ini tidak bisa dibatalkan.") },
+            title = { Text(stringResource(R.string.summary_delete_log_title), fontWeight = FontWeight.SemiBold) },
+            text = { Text(stringResource(R.string.summary_delete_log_body, target.date)) },
             confirmButton = {
                 TrackifyButton(
                     onClick = {
@@ -1576,10 +1696,12 @@ fun SpreadsheetScreen(
                         pendingDeleteLog = null
                     },
                     contentColor = scheme.error,
-                ) { Text("Hapus") }
+                ) { Text(stringResource(R.string.action_delete)) }
             },
             dismissButton = {
-                TrackifyTextButton(onClick = { pendingDeleteLog = null }) { Text("Batal") }
+                TrackifyTextButton(onClick = { pendingDeleteLog = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             },
         )
     }
@@ -1731,7 +1853,13 @@ private fun SheetLogEditorDialog(
 
     TrackifyDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Log ${clean.date}", fontSize = 18.sp, fontWeight = FontWeight.SemiBold) },
+        title = {
+            Text(
+                stringResource(R.string.summary_log_title, clean.date),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
@@ -1739,7 +1867,7 @@ private fun SheetLogEditorDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Status Masuk", fontSize = 14.sp)
+                    Text(stringResource(R.string.summary_status_on), fontSize = 14.sp)
                     Switch(checked = isWorking, onCheckedChange = { isWorking = it })
                 }
                 Row(
@@ -1747,12 +1875,12 @@ private fun SheetLogEditorDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Dibawa", fontSize = 14.sp)
+                    Text(stringResource(R.string.summary_status_carried), fontSize = 14.sp)
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        SheetPillAction("−") {
+                        SheetPillAction("âˆ’") {
                             carried = (carried - 1).coerceAtLeast(0)
                             delivered = delivered.coerceAtMost(carried)
                         }
@@ -1765,12 +1893,12 @@ private fun SheetLogEditorDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Terkirim", fontSize = 14.sp)
+                    Text(stringResource(R.string.summary_status_delivered), fontSize = 14.sp)
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        SheetPillAction("−") { delivered = (delivered - 1).coerceAtLeast(0) }
+                        SheetPillAction("âˆ’") { delivered = (delivered - 1).coerceAtLeast(0) }
                         Text("$delivered", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         SheetPillAction("+") {
                             delivered += 1
@@ -1784,7 +1912,7 @@ private fun SheetLogEditorDialog(
                         rateText = sanitizeDecimalInput(it)
                     },
                     label = {
-                        Text("Tarif / Paket (Rp)")
+                        Text(stringResource(R.string.summary_rate_label))
                     },
                     singleLine = true,
                     shape = RoundedCornerShape(
@@ -1801,7 +1929,7 @@ private fun SheetLogEditorDialog(
                         bonusText = sanitizeDecimalInput(it)
                     },
                     label = {
-                        Text("Bonus (Rp)")
+                        Text(stringResource(R.string.summary_bonus_label))
                     },
                     singleLine = true,
                     shape = RoundedCornerShape(
@@ -1818,7 +1946,7 @@ private fun SheetLogEditorDialog(
                         expenseText = sanitizeDecimalInput(it)
                     },
                     label = {
-                        Text("Potongan (Rp)")
+                        Text(stringResource(R.string.summary_deduction_label))
                     },
                     singleLine = true,
                     shape = RoundedCornerShape(
@@ -1832,7 +1960,7 @@ private fun SheetLogEditorDialog(
                 OutlinedTextField(value = noteText, onValueChange = {
                     noteText = it
                 }, label = {
-                    Text("Catatan")
+                    Text(stringResource(R.string.summary_notes_label))
                 }, singleLine = true, shape = RoundedCornerShape(12.dp), colors = trackifyFieldColors())
             }
         },
@@ -1850,15 +1978,15 @@ private fun SheetLogEditorDialog(
                     ).sanitized()
                     onSave(updated)
                 },
-            ) { Text("Simpan log") }
+            ) { Text(stringResource(R.string.summary_save_log)) }
         },
         dismissButton = {
             Row {
                 TrackifyTextButton(
                     onClick = { onDelete(clean) },
                     contentColor = MaterialTheme.colorScheme.error,
-                ) { Text("Hapus") }
-                TrackifyTextButton(onClick = onDismiss) { Text("Batal") }
+                ) { Text(stringResource(R.string.action_delete)) }
+                TrackifyTextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
             }
         },
     )

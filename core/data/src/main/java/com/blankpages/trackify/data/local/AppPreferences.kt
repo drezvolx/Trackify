@@ -14,14 +14,14 @@ class AppPreferences(context: Context) {
             prefs.edit().putLong(KEY_DEFAULT_RATE, value.coerceAtLeast(0.0).toBits()).apply()
         }
 
-    /** Bonus masuk per hari kerja (Rp). */
+    /** Bonus earned per working day (Rp). */
     var defaultBonusAmount: Double
         get() = Double.fromBits(prefs.getLong(KEY_DEFAULT_BONUS, 0.0.toBits())).coerceAtLeast(0.0)
         set(value) {
             prefs.edit().putLong(KEY_DEFAULT_BONUS, value.coerceAtLeast(0.0).toBits()).apply()
         }
 
-    /** Target pendapatan bersih bulanan (Rp). */
+    /** Monthly net income target (Rp). */
     var monthlyTargetAmount: Double
         get() = Double.fromBits(prefs.getLong(KEY_TARGET_AMOUNT, 3_600_000.0.toBits())).coerceAtLeast(0.0)
         set(value) {
@@ -34,7 +34,7 @@ class AppPreferences(context: Context) {
             prefs.edit().putBoolean(KEY_DAILY_REMINDER, value).apply()
         }
 
-    /** Cara hitung gaji. Default mengikuti perilaku lama: tarif × paket terkirim. */
+    /** How wages are calculated. Default follows previous behavior: rate × package delivered. */
     var wageMode: WageMode
         get() = runCatching {
             WageMode.valueOf(prefs.getString(KEY_WAGE_MODE, WageMode.PER_PACKAGE.name)!!)
@@ -43,14 +43,14 @@ class AppPreferences(context: Context) {
             prefs.edit().putString(KEY_WAGE_MODE, value.name).apply()
         }
 
-    /** Nominal tetap per hari kerja, dipakai saat [wageMode] = FLAT_DAILY. */
+    /** Fixed amount per working day, used when [wageMode] = FLAT_DAILY. */
     var flatDailyAmount: Double
         get() = Double.fromBits(prefs.getLong(KEY_FLAT_DAILY_AMOUNT, 2_500.0.toBits())).coerceAtLeast(0.0)
         set(value) {
             prefs.edit().putLong(KEY_FLAT_DAILY_AMOUNT, value.coerceAtLeast(0.0).toBits()).apply()
         }
 
-    /** Periode Home/Rekap. Default Bulanan seperti perilaku lama. */
+    /** Home/Rekap period. Default Monthly like previous behavior. */
     var wagePeriod: WagePeriod
         get() = runCatching {
             WagePeriod.valueOf(prefs.getString(KEY_WAGE_PERIOD, WagePeriod.MONTHLY.name)!!)
@@ -59,14 +59,14 @@ class AppPreferences(context: Context) {
             prefs.edit().putString(KEY_WAGE_PERIOD, value.name).apply()
         }
 
-    /** Tanggal gajian pada periode Bulanan (1–31). */
+    /** Payday date in the Monthly period (1–31). */
     var paydayDate: Int
         get() = prefs.getInt(KEY_PAYDAY_DATE, 25).coerceIn(1, 31)
         set(value) {
             prefs.edit().putInt(KEY_PAYDAY_DATE, value.coerceIn(1, 31)).apply()
         }
 
-    /** Jam pengingat harian. Default lama 20.00 dipertahankan. */
+    /** Daily reminder time. Previous default 20.00 is kept. */
     var reminderTime: ReminderTime
         get() = ReminderTime.of(
             prefs.getInt(KEY_REMINDER_HOUR, ReminderTime.DEFAULT.hour),
@@ -79,14 +79,14 @@ class AppPreferences(context: Context) {
                 .apply()
         }
 
-    /** Legacy: dipertahankan hanya untuk kompatibilitas backup. Tema aplikasi selalu mengikuti sistem. */
+    /** Legacy: kept only for backup compatibility. App theme always follows the system. */
     var themeMode: Int
         get() = prefs.getInt(KEY_THEME_MODE, 0).coerceIn(0, 2)
         set(value) {
             prefs.edit().putInt(KEY_THEME_MODE, value.coerceIn(0, 2)).apply()
         }
 
-    /** Kembalikan semua preferensi ke nilai awal (dipakai saat reset data). */
+    /** Reset all preferences to defaults (used on data reset). */
     fun resetAll() {
         prefs.edit().clear().apply()
     }

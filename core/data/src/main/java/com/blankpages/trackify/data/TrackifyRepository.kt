@@ -34,8 +34,8 @@ data class TrackifySettings(
 )
 
 /**
- * Satu pintu masuk untuk data aplikasi. UI/ViewModels tidak lagi berbicara
- * langsung ke DAO maupun SharedPreferences.
+ * Single entry point for app data. UI/ViewModels no longer talk
+ * directly to DAOs or SharedPreferences.
  */
 @Singleton
 class TrackifyRepository @Inject constructor(private val dao: TrackifyDao, private val prefs: AppPreferences) {
@@ -98,7 +98,7 @@ class TrackifyRepository @Inject constructor(private val dao: TrackifyDao, priva
         prefs.reminderTime = value
     }
 
-    /** Dipakai VM saat menyusun backup JSON. */
+    /** Used by the VM when building backup JSON. */
     fun readBackupSettings() = BackupSettings(
         defaultRate = defaultRate,
         defaultBonus = prefs.defaultBonusAmount,
@@ -111,7 +111,7 @@ class TrackifyRepository @Inject constructor(private val dao: TrackifyDao, priva
         reminderTime = prefs.reminderTime,
     )
 
-    /** Dipakai VM saat memulihkan backup JSON. */
+    /** Used by the VM when restoring backup JSON. */
     fun restoreBackupSettings(settings: BackupSettings) {
         prefs.defaultRatePerPackage = settings.defaultRate
         prefs.defaultBonusAmount = settings.defaultBonus
@@ -154,7 +154,7 @@ class TrackifyRepository @Inject constructor(private val dao: TrackifyDao, priva
         return noteId
     }
 
-    /** File dihapus setelah commit DB berhasil, supaya kegagalan transaksi tidak kehilangan foto. */
+    /** Files are deleted after the DB commit succeeds, so a transaction failure does not lose photos. */
     suspend fun deleteNoteWithPhotos(note: CourierNote, paths: List<String>) {
         deleteNoteFromDatabase(note)
         paths.forEach { runCatching { File(it).delete() } }

@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -59,6 +60,9 @@ import com.blankpages.trackify.domain.ReminderTime
 import com.blankpages.trackify.domain.WageCalculator
 import com.blankpages.trackify.domain.WageMode
 import com.blankpages.trackify.domain.WagePeriod
+import com.blankpages.trackify.ui.DataTaskResult
+import com.blankpages.trackify.ui.message
+import com.blankpages.trackify.ui.theme.LocalPinnedBottomPadding
 import com.blankpages.trackify.ui.theme.ScreenTitle
 import com.blankpages.trackify.ui.theme.TrackifyButton
 import com.blankpages.trackify.ui.theme.TrackifyCard
@@ -68,6 +72,7 @@ import com.blankpages.trackify.ui.theme.TrackifyIconButton
 import com.blankpages.trackify.ui.theme.TrackifyIcons
 import com.blankpages.trackify.ui.theme.TrackifyTextButton
 import com.blankpages.trackify.ui.theme.trackifyFieldColors
+import com.blankpages.trackify.ui.wagePeriodLabel
 import com.blankpages.trackify.update.openExternalUrl
 import java.text.NumberFormat
 import java.time.YearMonth
@@ -106,13 +111,14 @@ fun SettingsScreen(
     onUpdateWagePeriod: (WagePeriod) -> Unit = {},
     onUpdatePaydayDate: (Int) -> Unit = {},
     onUpdateReminderTime: (ReminderTime) -> Unit = {},
-    onExportCsv: (Uri, YearMonth, (String) -> Unit) -> Unit = { _, _, _ -> },
-    onBackupData: (Uri, (String) -> Unit) -> Unit = { _, _ -> },
-    onRestoreData: (Uri, (String) -> Unit) -> Unit = { _, _ -> },
+    onExportCsv: (Uri, YearMonth, (DataTaskResult) -> Unit) -> Unit = { _, _, _ -> },
+    onBackupData: (Uri, (DataTaskResult) -> Unit) -> Unit = { _, _ -> },
+    onRestoreData: (Uri, (DataTaskResult) -> Unit) -> Unit = { _, _ -> },
     onResetData: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
+    val periodLabel = wagePeriodLabel(wagePeriod)
 
     var rateVal by rememberSaveable(defaultRate) { mutableDoubleStateOf(defaultRate) }
     var bonusVal by rememberSaveable(defaultBonus) { mutableDoubleStateOf(defaultBonus) }
@@ -136,26 +142,47 @@ fun SettingsScreen(
         } else {
             remVal = false
             onToggleReminder(false)
-            Toast.makeText(context, "Izin notifikasi ditolak", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                context.getString(R.string.settings_notification_denied),
+                Toast.LENGTH_SHORT,
+            ).show()
         }
     }
 
     val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        if (uri != null) onExportCsv(uri, csvMonth) { msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
+        if (uri != null) {
+            onExportCsv(uri, csvMonth) { result ->
+                Toast.makeText(context, result.message(context), Toast.LENGTH_SHORT).show()
+            }
+        }
     }
     val backupLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-            if (uri != null) onBackupData(uri) { msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
+            if (uri != null) {
+                onBackupData(uri) { result ->
+                    Toast.makeText(context, result.message(context), Toast.LENGTH_SHORT).show()
+                }
+            }
         }
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) onRestoreData(uri) { msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
+        if (uri != null) {
+            onRestoreData(uri) { result ->
+                Toast.makeText(context, result.message(context), Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(TrackifyGradients.background()),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 12.dp,
+            bottom = LocalPinnedBottomPadding.current.calculateBottomPadding(),
+        ),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         item {
@@ -174,11 +201,11 @@ fun SettingsScreen(
                 ) {
                     Icon(
                         imageVector = TrackifyIcons.ChevronLeft,
-                        contentDescription = "Kembali",
+                        contentDescription = stringResource(R.string.action_back),
                         tint = scheme.onSurface,
                     )
                 }
-                ScreenTitle(text = "Setelan")
+                ScreenTitle(text = stringResource(R.string.settings_title))
             }
         }
 
@@ -186,7 +213,7 @@ fun SettingsScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "Skema gaji",
+                    stringResource(R.string.settings_pay_scheme),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = scheme.onBackground,
@@ -203,8 +230,8 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         MockupStepperRow(
-                            title = "Rate per paket",
-                            subtitle = "Dikali jumlah terkirim",
+                            title = stringResource(R.string.settings_rate_title),
+                            subtitle = stringResource(R.string.settings_rate_subtitle),
                             valueText = rateVal.setIdr(),
                             onDec = {
                                 rateVal = (rateVal - 100.0).coerceAtLeast(0.0)
@@ -217,8 +244,8 @@ fun SettingsScreen(
                         )
                         HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
                         MockupStepperRow(
-                            title = "Bonus masuk",
-                            subtitle = "Per hari kerja",
+                            title = stringResource(R.string.settings_bonus_title),
+                            subtitle = stringResource(R.string.settings_bonus_subtitle),
                             valueText = bonusVal.setIdr(),
                             onDec = {
                                 bonusVal = (bonusVal - 1000.0).coerceAtLeast(0.0)
@@ -231,8 +258,8 @@ fun SettingsScreen(
                         )
                         HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
                         MockupStepperRow(
-                            title = "Target bulanan",
-                            subtitle = "Pendapatan bersih",
+                            title = stringResource(R.string.settings_target_title),
+                            subtitle = stringResource(R.string.settings_target_subtitle),
                             valueText = targetVal.setIdr(),
                             onDec = {
                                 targetVal = (targetVal - 100_000.0).coerceAtLeast(0.0)
@@ -245,15 +272,15 @@ fun SettingsScreen(
                         )
                         HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
                         Text(
-                            text = "Mode pendapatan",
+                            text = stringResource(R.string.settings_income_mode),
                             fontSize = 12.sp,
                             color = scheme.onSurfaceVariant,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(
-                                WageMode.PER_PACKAGE to "Tarif per paket",
-                                WageMode.FLAT_DAILY to "Nominal tetap per hari",
-                            ).forEach { (mode, label) ->
+                                WageMode.PER_PACKAGE to R.string.wage_mode_per_package,
+                                WageMode.FLAT_DAILY to R.string.wage_mode_flat_daily,
+                            ).forEach { (mode, labelRes) ->
                                 val selected = wageMode == mode
                                 TrackifyButton(
                                     onClick = { onUpdateWageMode(mode) },
@@ -261,7 +288,7 @@ fun SettingsScreen(
                                     modifier = Modifier.weight(1f),
                                 ) {
                                     Text(
-                                        label,
+                                        stringResource(labelRes),
                                         fontSize = 11.sp,
                                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                                         color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
@@ -276,7 +303,7 @@ fun SettingsScreen(
                                     flatText = value.filter { it.isDigit() }
                                     flatText.toDoubleOrNull()?.let(onUpdateFlatDailyAmount)
                                 },
-                                label = { Text("Nominal per hari") },
+                                label = { Text(stringResource(R.string.settings_flat_amount)) },
                                 prefix = { Text("Rp ") },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -286,7 +313,7 @@ fun SettingsScreen(
                             )
                         }
                         Text(
-                            text = "Periode gaji",
+                            text = stringResource(R.string.settings_pay_period),
                             fontSize = 12.sp,
                             color = scheme.onSurfaceVariant,
                         )
@@ -299,7 +326,7 @@ fun SettingsScreen(
                                     modifier = Modifier.weight(1f),
                                 ) {
                                     Text(
-                                        WageCalculator.labelOf(period),
+                                        wagePeriodLabel(period),
                                         fontSize = 12.sp,
                                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                                         color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
@@ -315,7 +342,7 @@ fun SettingsScreen(
                                     paydayText = digits
                                     digits.toIntOrNull()?.coerceIn(1, 31)?.let(onUpdatePaydayDate)
                                 },
-                                label = { Text("Tanggal gajian") },
+                                label = { Text(stringResource(R.string.settings_payday)) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 shape = RoundedCornerShape(12.dp),
@@ -324,9 +351,12 @@ fun SettingsScreen(
                             )
                         }
                         Text(
-                            text = "Periode ${WageCalculator.labelOf(wagePeriod)} • " +
-                                "target ${WageCalculator.targetForPeriod(targetVal, wagePeriod).setIdr()} • " +
-                                "gajian tanggal $paydayDate",
+                            text = stringResource(
+                                R.string.settings_period_info,
+                                periodLabel,
+                                WageCalculator.targetForPeriod(targetVal, wagePeriod).setIdr(),
+                                paydayDate,
+                            ),
                             fontSize = 11.sp,
                             color = scheme.onSurfaceVariant,
                         )
@@ -338,19 +368,19 @@ fun SettingsScreen(
                         ) {
                             Column {
                                 Text(
-                                    "Pembagian gajian",
+                                    stringResource(R.string.settings_split_title),
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = scheme.onSurface,
                                 )
                                 Text(
-                                    "Tgl 15 dan akhir bulan • informasi",
+                                    stringResource(R.string.settings_split_subtitle),
                                     fontSize = 12.sp,
                                     color = scheme.onSurfaceVariant,
                                 )
                             }
                             Text(
-                                "2x (info)",
+                                stringResource(R.string.settings_split_badge),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = scheme.onSurfaceVariant,
@@ -365,7 +395,7 @@ fun SettingsScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "Pengingat",
+                    stringResource(R.string.settings_reminder_section),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = scheme.onBackground,
@@ -386,13 +416,13 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                "Ingatkan catat harian",
+                                stringResource(R.string.settings_reminder_title),
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = scheme.onSurface,
                             )
                             Text(
-                                "Notifikasi pukul ${reminderTime.label}",
+                                stringResource(R.string.settings_reminder_time, reminderTime.label),
                                 fontSize = 12.sp,
                                 color = scheme.onSurfaceVariant,
                             )
@@ -401,7 +431,7 @@ fun SettingsScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.padding(top = 8.dp),
                             ) {
-                                Text("Atur jam", fontSize = 12.sp)
+                                Text(stringResource(R.string.settings_set_time), fontSize = 12.sp)
                             }
                         }
                         Switch(
@@ -423,7 +453,7 @@ fun SettingsScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "Data",
+                    stringResource(R.string.settings_data),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = scheme.onBackground,
@@ -445,7 +475,7 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                "Bulan CSV",
+                                stringResource(R.string.settings_csv_month),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = scheme.onSurface,
@@ -457,7 +487,7 @@ fun SettingsScreen(
                                         .clickable { csvMonthText = csvMonth.minusMonths(1).toString() }
                                         .padding(horizontal = 12.dp, vertical = 4.dp),
                                 ) {
-                                    Text("‹", fontSize = 18.sp, color = scheme.onSurfaceVariant)
+                                    Text("â€¹", fontSize = 18.sp, color = scheme.onSurfaceVariant)
                                 }
                                 Text(
                                     csvMonth.format(settingsMonthFmt),
@@ -472,7 +502,7 @@ fun SettingsScreen(
                                         .clickable { csvMonthText = csvMonth.plusMonths(1).toString() }
                                         .padding(horizontal = 12.dp, vertical = 4.dp),
                                 ) {
-                                    Text("›", fontSize = 18.sp, color = scheme.onSurfaceVariant)
+                                    Text("â€º", fontSize = 18.sp, color = scheme.onSurfaceVariant)
                                 }
                             }
                         }
@@ -483,13 +513,16 @@ fun SettingsScreen(
                         ) {
                             Column {
                                 Text(
-                                    "Ekspor CSV",
+                                    stringResource(R.string.settings_export_csv),
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = scheme.onSurface,
                                 )
                                 Text(
-                                    "Rekap ${csvMonth.format(settingsMonthFmt)}",
+                                    stringResource(
+                                        R.string.settings_export_month,
+                                        csvMonth.format(settingsMonthFmt),
+                                    ),
                                     fontSize = 12.sp,
                                     color = scheme.onSurfaceVariant,
                                 )
@@ -503,7 +536,7 @@ fun SettingsScreen(
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
                             ) {
                                 Text(
-                                    "Ekspor",
+                                    stringResource(R.string.action_export),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = scheme.onSurface,
@@ -518,13 +551,13 @@ fun SettingsScreen(
                         ) {
                             Column {
                                 Text(
-                                    "Backup data",
+                                    stringResource(R.string.settings_backup_title),
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = scheme.onSurface,
                                 )
                                 Text(
-                                    "Simpan log, lokasi, catatan, dan setelan",
+                                    stringResource(R.string.settings_backup_subtitle),
                                     fontSize = 12.sp,
                                     color = scheme.onSurfaceVariant,
                                 )
@@ -538,7 +571,7 @@ fun SettingsScreen(
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
                             ) {
                                 Text(
-                                    "Backup",
+                                    stringResource(R.string.action_backup),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = scheme.onSurface,
@@ -553,12 +586,16 @@ fun SettingsScreen(
                         ) {
                             Column {
                                 Text(
-                                    "Pulihkan data",
+                                    stringResource(R.string.settings_restore_title),
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = scheme.onSurface,
                                 )
-                                Text("Dari file backup", fontSize = 12.sp, color = scheme.onSurfaceVariant)
+                                Text(
+                                    stringResource(R.string.settings_restore_subtitle),
+                                    fontSize = 12.sp,
+                                    color = scheme.onSurfaceVariant,
+                                )
                             }
                             Box(
                                 modifier = Modifier
@@ -569,7 +606,7 @@ fun SettingsScreen(
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
                             ) {
                                 Text(
-                                    "Pulihkan",
+                                    stringResource(R.string.action_restore),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = scheme.onSurface,
@@ -584,13 +621,13 @@ fun SettingsScreen(
                         ) {
                             Column {
                                 Text(
-                                    "Hapus semua data",
+                                    stringResource(R.string.settings_reset_title),
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = scheme.error,
                                 )
                                 Text(
-                                    "Log, lokasi, catatan, dan setelan",
+                                    stringResource(R.string.settings_reset_subtitle),
                                     fontSize = 12.sp,
                                     color = scheme.onSurfaceVariant,
                                 )
@@ -603,7 +640,12 @@ fun SettingsScreen(
                                     .clickable { showResetConfirm = true }
                                     .padding(horizontal = 12.dp, vertical = 8.dp),
                             ) {
-                                Text("Hapus", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = scheme.error)
+                                Text(
+                                    stringResource(R.string.action_delete),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = scheme.error,
+                                )
                             }
                         }
                     }
@@ -615,7 +657,7 @@ fun SettingsScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "Dukung",
+                    stringResource(R.string.settings_support),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = scheme.onBackground,
@@ -629,18 +671,18 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                "Dukung dev",
+                                stringResource(R.string.settings_support_title),
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = scheme.onSurface,
                             )
                             Text(
-                                "Scan QRIS untuk mendukung pengembangan Trackify",
+                                stringResource(R.string.settings_support_subtitle),
                                 fontSize = 12.sp,
                                 color = scheme.onSurfaceVariant,
                             )
                         }
-                        Text("›", fontSize = 20.sp, color = scheme.onSurfaceVariant)
+                        Text("â€º", fontSize = 20.sp, color = scheme.onSurfaceVariant)
                     }
                 }
                 TrackifyCard {
@@ -649,16 +691,20 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            "Kredit & versi",
+                            stringResource(R.string.settings_credits),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = scheme.onSurface,
                         )
                         Text("Drezvolx", fontSize = 14.sp, color = scheme.onSurface)
-                        Text("Versi aplikasi: $appVersion", fontSize = 12.sp, color = scheme.onSurfaceVariant)
+                        Text(
+                            stringResource(R.string.settings_app_version, appVersion),
+                            fontSize = 12.sp,
+                            color = scheme.onSurfaceVariant,
+                        )
                         Text("https://github.com/drezvolx", fontSize = 12.sp, color = scheme.onSurfaceVariant)
                         TrackifyTextButton(onClick = { openExternalUrl(context, "https://github.com/drezvolx") }) {
-                            Text("Buka GitHub")
+                            Text(stringResource(R.string.action_open_github))
                         }
                         Text(
                             "https://discord.com/users/1182612195419369562",
@@ -669,7 +715,7 @@ fun SettingsScreen(
                             onClick = {
                                 openExternalUrl(context, "https://discord.com/users/1182612195419369562")
                             },
-                        ) { Text("Buka Discord") }
+                        ) { Text(stringResource(R.string.action_open_discord)) }
                     }
                 }
             }
@@ -684,7 +730,7 @@ fun SettingsScreen(
         )
         TrackifyDialog(
             onDismissRequest = { showTimePicker = false },
-            title = { Text("Jam pengingat") },
+            title = { Text(stringResource(R.string.settings_time_title)) },
             text = { TimePicker(timeState) },
             confirmButton = {
                 TrackifyTextButton(
@@ -692,10 +738,12 @@ fun SettingsScreen(
                         onUpdateReminderTime(ReminderTime.of(timeState.hour, timeState.minute))
                         showTimePicker = false
                     },
-                ) { Text("Simpan") }
+                ) { Text(stringResource(R.string.action_save)) }
             },
             dismissButton = {
-                TrackifyTextButton(onClick = { showTimePicker = false }) { Text("Batal") }
+                TrackifyTextButton(onClick = { showTimePicker = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             },
         )
     }
@@ -703,12 +751,9 @@ fun SettingsScreen(
     if (showResetConfirm) {
         TrackifyDialog(
             onDismissRequest = { showResetConfirm = false },
-            title = { Text("Hapus semua data?") },
+            title = { Text(stringResource(R.string.settings_reset_confirm_title)) },
             text = {
-                Text(
-                    "Seluruh log harian, lokasi, catatan, dan pengaturan akan dihapus permanen " +
-                        "dari perangkat. Sebaiknya buat backup dulu.",
-                )
+                Text(stringResource(R.string.settings_reset_confirm_body))
             },
             confirmButton = {
                 TrackifyButton(
@@ -717,10 +762,12 @@ fun SettingsScreen(
                         onResetData()
                     },
                     contentColor = scheme.error,
-                ) { Text("Hapus permanen") }
+                ) { Text(stringResource(R.string.action_delete_permanent)) }
             },
             dismissButton = {
-                TrackifyTextButton(onClick = { showResetConfirm = false }) { Text("Batal") }
+                TrackifyTextButton(onClick = { showResetConfirm = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             },
         )
     }
@@ -728,12 +775,9 @@ fun SettingsScreen(
     if (showRestoreConfirm) {
         TrackifyDialog(
             onDismissRequest = { showRestoreConfirm = false },
-            title = { Text("Pulihkan data?") },
+            title = { Text(stringResource(R.string.settings_restore_confirm_title)) },
             text = {
-                Text(
-                    "Seluruh log, lokasi, catatan, dan pengaturan saat ini akan diganti dengan isi file backup. " +
-                        "Tindakan ini tidak bisa dibatalkan.",
-                )
+                Text(stringResource(R.string.settings_restore_confirm_body))
             },
             confirmButton = {
                 TrackifyButton(
@@ -741,10 +785,12 @@ fun SettingsScreen(
                         showRestoreConfirm = false
                         restoreLauncher.launch(arrayOf("application/json", "text/*"))
                     },
-                ) { Text("Pilih file backup") }
+                ) { Text(stringResource(R.string.action_choose_backup)) }
             },
             dismissButton = {
-                TrackifyTextButton(onClick = { showRestoreConfirm = false }) { Text("Batal") }
+                TrackifyTextButton(onClick = { showRestoreConfirm = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             },
         )
     }
@@ -752,7 +798,7 @@ fun SettingsScreen(
     if (showQris) {
         TrackifyDialog(
             onDismissRequest = { showQris = false },
-            title = { Text("Dukung dev") },
+            title = { Text(stringResource(R.string.settings_support_title)) },
             text = {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -761,7 +807,7 @@ fun SettingsScreen(
                 ) {
                     Image(
                         painter = painterResource(R.drawable.qris_support),
-                        contentDescription = "Kode QRIS untuk dukung pengembangan",
+                        contentDescription = stringResource(R.string.settings_qris_desc),
                         modifier = Modifier
                             .size(300.dp)
                             .clip(RoundedCornerShape(12.dp)),
@@ -770,7 +816,9 @@ fun SettingsScreen(
                 }
             },
             confirmButton = {
-                TrackifyTextButton(onClick = { showQris = false }) { Text("Tutup") }
+                TrackifyTextButton(onClick = { showQris = false }) {
+                    Text(stringResource(R.string.action_close))
+                }
             },
         )
     }
@@ -805,7 +853,7 @@ private fun MockupStepperRow(title: String, subtitle: String, valueText: String,
                     .clickable(onClick = onDec),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("−", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                Text("âˆ’", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
             }
             Text(
                 text = valueText,

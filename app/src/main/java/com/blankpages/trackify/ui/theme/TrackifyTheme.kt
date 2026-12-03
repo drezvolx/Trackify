@@ -10,10 +10,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/** Meneruskan pilihan sistem ke token gradien tanpa menyimpan preferensi tema. */
+/** Carries the system night-mode choice to the gradient tokens without persisting it. */
 val LocalTrackifyDarkTheme = compositionLocalOf { false }
 
-/** Tema tunggal app: palet netral 14 token (3 Des 2026) dengan gradien monokrom + Geist. */
+/** Single app theme: neutral 14-token palette and monochrome gradients, set in Inter. */
 @Composable
 fun TrackifyTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalTrackifyDarkTheme provides darkTheme) {
@@ -26,20 +26,20 @@ fun TrackifyTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composab
 }
 
 /**
- * Judul layar tunggal untuk semua tab.
+ * The one screen-title style.
  *
- * Kontrak: hanya judul, tanpa subtext. Semua header wajib memakai komponen ini
- * supaya ukuran, weight, letter spacing, dan warna tidak bisa beda-beda.
+ * iOS large-title proportions: 32.sp, bold, tight tracking, no supporting copy.
+ * Every tab header must call this so the five screens cannot drift apart.
  */
 @Composable
 fun ScreenTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
         modifier = modifier,
-        fontSize = 28.sp,
-        lineHeight = 32.sp,
-        fontWeight = FontWeight.ExtraBold,
-        letterSpacing = (-0.6).sp,
+        fontSize = 32.sp,
+        lineHeight = 36.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = (-1.0).sp,
         color = MaterialTheme.colorScheme.onBackground,
     )
 }

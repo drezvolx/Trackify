@@ -5,11 +5,11 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * Koordinator Trackify Performance Governor (TPG).
+ * Trackify Performance Governor (TPG) coordinator.
  *
- * Satu objek menerima sinyal frame dan query, lalu menerbitkan satu anggaran
- * kerja. Tidak ada thread UI yang diblok, tidak ada timer, dan tidak ada
- * dependensi Android — sehingga seluruh logika bisa diuji di JVM.
+ * A single object receives frame and query signals, then publishes one work
+ * budget. No UI thread is blocked, no timer, and no Android dependency —
+ * so all logic can be tested on the JVM.
  */
 class TrackifyGovernor(
     private val tracker: FrameHealthTracker = FrameHealthTracker(),
@@ -30,14 +30,14 @@ class TrackifyGovernor(
     private val listeners = CopyOnWriteArrayList<(AdaptiveBudget) -> Unit>()
     private val lastReported = ConcurrentHashMap<String, Long>()
 
-    /** Profil perangkat dari Fase 10. Aman dipanggil berulang; hanya perubahan yang dipublikasi. */
+    /** Device profile from Phase 10. Safe to call repeatedly; only changes are published. */
     fun bind(newConfig: PerformanceConfig) {
         if (config == newConfig) return
         config = newConfig
         publish(budgetPolicy.budgetFor(newConfig, frameHealth))
     }
 
-    /** Dipanggil FrameHealthMonitor. Mengembalikan kesehatan frame terbaru. */
+    /** Called by FrameHealthMonitor. Returns the latest frame health. */
     fun recordFrameDeltaNanos(deltaNanos: Long): FrameHealth {
         val previousGrade = frameHealth.grade
         val health = tracker.recordFrameDeltaNanos(deltaNanos)
@@ -49,15 +49,15 @@ class TrackifyGovernor(
     }
 
     /**
-     * Dipanggil bila pemanggil mengukur durasi sendiri. Mengembalikan verdict
-     * hanya untuk query yang belum dilaporkan dalam jendela [REPORT_WINDOW_MS].
+     * Called when the caller measures duration itself. Returns a verdict
+     * only for queries not already reported within [REPORT_WINDOW_MS].
      */
     fun recordQuery(sql: String, durationMs: Long): QueryVerdict? =
         report(QueryGuardPolicy.evaluate(QuerySignal(sql, durationMs), budget))
 
     /**
-     * Dipanggil RoomQueryGuard. Tidak ada durasi dari `QueryCallback`, jadi yang
-     * dinilai adalah bentuk query berisiko, bukan klaim waktu eksekusi.
+     * Called by RoomQueryGuard. No duration from `QueryCallback`, so what is
+     * evaluated is risky query shape, not execution-time claims.
      */
     fun recordQueryShape(sql: String): QueryVerdict? = report(QueryGuardPolicy.evaluateShape(sql))
 

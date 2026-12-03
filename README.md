@@ -4,80 +4,84 @@
 [![Release](https://img.shields.io/github/v/release/drezvolx/Trackify)](https://github.com/drezvolx/Trackify/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](License.md)
 
-**Trackify** adalah aplikasi Android offline-first untuk kurir dan pengemudi pengiriman barang. Catat paket harian,
-hitung pendapatan, simpan titik lokasi pelanggan, dan kelola catatan lapangan — semuanya tersimpan lokal di
-perangkat. Koneksi internet hanya dipakai untuk membuka Maps dan mengecek rilis terbaru.
+**Trackify** is an offline-first Android app for delivery drivers. Log daily packages, track earnings, save
+customer locations, and keep field notes — all stored locally on the device. Internet is used only to open
+Maps and check for the latest release.
 
-## Fitur utama
+## Core features
 
-| Tab | Fungsi |
+| Tab | What it does |
 |---|---|
-| **Home** | Status hari ini, paket dibawa/terkirim, penghasilan, target, aksi cepat, dan pengecek pembaruan. |
-| **Rekap** | Statistik bulanan, riwayat harian, editor log, carryover, target, dan ekspor CSV. |
-| **Lokasi** | Titik GPS, akurasi dan umur fix, navigasi Maps, foto, serta bagikan detail lokasi. |
-| **Catatan** | Catatan operasional, pin, templat, hingga lima foto per catatan, dan tautan lokasi. |
-| **Setelan** | Tarif, mode gaji, target, jam pengingat, backup/restore JSON, QRIS dukungan, dan kredit. |
+| **Home** | Today's status, packages carried/delivered, earnings, target, quick actions, update check. |
+| **Summary** | Monthly stats, daily history, log editor, carryover, target, CSV export. |
+| **Locations** | GPS points, accuracy and fix age, Maps navigation, photos, share location details. |
+| **Notes** | Operational notes, pinning, templates, up to five photos per note, location links. |
+| **Settings** | Rate, wage mode, target, reminder time, JSON backup/restore, QRIS support, credits. |
 
-Navigasi utama: `HOME → REKAP → LOKASI → CATATAN`. Setelan dibuka dari ikon di Home.
+Primary navigation: `HOME → SUMMARY → LOCATIONS → NOTES`. Settings opens from the Home icon.
 
-## Arsitektur
+The UI follows the device locale (English or Indonesian). UI text uses Android string resources; English is the
+default, Indonesian lives in `values-in`. Source code and comments are in English.
+
+## Architecture
 
 ```text
-app/                  UI Compose, navigasi, ViewModel, dan pemeriksa rilis GitHub
-core/domain/          model data, kalkulasi gaji, dan aturan bisnis murni
-core/data/            Room (DB v8), repository, preferensi, dan penjadwalan notifikasi
-baselineprofile/      baseline profile untuk cold start
-docs/                 keputusan terkunci, roadmap, kredit, dan panduan manajemen
+app/                  Compose UI, navigation, ViewModel, GitHub release checker
+core/domain/          data models, wage math, pure business rules
+core/data/            Room (DB v8), repository, preferences, notification scheduling
+baselineprofile/      baseline profile for cold start
+docs/                 locked decisions, roadmap, credits, management guides
 ```
 
-Stack: Kotlin · Jetpack Compose · Material 3 · MVVM · Coroutines & Flow · Hilt `2.60.1` · Room · R8 default ·
-Baseline Profile. Hilt tidak boleh di-downgrade, dan modul tidak ditambahkan tanpa keputusan baru.
+Stack: Kotlin · Jetpack Compose · Material 3 · MVVM · Coroutines & Flow · Hilt `2.60.1` · Room · R8 ·
+Baseline Profile. Hilt must not be downgraded, and no new modules are added without a decision.
 
-## Membangun
+Design system: a single **Inter** typeface; solid **Filled Lucide** icons; one source of color in
+`colors.xml` + `TrackifyColors`; a frosted-glass floating bottom bar; iOS-style minimal chrome.
 
-Prasyarat: JDK 21, Android SDK platform 37, dan Gradle wrapper yang disertakan.
+## Building
+
+Prerequisites: JDK 21, Android SDK platform 37, and the bundled Gradle wrapper.
 
 ```powershell
 .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest --console=plain
 ```
 
-APK debug: `app/build/outputs/apk/debug/app-debug.apk`.
+Debug APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
-Untuk pemeriksaan gaya:
+Style check (ktlint 1.8.0):
 
 ```powershell
 java -jar ktlint-cli-1.8.0-all.jar '**/*.kt' '**/*.kts' \
   '!backup*/**' '!trackify_fix/**' '!**/build/**'
 ```
 
-## Rilis
+## Releases
 
-Rilis terbaru: <https://github.com/drezvolx/Trackify/releases>. Tombol bel di Home memeriksa
-`GET /repos/drezvolx/Trackify/releases/latest`, menampilkan versi di dialog, lalu membuka halaman rilis atau
-mengunduh APK bila tersedia. **Trackify tidak memasang pembaruan secara otomatis.**
+Latest release: <https://github.com/drezvolx/Trackify/releases>. The bell on Home checks
+`GET /repos/drezvolx/Trackify/releases/latest`, shows the version in a dialog, then opens the release page or
+downloads the APK when available. **Trackify does not install updates automatically.**
 
-Proses bump versi, tag, dan penerbitan rilis ada di
-[docs/management/processes/release-process.md](docs/management/processes/release-process.md).
+Version bumps, tags, and publishing a release live in
+[docs/management/processes/release-process.md](docs/management/processes/release-process.md). No version/tag/
+release, DB schema, or backup bump happens without an explicit decision.
 
-## Dokumentasi
+## Documentation
 
-- [Documentation.md](Documentation.md) — gambaran proyek dan detail fitur.
-- [CHANGELOG.md](CHANGELOG.md) — catatan per fase dan nomor CI.
-- [docs/LOCKED_DECISIONS.md](docs/LOCKED_DECISIONS.md) — kontrak UI/build; baca sebelum mengubah kode.
-- [docs/FEATURE_ROADMAP.md](docs/FEATURE_ROADMAP.md) — status dan rincian fase.
-- [docs/credits.md](docs/credits.md) — kredit pengembang, font, dan dependensi.
-- [docs/management/](docs/management/) — checklist fase, proses rilis, dan template catatan rilis.
+- [Documentation.md](Documentation.md) — project overview and feature details.
+- [CHANGELOG.md](CHANGELOG.md) — per-phase notes and CI numbers.
+- [docs/LOCKED_DECISIONS.md](docs/LOCKED_DECISIONS.md) — UI/build contract; read before changing code.
+- [docs/FEATURE_ROADMAP.md](docs/FEATURE_ROADMAP.md) — phase status and detail.
+- [docs/credits.md](docs/credits.md) — developer, font, and dependency credits.
+- [docs/management/](docs/management/) — phase checklists, release process, release-note templates.
 
-## Dukungan
+## Support
 
-Dikembangkan oleh **Drezvolx** — <https://github.com/drezvolx> ·
-<https://discord.com/users/1182612195419369562>. QRIS dukungan tersedia di tab Setelan.
+Developed by **Drezvolx** — <https://github.com/drezvolx> ·
+<https://discord.com/users/1182612195419369562>. QRIS support is available in the Settings tab.
 
-## Lisensi
+## License
 
-Trackify dirilis di bawah [MIT License](License.md). Atribusi copyright dan notice lisensi wajib tetap disertakan
-pada salinan atau bagian substantif perangkat lunak. Font Geist menggunakan SIL Open Font License 1.1; rinciannya
-ada di [docs/credits.md](docs/credits.md).
-
-> Tema mengikuti pengaturan sistem secara otomatis. Aplikasi dikunci portrait dan tetap sepenuhnya fungsional
-> tanpa internet.
+Trackify is released under the [MIT License](License.md). Copyright attribution and license notice must remain
+included in copies or substantial portions. The **Inter** font uses the SIL Open Font License 1.1; the **Filled
+Lucide** icons are ISC-licensed. See [docs/credits.md](docs/credits.md).

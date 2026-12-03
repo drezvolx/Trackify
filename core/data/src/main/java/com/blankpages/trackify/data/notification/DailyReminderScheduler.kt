@@ -57,8 +57,8 @@ object DailyReminderScheduler {
         }
         ensureChannel(context)
 
-        // Jam milik user. Scheduler membaca prefs setiap kali dijadwalkan ulang,
-        // jadi perubahan jam langsung berlaku tanpa reinstall/force-stop.
+        // The time belongs to the user. The scheduler reads prefs every time it reschedules,
+        // so time changes take effect immediately without reinstall/force-stop.
         val reminderTime = AppPreferences(context).reminderTime
         val now = Calendar.getInstance()
         val fireAt = Calendar.getInstance().apply {

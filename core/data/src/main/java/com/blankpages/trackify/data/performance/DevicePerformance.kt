@@ -8,9 +8,9 @@ import com.blankpages.trackify.domain.PerformancePolicy
 import com.blankpages.trackify.domain.PerformanceTier
 
 /**
- * Profil perangkat dihitung sekali saat aplikasi menyentuhnya pertama kali.
- * Hasilnya di-cache karena `ActivityManager` dan `Runtime.maxMemory()` tidak berubah
- * selama proses hidup, dan membacanya berulang di list foto mahal.
+ * Device profile is computed once when the app first touches it.
+ * Result is cached because `ActivityManager` and `Runtime.maxMemory()` do not change
+ * while the process is alive, and reading them repeatedly in photo lists is expensive.
  */
 object DevicePerformance {
     @Volatile

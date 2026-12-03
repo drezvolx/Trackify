@@ -3,9 +3,9 @@ package com.blankpages.trackify.performance
 import android.view.Choreographer
 
 /**
- * Sumber sinyal frame TPG. Memakai Choreographer bawaan platform, tanpa library
- * baru. Jeda dihitung rata-rata per frame supaya perubahan frekuensi sampling
- * pada [AdaptiveBudget] tidak terbaca sebagai jank.
+ * TPG frame signal source. Uses the platform's built-in Choreographer, no new
+ * library. Frame deltas are averaged per frame so changes in sampling frequency
+ * on [AdaptiveBudget] are not read as jank.
  */
 object FrameHealthMonitor {
     private var callback: Choreographer.FrameCallback? = null

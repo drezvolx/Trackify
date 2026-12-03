@@ -4,10 +4,10 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Pengecek rilis terbaru GitHub. Mengikuti pola `MapLinkResolver`: `HttpURLConnection`,
- * timeout, dan `runCatching` — tanpa Retrofit/OkHttp/Ktor. Blokir: panggil di IO.
+ * GitHub latest-release checker. Follows the `MapLinkResolver` pattern: `HttpURLConnection`,
+ * timeout, and `runCatching` — no Retrofit/OkHttp/Ktor. Blocking: call on IO.
  *
- * Tidak mengirim data aplikasi; hanya GET publik. Kegagalan jaringan menghasilkan `null`.
+ * Sends no app data; public GET only. Network failure yields `null`.
  */
 object ReleaseUpdateChecker {
     private const val LATEST_URL = "https://api.github.com/repos/drezvolx/Trackify/releases/latest"

@@ -3,9 +3,9 @@ package com.blankpages.trackify.performance
 import com.blankpages.trackify.domain.PerformanceTier
 
 /**
- * Anggaran kerja yang dipakai komponen TPG. Angka di sini tidak mengubah warna,
- * ikon, teks, atau jumlah foto yang akhirnya tampil — hanya *kapan* kerja berat
- * dilakukan dan seberapa sensitif telemetry mendeteksi query lambat.
+ * Work budget used by TPG components. Numbers here do not change color,
+ * icons, text, or the number of photos ultimately shown — only *when* heavy work
+ * is done and how sensitive telemetry is to slow-query detection.
  */
 data class AdaptiveBudget(
     val tier: PerformanceTier,
@@ -16,7 +16,7 @@ data class AdaptiveBudget(
     val deferDecodeWhileScrolling: Boolean,
 ) {
     companion object {
-        /** Dipakai sampai [TrackifyGovernor.bind] menerima profil perangkat asli. */
+        /** Used until [TrackifyGovernor.bind] receives the real device profile. */
         val INITIAL = AdaptiveBudget(
             tier = PerformanceTier.BALANCED,
             grade = FrameGrade.SMOOTH,

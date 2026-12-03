@@ -2,20 +2,20 @@ package com.blankpages.trackify.domain
 
 import java.time.LocalDate
 
-/** Cara penghasilan dihitung. Default lama [PER_PACKAGE] dipertahankan. */
+/** How income is calculated. Previous default [PER_PACKAGE] is kept. */
 enum class WageMode {
     PER_PACKAGE,
     FLAT_DAILY,
 }
 
-/** Periode pada Home/Rekap. Hanya mengubah label dan agregat, bukan schema DB. */
+/** Period on Home/Rekap. Only changes labels and aggregation, not the DB schema. */
 enum class WagePeriod {
     DAILY,
     WEEKLY,
     MONTHLY,
 }
 
-/** Kalkulasi penghasilan murni — tidak membaca prefs maupun database. */
+/** Pure income calculation — reads no prefs or database. */
 object WageCalculator {
     fun netIncomeOf(log: DailyLog, mode: WageMode, flatDailyAmount: Double): Double {
         val clean = log.sanitized()
@@ -39,7 +39,7 @@ object WageCalculator {
         }
     }
 
-    /** Agregat sesuai periode yang dipilih user. */
+    /** Aggregate for the period selected by the user. */
     fun incomeForPeriod(
         logs: List<DailyLog>,
         today: LocalDate,
@@ -68,7 +68,7 @@ object WageCalculator {
         }
     }
 
-    /** Target bulanan dibagi ke periode Home/Rekap supaya progres tetap bermakna. */
+    /** Monthly target is split across the Home/Rekap period so progress stays meaningful. */
     fun targetForPeriod(monthlyTarget: Double, period: WagePeriod): Double = when (period) {
         WagePeriod.DAILY -> monthlyTarget.coerceAtLeast(0.0) / 30.0
         WagePeriod.WEEKLY -> monthlyTarget.coerceAtLeast(0.0) / 4.0
@@ -76,13 +76,13 @@ object WageCalculator {
     }
 
     fun labelOf(period: WagePeriod): String = when (period) {
-        WagePeriod.DAILY -> "Harian"
-        WagePeriod.WEEKLY -> "Mingguan"
-        WagePeriod.MONTHLY -> "Bulanan"
+        WagePeriod.DAILY -> "Daily"
+        WagePeriod.WEEKLY -> "Weekly"
+        WagePeriod.MONTHLY -> "Monthly"
     }
 }
 
-/** Ringkasan dengan mode gaji yang dipilih user. Top-level agar pemanggil cukup meng-import satu nama. */
+/** Summary with the wage mode selected by the user. Top-level so callers only need to import one name. */
 fun List<DailyLog>.toWageSummary(mode: WageMode, flatDailyAmount: Double): MonthlySummary {
     var workDays = 0
     var delivered = 0

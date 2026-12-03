@@ -4,11 +4,11 @@ import java.util.Arrays
 import kotlin.math.roundToInt
 
 /**
- * Jendela geser dari jeda antar-frame, dengan histeresis supaya anggaran tidak
- * berbolak-balik setiap kali ada satu frame lambat.
+ * Sliding window of inter-frame deltas, with hysteresis so the budget does not
+ * flip back and forth every time a single frame is slow.
  *
- * Kelas ini sengaja murni JVM: tidak membaca Choreographer, tidak ber allocasi
- * per frame, dan bisa diuji dengan menyuntik jeda nanosecond buatan.
+ * This class is intentionally pure JVM: does not read Choreographer, no per-frame
+ * allocation, and can be tested by injecting synthetic nanosecond deltas.
  */
 class FrameHealthTracker(
     private val windowSize: Int = 90,
@@ -26,7 +26,7 @@ class FrameHealthTracker(
     fun snapshot(): FrameHealth = current
 
     fun recordFrameDeltaNanos(deltaNanos: Long): FrameHealth {
-        // Jeda setelah aplikasi kembali dari background bukan jank scroll.
+        // Delay after the app returns from background is not scroll jank.
         if (deltaNanos <= 0L || deltaNanos > MAX_DELTA_NANOS) return current
 
         window[cursor] = deltaNanos
@@ -62,7 +62,7 @@ class FrameHealthTracker(
         return current
     }
 
-    /** Perubahan grade hanya terjadi setelah [confirmations] pembacaan berturut-turut. */
+    /** Grade changes only happen after [confirmations] consecutive readings. */
     private fun settle(raw: FrameGrade): FrameGrade {
         if (raw == current.grade) {
             pendingGrade = raw

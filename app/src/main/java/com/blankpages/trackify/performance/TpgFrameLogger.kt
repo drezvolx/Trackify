@@ -4,20 +4,20 @@ import android.util.Log
 import java.util.Locale
 
 /**
- * Observabilitas ringan TPG: satu baris log hanya saat grade frame berubah.
+ * Lightweight TPG observability: a single log line only when the frame grade changes.
  *
- * Listener governor dipanggil hanya ketika anggaran dipublikasikan, jadi tidak
- * ada log per frame, tidak ada timer, dan tidak ada kerja tambahan di jalur
- * `Choreographer`. Kelas ini sengaja berada di layer app supaya
- * `:core:performance` tetap murni JVM tanpa dependensi Android.
+ * The governor listener is called only when a budget is published, so there is
+ * no per-frame logging, no timer, and no extra work on the `Choreographer`
+ * path. This class is intentionally in the app layer so `:core:performance`
+ * stays pure JVM with no Android dependency.
  *
- * Prioritas `Info` dipakai karena sebagian perangkat menyaring `Log.d` secara global.
+ * `Info` priority is used because some devices filter `Log.d` globally.
  */
 class TpgFrameLogger(private val governor: TrackifyGovernor, private val log: (String) -> Unit = { Log.i(TAG, it) }) {
     private var lastGrade: FrameGrade = FrameGrade.SMOOTH
     private val listener: (AdaptiveBudget) -> Unit = { budget -> onBudget(budget) }
 
-    /** Pasang setelah governor di-bind. Aman dipanggil ulang. */
+    /** Call after the governor is bound. Safe to call again. */
     fun attach() {
         lastGrade = governor.snapshot().frameHealth.grade
         governor.addListener(listener)

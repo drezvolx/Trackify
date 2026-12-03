@@ -1,8 +1,8 @@
 package com.blankpages.trackify.performance
 
 /**
- * Penilaian kesehatan frame, bukan pengganti JankStats. Di sini sinyal frame dipakai
- * hanya untuk memilih anggaran kerja, jadi tiga tingkat sudah cukup dan stabil.
+ * Frame health assessment, not a JankStats replacement. Frame signals are used here
+ * only to choose a work budget, so three levels are enough and stable.
  */
 enum class FrameGrade {
     SMOOTH,
@@ -11,8 +11,8 @@ enum class FrameGrade {
 }
 
 /**
- * Ringkasan hasil [FrameHealthTracker] tanpa objek yang berubah-ubah di dalamnya,
- * supaya aman dibagikan lintas thread dan dipakai sebagai kunci state Compose.
+ * Summary of [FrameHealthTracker] results without mutable objects inside,
+ * so it is safe to share across threads and use as a Compose state key.
  */
 data class FrameHealth(
     val grade: FrameGrade = FrameGrade.SMOOTH,

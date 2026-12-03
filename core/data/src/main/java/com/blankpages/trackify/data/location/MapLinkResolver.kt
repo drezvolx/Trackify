@@ -4,7 +4,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
 
-/** Mengikuti redirect short link Google Maps sampai URL akhir yang memuat koordinat. Blokir: panggil di IO. */
+/** Follows Google Maps short-link redirects to the final URL containing coordinates. Blocking: call on IO. */
 object MapLinkResolver {
     private const val MAX_REDIRECTS = 5
     private const val TIMEOUT_MS = 8_000

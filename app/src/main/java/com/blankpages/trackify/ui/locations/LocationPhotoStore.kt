@@ -17,11 +17,11 @@ import java.io.FileOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Penyimpanan foto lokasi: kamera masuk galeri, salinan stabil disimpan di storage aplikasi. */
+/** Location photo storage: camera shots go to the gallery; a stable copy is kept in app storage. */
 object LocationPhotoStore {
     /**
-     * Cache preview lintas scroll. Tanpa ini, setiap kali kartu keluar masuk
-     * komposisi bitmap di-decode ulang di IO thread dan memori low-end cepat penuh.
+     * Cache previews across scroll. Without it, every time a card leaves and re-enters
+     * composition the bitmap is re-decoded on the IO thread and low-end memory fills up quickly.
      */
     private val previewCache = object :
         LinkedHashMap<String, ImageBitmap>(CACHE_INITIAL_CAPACITY, CACHE_LOAD_FACTOR, true) {
@@ -38,9 +38,9 @@ object LocationPhotoStore {
     }
 
     /**
-     * Baris MediaStore sengaja tidak ditandai pending: aplikasi kamera eksternal harus bisa
-     * menulis JPEG ke URI ini lewat izin yang diberikan `TakePicture`. Menandainya pending
-     * mengunci tulis hanya untuk aplikasi ini dan membuat kamera vendor crash saat menekan done.
+     * The MediaStore row is intentionally not marked pending: an external camera app must be able
+     * to write JPEG to this URI using the permission granted by `TakePicture`. Marking it pending
+     * restricts writing to this app only and makes vendor cameras crash when tapping done.
      */
     fun createGalleryImageUri(context: Context): Uri? {
         val values = ContentValues().apply {
@@ -56,9 +56,9 @@ object LocationPhotoStore {
     }
 
     /**
-     * Foto dibaca sekali sebagai byte (JPEG sudah terkompresi), lalu di-decode dua kali:
-     * sekadar untuk ukuran, lalu dengan [PerformancePolicy.sampleSize] sesuai profil perangkat.
-     * Ini menghindari bitmap penuh di memory saat perangkat low-RAM.
+     * The photo is read once as bytes (JPEG is already compressed), then decoded twice:
+     * once just for size, then with [PerformancePolicy.sampleSize] per the device profile.
+     * This avoids a full bitmap in memory on low-RAM devices.
      */
     suspend fun persist(
         context: Context,

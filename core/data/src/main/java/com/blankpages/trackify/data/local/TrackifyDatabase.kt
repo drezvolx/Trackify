@@ -109,7 +109,7 @@ interface TrackifyDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertNotes(notes: List<CourierNote>)
 
-    /** Restore = ganti penuh, bukan tambah. Data yang tidak ada di backup ikut terhapus. */
+    /** Restore = full replace, not merge. Data not in the backup is deleted too. */
     @Transaction
     suspend fun restoreSnapshot(payload: BackupPayload) {
         val clean = BackupNormalizer.normalize(payload)

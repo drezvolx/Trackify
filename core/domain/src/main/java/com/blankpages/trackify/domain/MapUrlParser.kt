@@ -2,7 +2,7 @@ package com.blankpages.trackify.domain
 
 import java.net.URLDecoder
 
-/** Menarik koordinat dari berbagai format tautan Google Maps. Murni JVM, tanpa Android. */
+/** Extracts coordinates from various Google Maps link formats. Pure JVM, no Android. */
 object MapUrlParser {
     data class Coordinates(val latitude: Double, val longitude: Double)
 

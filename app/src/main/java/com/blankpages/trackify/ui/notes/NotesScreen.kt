@@ -50,22 +50,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.blankpages.trackify.R
 import com.blankpages.trackify.data.MAX_PHOTOS_PER_NOTE
 import com.blankpages.trackify.data.performance.DevicePerformance
 import com.blankpages.trackify.domain.CourierNote
 import com.blankpages.trackify.domain.NoteBlock
 import com.blankpages.trackify.domain.NoteBlocks
+import com.blankpages.trackify.domain.NoteTemplate
 import com.blankpages.trackify.domain.SavedLocation
 import com.blankpages.trackify.domain.TrackifyEngine
-import com.blankpages.trackify.domain.noteTemplates
 import com.blankpages.trackify.performance.rememberAdaptiveListState
 import com.blankpages.trackify.ui.locations.LocationPhotoStore
 import com.blankpages.trackify.ui.locations.rememberDecodedPhoto
+import com.blankpages.trackify.ui.theme.LocalPinnedBottomPadding
 import com.blankpages.trackify.ui.theme.ScreenTitle
 import com.blankpages.trackify.ui.theme.TrackifyButton
 import com.blankpages.trackify.ui.theme.TrackifyCard
@@ -102,7 +105,8 @@ fun NotesScreen(
     var showBulkDeleteConfirm by remember { mutableStateOf(false) }
 
     val locationsById = remember(locations) { locations.associateBy { it.id } }
-    val filteredNotes = remember(notes, query, filterMode, sortMode, locations) {
+    val untitledNote = stringResource(R.string.notes_untitled)
+    val filteredNotes = remember(notes, query, filterMode, sortMode, locations, untitledNote) {
         val matched = TrackifyEngine.filterNotes(notes, query, filterMode, locations)
         when (sortMode) {
             1 -> matched.sortedWith(compareByDescending<CourierNote> { it.updatedAt }.thenByDescending { it.id })
@@ -110,7 +114,7 @@ fun NotesScreen(
             2 -> matched.sortedWith(compareBy<CourierNote> { it.updatedAt }.thenBy { it.id })
 
             3 -> matched.sortedWith(
-                compareBy(String.CASE_INSENSITIVE_ORDER) { note: CourierNote -> note.title.ifBlank { "Catatan" } }
+                compareBy(String.CASE_INSENSITIVE_ORDER) { note: CourierNote -> note.title.ifBlank { untitledNote } }
                     .thenByDescending { it.id },
             )
 
@@ -124,7 +128,12 @@ fun NotesScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(TrackifyGradients.background()),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 16.dp,
+            bottom = LocalPinnedBottomPadding.current.calculateBottomPadding(),
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "notes_header") {
@@ -137,7 +146,7 @@ fun NotesScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     ScreenTitle(
-                        text = "Catatan",
+                        text = stringResource(R.string.notes_title),
                         modifier = Modifier.weight(1f),
                     )
                     TrackifyIconButton(
@@ -149,7 +158,9 @@ fun NotesScreen(
                     ) {
                         Icon(
                             imageVector = if (selectionMode) TrackifyIcons.Close else TrackifyIcons.Check,
-                            contentDescription = if (selectionMode) "Batal pilih" else "Pilih catatan",
+                            contentDescription = stringResource(
+                                if (selectionMode) R.string.notes_cancel_select else R.string.notes_select,
+                            ),
                             tint = scheme.onSurface,
                             modifier = Modifier.size(18.dp),
                         )
@@ -175,14 +186,18 @@ fun NotesScreen(
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Tambah", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            stringResource(R.string.action_add),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
                     }
                 }
 
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("Cari catatan") },
+                    placeholder = { Text(stringResource(R.string.notes_search_hint)) },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     colors = trackifyFieldColors(),
@@ -195,9 +210,19 @@ fun NotesScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Templat:",
+                        text = stringResource(R.string.notes_template_label),
                         style = MaterialTheme.typography.labelSmall,
                         color = scheme.onSurfaceVariant,
+                    )
+                    val noteTemplates = listOf(
+                        NoteTemplate(
+                            title = stringResource(R.string.notes_template_titipan_title),
+                            content = stringResource(R.string.notes_template_titipan_content),
+                        ),
+                        NoteTemplate(
+                            title = stringResource(R.string.notes_template_issue_title),
+                            content = stringResource(R.string.notes_template_issue_content),
+                        ),
                     )
                     noteTemplates.forEach { template ->
                         val isSelected = selectedTemplate == template.title
@@ -244,7 +269,7 @@ fun NotesScreen(
                         },
                         label = {
                             Text(
-                                text = "Kosong",
+                                text = stringResource(R.string.notes_template_blank),
                                 style = MaterialTheme.typography.labelSmall,
                             )
                         },
@@ -261,7 +286,12 @@ fun NotesScreen(
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Semua", "Aktif", "Selesai").forEachIndexed { idx, label ->
+                    val filters = listOf(
+                        stringResource(R.string.notes_filter_all),
+                        stringResource(R.string.notes_filter_active),
+                        stringResource(R.string.notes_filter_done),
+                    )
+                    filters.forEachIndexed { idx, label ->
                         FilterChip(
                             selected = filterMode == idx,
                             onClick = { filterMode = idx },
@@ -291,11 +321,17 @@ fun NotesScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Urut:",
+                        text = stringResource(R.string.notes_sort_label),
                         style = MaterialTheme.typography.labelSmall,
                         color = scheme.onSurfaceVariant,
                     )
-                    listOf("Prioritas", "Terbaru", "Terlama", "Judul A–Z").forEachIndexed { idx, label ->
+                    val sorts = listOf(
+                        stringResource(R.string.notes_sort_priority),
+                        stringResource(R.string.notes_sort_newest),
+                        stringResource(R.string.notes_sort_oldest),
+                        stringResource(R.string.notes_sort_title),
+                    )
+                    sorts.forEachIndexed { idx, label ->
                         FilterChip(
                             selected = sortMode == idx,
                             onClick = { sortMode = idx },
@@ -327,7 +363,7 @@ fun NotesScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "${selectedIds.size} dipilih",
+                                text = stringResource(R.string.notes_selected_count, selectedIds.size),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = scheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f),
@@ -350,7 +386,7 @@ fun NotesScreen(
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             ) {
                                 Text(
-                                    text = "Selesai",
+                                    text = stringResource(R.string.notes_filter_done),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                 )
@@ -363,7 +399,7 @@ fun NotesScreen(
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             ) {
                                 Text(
-                                    text = "Hapus",
+                                    text = stringResource(R.string.action_delete),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                 )
@@ -380,7 +416,7 @@ fun NotesScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = "Kosong",
+                        text = stringResource(R.string.notes_empty),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = scheme.onSurfaceVariant,
@@ -453,7 +489,7 @@ fun NotesScreen(
                             }
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = note.title.ifBlank { "Catatan" },
+                                text = note.title.ifBlank { stringResource(R.string.notes_untitled) },
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = scheme.onSurface,
@@ -480,7 +516,7 @@ fun NotesScreen(
                                     } else {
                                         TrackifyIcons.PinOutlined
                                     },
-                                    contentDescription = "Pin",
+                                    contentDescription = stringResource(R.string.notes_pin),
                                     tint = if (note.isPinned) scheme.primary else scheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp),
                                 )
@@ -497,7 +533,7 @@ fun NotesScreen(
                                 val mark = if (block.checked) "[x]" else "[ ]"
                                 val rendered = when (block.type) {
                                     NoteBlock.Type.HEADING -> block.text
-                                    NoteBlock.Type.BULLET -> "• ${block.text}"
+                                    NoteBlock.Type.BULLET -> "â€¢ ${block.text}"
                                     NoteBlock.Type.TASK -> "$mark ${block.text}"
                                     NoteBlock.Type.PARAGRAPH -> block.text
                                 }
@@ -526,7 +562,7 @@ fun NotesScreen(
                                 if (bitmap != null) {
                                     Image(
                                         bitmap = bitmap,
-                                        contentDescription = "Foto catatan",
+                                        contentDescription = stringResource(R.string.notes_photo),
                                         modifier = Modifier
                                             .size(52.dp)
                                             .clip(RoundedCornerShape(8.dp)),
@@ -557,7 +593,7 @@ fun NotesScreen(
                                 modifier = Modifier.defaultMinSize(minWidth = 36.dp, minHeight = 28.dp),
                             ) {
                                 Text(
-                                    "Rute",
+                                    text = stringResource(R.string.location_route),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
                                 )
@@ -590,8 +626,8 @@ fun NotesScreen(
     if (showBulkDeleteConfirm) {
         TrackifyDialog(
             onDismissRequest = { showBulkDeleteConfirm = false },
-            title = { Text("Hapus catatan terpilih?") },
-            text = { Text("${selectedIds.size} catatan akan dihapus permanen.") },
+            title = { Text(stringResource(R.string.notes_delete_selected_title)) },
+            text = { Text(stringResource(R.string.notes_delete_selected_body, selectedIds.size)) },
             confirmButton = {
                 TrackifyButton(
                     onClick = {
@@ -601,10 +637,12 @@ fun NotesScreen(
                         selectedIds = emptySet()
                     },
                     contentColor = scheme.error,
-                ) { Text("Hapus permanen") }
+                ) { Text(stringResource(R.string.action_delete_permanent)) }
             },
             dismissButton = {
-                TrackifyTextButton(onClick = { showBulkDeleteConfirm = false }) { Text("Batal") }
+                TrackifyTextButton(onClick = { showBulkDeleteConfirm = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             },
         )
     }
@@ -695,12 +733,15 @@ private fun NoteEditorDialog(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(if (isNew) "Catatan Baru" else "Edit Catatan", fontWeight = FontWeight.SemiBold)
+                Text(
+                    stringResource(if (isNew) R.string.notes_editor_new else R.string.notes_editor_edit),
+                    fontWeight = FontWeight.SemiBold,
+                )
                 if (!isNew) {
                     TrackifyIconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
                         Icon(
                             TrackifyIcons.Trash,
-                            contentDescription = "Hapus",
+                            contentDescription = stringResource(R.string.action_delete),
                             tint = scheme.error,
                             modifier = Modifier.size(18.dp),
                         )
@@ -716,14 +757,14 @@ private fun NoteEditorDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Judul") },
+                    label = { Text(stringResource(R.string.notes_title_label)) },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     colors = trackifyFieldColors(),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    text = "Blok catatan",
+                    text = stringResource(R.string.notes_blocks_label),
                     style = MaterialTheme.typography.labelMedium,
                     color = scheme.onSurfaceVariant,
                 )
@@ -733,12 +774,13 @@ private fun NoteEditorDialog(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    listOf(
-                        "Teks" to NoteBlock.Type.PARAGRAPH,
-                        "Judul" to NoteBlock.Type.HEADING,
-                        "Daftar" to NoteBlock.Type.BULLET,
-                        "Checklist" to NoteBlock.Type.TASK,
-                    ).forEach { (label, type) ->
+                    val blockKinds = listOf(
+                        stringResource(R.string.notes_block_text) to NoteBlock.Type.PARAGRAPH,
+                        stringResource(R.string.notes_block_heading) to NoteBlock.Type.HEADING,
+                        stringResource(R.string.notes_block_bullet) to NoteBlock.Type.BULLET,
+                        stringResource(R.string.notes_block_task) to NoteBlock.Type.TASK,
+                    )
+                    blockKinds.forEach { (label, type) ->
                         FilterChip(
                             selected = false,
                             onClick = { blocks.add(NoteBlock(type, "", blocks.size)) },
@@ -771,7 +813,7 @@ private fun NoteEditorDialog(
                             )
 
                             NoteBlock.Type.BULLET -> Text(
-                                text = "•",
+                                text = "â€¢",
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = scheme.primary,
                                 modifier = Modifier.padding(top = 12.dp),
@@ -786,10 +828,10 @@ private fun NoteEditorDialog(
                             NoteBlock.Type.PARAGRAPH -> Spacer(Modifier.width(4.dp))
                         }
                         val hint = when (block.type) {
-                            NoteBlock.Type.HEADING -> "Judul blok"
-                            NoteBlock.Type.BULLET -> "Butir daftar"
-                            NoteBlock.Type.TASK -> "Tugas"
-                            NoteBlock.Type.PARAGRAPH -> "Tulis sesuatu..."
+                            NoteBlock.Type.HEADING -> stringResource(R.string.notes_block_hint_heading)
+                            NoteBlock.Type.BULLET -> stringResource(R.string.notes_block_hint_bullet)
+                            NoteBlock.Type.TASK -> stringResource(R.string.notes_block_hint_task)
+                            NoteBlock.Type.PARAGRAPH -> stringResource(R.string.notes_block_hint_paragraph)
                         }
                         OutlinedTextField(
                             value = block.text,
@@ -812,7 +854,7 @@ private fun NoteEditorDialog(
                         ) {
                             Icon(
                                 imageVector = TrackifyIcons.Trash,
-                                contentDescription = "Hapus blok",
+                                contentDescription = stringResource(R.string.notes_delete_block),
                                 tint = scheme.onSurfaceVariant,
                                 modifier = Modifier.size(16.dp),
                             )
@@ -820,10 +862,10 @@ private fun NoteEditorDialog(
                     }
                 }
                 TrackifyTextButton(onClick = { blocks.add(NoteBlock(NoteBlock.Type.PARAGRAPH, "", blocks.size)) }) {
-                    Text("+ Tambah blok")
+                    Text(stringResource(R.string.notes_add_block))
                 }
                 Text(
-                    text = "Foto catatan (${photoPaths.size}/$MAX_PHOTOS_PER_NOTE)",
+                    text = stringResource(R.string.notes_photos_label, photoPaths.size, MAX_PHOTOS_PER_NOTE),
                     style = MaterialTheme.typography.labelMedium,
                     color = scheme.onSurfaceVariant,
                 )
@@ -835,7 +877,7 @@ private fun NoteEditorDialog(
                                 if (bitmap != null) {
                                     Image(
                                         bitmap = bitmap,
-                                        contentDescription = "Foto catatan",
+                                        contentDescription = stringResource(R.string.notes_photo),
                                         modifier = Modifier
                                             .size(56.dp)
                                             .clip(RoundedCornerShape(8.dp)),
@@ -849,7 +891,10 @@ private fun NoteEditorDialog(
                                     },
                                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                                 ) {
-                                    Text("Hapus", style = MaterialTheme.typography.labelSmall)
+                                    Text(
+                                        stringResource(R.string.action_delete),
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
                                 }
                             }
                         }
@@ -860,24 +905,31 @@ private fun NoteEditorDialog(
                         onClick = ::openCamera,
                         enabled = photoPaths.size < MAX_PHOTOS_PER_NOTE,
                         shape = RoundedCornerShape(10.dp),
-                    ) { Text("Ambil foto", style = MaterialTheme.typography.labelSmall) }
+                    ) {
+                        Text(stringResource(R.string.location_take_photo), style = MaterialTheme.typography.labelSmall)
+                    }
                     TrackifyButton(
                         onClick = { galleryLauncher.launch("image/*") },
                         enabled = photoPaths.size < MAX_PHOTOS_PER_NOTE,
                         shape = RoundedCornerShape(10.dp),
-                    ) { Text("Dari galeri", style = MaterialTheme.typography.labelSmall) }
+                    ) {
+                        Text(
+                            stringResource(R.string.location_from_gallery),
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Pin ke Atas", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.notes_pin_top), style = MaterialTheme.typography.bodyMedium)
                     Switch(checked = isPinned, onCheckedChange = { isPinned = it })
                 }
                 if (locations.isNotEmpty()) {
                     Text(
-                        text = "Tautkan Lokasi",
+                        text = stringResource(R.string.notes_link_location),
                         style = MaterialTheme.typography.labelMedium,
                         color = scheme.onSurfaceVariant,
                     )
@@ -890,7 +942,12 @@ private fun NoteEditorDialog(
                         FilterChip(
                             selected = linkedId == null,
                             onClick = { linkedId = null },
-                            label = { Text("Tanpa Lokasi", style = MaterialTheme.typography.labelSmall) },
+                            label = {
+                                Text(
+                                    stringResource(R.string.notes_no_location),
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            },
                             shape = RoundedCornerShape(9.dp),
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = scheme.primary,
@@ -948,11 +1005,11 @@ private fun NoteEditorDialog(
                     )
                 },
             ) {
-                Text("Simpan")
+                Text(stringResource(R.string.action_save))
             }
         },
         dismissButton = {
-            TrackifyTextButton(onClick = onDismiss) { Text("Batal") }
+            TrackifyTextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
     )
 }

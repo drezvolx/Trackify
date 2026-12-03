@@ -40,18 +40,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.blankpages.trackify.R
 import com.blankpages.trackify.domain.DailyLog
 import com.blankpages.trackify.domain.MonthlySummary
 import com.blankpages.trackify.domain.SavedLocation
 import com.blankpages.trackify.domain.WageCalculator
 import com.blankpages.trackify.domain.WageMode
 import com.blankpages.trackify.domain.WagePeriod
+import com.blankpages.trackify.ui.theme.LocalPinnedBottomPadding
 import com.blankpages.trackify.ui.theme.ScreenTitle
 import com.blankpages.trackify.ui.theme.TabularFigures
 import com.blankpages.trackify.ui.theme.TrackifyButton
@@ -62,6 +65,7 @@ import com.blankpages.trackify.ui.theme.TrackifyIconButton
 import com.blankpages.trackify.ui.theme.TrackifyIcons
 import com.blankpages.trackify.ui.theme.TrackifyTextButton
 import com.blankpages.trackify.ui.theme.trackifyFieldColors
+import com.blankpages.trackify.ui.wagePeriodLabel
 import com.blankpages.trackify.update.ReleaseInfo
 import com.blankpages.trackify.update.openExternalUrl
 import java.text.NumberFormat
@@ -69,7 +73,6 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 private val homeIdLocale = Locale.forLanguageTag("id-ID")
 private val homeShortDayFmt = DateTimeFormatter.ofPattern("EEE", homeIdLocale)
@@ -104,6 +107,7 @@ fun HomeScreen(
 ) {
     val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
+    val periodLabel = wagePeriodLabel(wagePeriod)
     val activeToday = todayLog.sanitized()
     val todayObj = runCatching { LocalDate.parse(activeToday.date) }.getOrElse { LocalDate.now() }
 
@@ -115,37 +119,21 @@ fun HomeScreen(
     }
 
     val p1Net = remember(monthlyLogs, wageMode, flatDailyAmount) {
-        monthlyLogs.sumOf { raw ->
-            val l = raw.sanitized()
-            val d = l.date.takeLast(2).toIntOrNull() ?: 1
-            if (l.isWorkingDay && d <= 15) WageCalculator.netIncomeOf(l, wageMode, flatDailyAmount) else 0.0
-        }
+        HomeScreenLogic.p1Net(monthlyLogs, wageMode, flatDailyAmount)
     }
     val p2Net = remember(monthlyLogs, wageMode, flatDailyAmount) {
-        monthlyLogs.sumOf { raw ->
-            val l = raw.sanitized()
-            val d = l.date.takeLast(2).toIntOrNull() ?: 1
-            if (l.isWorkingDay && d > 15) WageCalculator.netIncomeOf(l, wageMode, flatDailyAmount) else 0.0
-        }
+        HomeScreenLogic.p2Net(monthlyLogs, wageMode, flatDailyAmount)
     }
-    val gajian1 = p1Net * 0.5
-    val gajian2 = p2Net + (p1Net * 0.5)
+    val gajian1 = HomeScreenLogic.gajian1(p1Net)
+    val gajian2 = HomeScreenLogic.gajian2(p1Net, p2Net)
 
-    val sentPct = if (activeToday.isWorkingDay && activeToday.safeCarried > 0) {
-        ((activeToday.safeDelivered.toFloat() / activeToday.safeCarried) * 100f).roundToInt().coerceIn(0, 100)
-    } else {
-        0
-    }
+    val sentPct = HomeScreenLogic.sentPct(activeToday)
 
-    val periodTargetAmount = WageCalculator.targetForPeriod(targetAmount, wagePeriod)
+    val periodTargetAmount = HomeScreenLogic.periodTargetAmount(targetAmount, wagePeriod)
     val periodIncome = remember(monthlyLogs, todayObj, wageMode, flatDailyAmount, wagePeriod) {
-        WageCalculator.incomeForPeriod(monthlyLogs, todayObj, wageMode, flatDailyAmount, wagePeriod)
+        HomeScreenLogic.periodIncome(monthlyLogs, todayObj, wageMode, flatDailyAmount, wagePeriod)
     }
-    val targetPct = if (periodTargetAmount > 0.0) {
-        ((periodIncome / periodTargetAmount) * 100.0).roundToInt().coerceIn(0, 100)
-    } else {
-        0
-    }
+    val targetPct = HomeScreenLogic.targetPct(periodIncome, periodTargetAmount)
 
     val nextLoc = savedLocations.firstOrNull()
     val last7Days = remember(todayObj, logsByDate) {
@@ -172,22 +160,19 @@ fun HomeScreen(
     }
 
     fun commitPackageCounts() {
-        val carried = carriedText.trim().toIntOrNull()?.coerceAtLeast(0) ?: activeToday.safeCarried
-        val delivered = deliveredText.trim().toIntOrNull()?.coerceAtLeast(0) ?: activeToday.safeDelivered
-        onUpdateTodayLog(
-            activeToday.copy(
-                isWorkingDay = true,
-                packagesCarried = carried,
-                packagesDelivered = delivered.coerceAtMost(carried),
-            ).sanitized(),
-        )
+        onUpdateTodayLog(HomeScreenLogic.buildUpdatedTodayLog(activeToday, carriedText, deliveredText))
     }
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(TrackifyGradients.background()),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 12.dp,
+            bottom = LocalPinnedBottomPadding.current.calculateBottomPadding(),
+        ),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         // Header > Home
@@ -215,7 +200,7 @@ fun HomeScreen(
                     ) {
                         Icon(
                             imageVector = TrackifyIcons.Bell,
-                            contentDescription = "Cek pembaruan",
+                            contentDescription = stringResource(R.string.home_check_updates),
                             tint = scheme.onSurface,
                             modifier = Modifier.size(18.dp),
                         )
@@ -232,7 +217,7 @@ fun HomeScreen(
                     ) {
                         Icon(
                             imageVector = TrackifyIcons.Settings,
-                            contentDescription = "Setelan",
+                            contentDescription = stringResource(R.string.settings_title),
                             tint = scheme.onSurface,
                             modifier = Modifier.size(18.dp),
                         )
@@ -243,7 +228,7 @@ fun HomeScreen(
 
         // Hero > Today card
         item {
-            // Hero memakai gradien khusus; teksnya selalu putih di kedua tema.
+            // Hero uses a custom gradient; its text is always white in both themes.
             val hero = scheme.copy(
                 onSurface = TrackifyGradients.HeroInk,
                 onSurfaceVariant = TrackifyGradients.HeroMute,
@@ -273,7 +258,7 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Terkirim hari ini",
+                            text = stringResource(R.string.home_today_delivered),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
                             color = hero.onSurfaceVariant,
@@ -302,7 +287,9 @@ fun HomeScreen(
                                 .padding(horizontal = 12.dp, vertical = 4.dp),
                         ) {
                             Text(
-                                text = if (activeToday.isWorkingDay) "Masuk" else "Libur",
+                                text = stringResource(
+                                    if (activeToday.isWorkingDay) R.string.home_clock_in else R.string.home_day_off,
+                                ),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (activeToday.isWorkingDay) hero.surface else hero.onSurfaceVariant,
@@ -325,7 +312,7 @@ fun HomeScreen(
                                 color = hero.onSurface,
                             )
                             Text(
-                                text = "dari ${activeToday.safeCarried} paket",
+                                text = stringResource(R.string.home_of_packages, activeToday.safeCarried),
                                 fontSize = 13.sp,
                                 color = hero.onSurfaceVariant,
                                 modifier = Modifier.padding(bottom = 8.dp),
@@ -360,19 +347,19 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
-                                text = "$sentPct% terkirim",
+                                text = stringResource(R.string.home_sent_pct, sentPct),
                                 fontSize = 12.sp,
                                 color = hero.onSurfaceVariant,
                             )
                             Text(
-                                text = "Sisa ${activeToday.remainingPackages} paket",
+                                text = stringResource(R.string.home_remaining_packages, activeToday.remainingPackages),
                                 fontSize = 12.sp,
                                 color = hero.onSurfaceVariant,
                             )
                         }
                     } else {
                         Text(
-                            text = "Libur",
+                            text = stringResource(R.string.home_day_off),
                             fontSize = 54.sp,
                             lineHeight = 56.sp,
                             fontWeight = FontWeight.Medium,
@@ -380,7 +367,7 @@ fun HomeScreen(
                             color = hero.onSurface,
                         )
                         Text(
-                            text = "Paket tidak dihitung hari ini.",
+                            text = stringResource(R.string.home_day_off_body),
                             fontSize = 13.sp,
                             color = hero.onSurfaceVariant,
                         )
@@ -399,7 +386,7 @@ fun HomeScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = "Bersih hari ini",
+                                text = stringResource(R.string.home_net_today),
                                 fontSize = 12.sp,
                                 color = hero.onSurfaceVariant,
                             )
@@ -416,7 +403,7 @@ fun HomeScreen(
                                 color = hero.onSurface,
                             )
                             Text(
-                                text = "Sisa paket",
+                                text = stringResource(R.string.home_remaining),
                                 fontSize = 12.sp,
                                 color = hero.onSurfaceVariant,
                             )
@@ -433,7 +420,7 @@ fun HomeScreen(
                                 color = hero.onSurface,
                             )
                             Text(
-                                text = "Rata-rata/hari",
+                                text = stringResource(R.string.home_avg_per_day),
                                 fontSize = 12.sp,
                                 color = hero.onSurfaceVariant,
                             )
@@ -448,7 +435,7 @@ fun HomeScreen(
                             OutlinedTextField(
                                 value = carriedText,
                                 onValueChange = { value -> carriedText = value.filter { c -> c.isDigit() } },
-                                label = { Text("Dibawa") },
+                                label = { Text(stringResource(R.string.field_carried)) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 shape = RoundedCornerShape(12.dp),
@@ -458,7 +445,7 @@ fun HomeScreen(
                             OutlinedTextField(
                                 value = deliveredText,
                                 onValueChange = { value -> deliveredText = value.filter { c -> c.isDigit() } },
-                                label = { Text("Dikirim") },
+                                label = { Text(stringResource(R.string.field_delivered)) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 shape = RoundedCornerShape(12.dp),
@@ -474,7 +461,7 @@ fun HomeScreen(
                             disabledContentColor = hero.onSurfaceVariant,
                         ) {
                             Text(
-                                text = "Simpan paket",
+                                text = stringResource(R.string.home_save_packages),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -518,7 +505,7 @@ fun HomeScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = "Mulai kerja hari ini",
+                                text = stringResource(R.string.home_start_day),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = hero.surface,
@@ -540,7 +527,7 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Ringkasan",
+                        text = stringResource(R.string.home_summary),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = scheme.onBackground,
@@ -554,7 +541,7 @@ fun HomeScreen(
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         Text(
-                            text = "Buka",
+                            text = stringResource(R.string.action_open),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = scheme.onSurface,
@@ -591,7 +578,7 @@ fun HomeScreen(
                                 contentAlignment = Alignment.CenterStart,
                             ) {
                                 Text(
-                                    text = "Periode 1",
+                                    text = stringResource(R.string.home_period_1),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = scheme.surface,
@@ -607,7 +594,7 @@ fun HomeScreen(
                                 contentAlignment = Alignment.CenterStart,
                             ) {
                                 Text(
-                                    text = "Periode 2",
+                                    text = stringResource(R.string.home_period_2),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = scheme.onSurface,
@@ -630,7 +617,7 @@ fun HomeScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    text = "Tanggal 15",
+                                    text = stringResource(R.string.home_payday_15),
                                     fontSize = 12.sp,
                                     color = scheme.onSurfaceVariant,
                                 )
@@ -645,7 +632,7 @@ fun HomeScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    text = "Akhir Bulan",
+                                    text = stringResource(R.string.home_payday_end),
                                     fontSize = 12.sp,
                                     color = scheme.onSurfaceVariant,
                                 )
@@ -658,7 +645,7 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
                                 Text(
-                                    text = "Target ${WageCalculator.labelOf(wagePeriod)}",
+                                    text = stringResource(R.string.home_target_period, periodLabel),
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = scheme.onSurface,
@@ -671,8 +658,15 @@ fun HomeScreen(
                                 )
                             }
                             Text(
-                                text = "${periodIncome.homeIdr()} dari ${periodTargetAmount.homeIdr()}" +
-                                    if (wagePeriod == WagePeriod.MONTHLY) " • gajian tgl $paydayDate" else "",
+                                text = stringResource(
+                                    R.string.home_target_meta,
+                                    periodIncome.homeIdr(),
+                                    periodTargetAmount.homeIdr(),
+                                ) + if (wagePeriod == WagePeriod.MONTHLY) {
+                                    stringResource(R.string.home_target_payday, paydayDate)
+                                } else {
+                                    ""
+                                },
                                 fontSize = 11.sp,
                                 color = scheme.onSurfaceVariant,
                             )
@@ -711,7 +705,7 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Lokasi",
+                        text = stringResource(R.string.home_locations),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = scheme.onBackground,
@@ -726,7 +720,7 @@ fun HomeScreen(
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                         ) {
                             Text(
-                                text = "Catatan",
+                                text = stringResource(R.string.home_notes),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = scheme.onSurface,
@@ -741,7 +735,7 @@ fun HomeScreen(
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                         ) {
                             Text(
-                                text = "Buka",
+                                text = stringResource(R.string.action_open),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = scheme.onSurface,
@@ -770,7 +764,7 @@ fun HomeScreen(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
-                                    text = "LOK".take(3).uppercase(homeIdLocale),
+                                    text = stringResource(R.string.home_location_badge),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = scheme.onSurface,
@@ -782,7 +776,7 @@ fun HomeScreen(
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Text(
-                                    text = nextLoc.customerName.ifBlank { "Pelanggan" },
+                                    text = nextLoc.customerName.ifBlank { stringResource(R.string.home_customer) },
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = scheme.onSurface,
@@ -819,7 +813,7 @@ fun HomeScreen(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
-                                        text = "Navigasi",
+                                        text = stringResource(R.string.action_navigate),
                                         fontSize = 13.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = scheme.surface,
@@ -836,7 +830,7 @@ fun HomeScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Text(
-                                text = "Belum ada lokasi tersimpan.",
+                                text = stringResource(R.string.home_no_locations),
                                 fontSize = 13.sp,
                                 color = scheme.onSurfaceVariant,
                             )
@@ -849,7 +843,7 @@ fun HomeScreen(
                                     .padding(horizontal = 16.dp, vertical = 8.dp),
                             ) {
                                 Text(
-                                    text = "Simpan",
+                                    text = stringResource(R.string.action_save),
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = scheme.onSurface,
@@ -865,7 +859,7 @@ fun HomeScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Grafik",
+                    text = stringResource(R.string.home_chart),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = scheme.onBackground,
@@ -942,8 +936,12 @@ fun HomeScreen(
                         }
 
                         Text(
-                            text = "${selectedBar.second} ${selectedBar.first.takeLast(5)} • " +
-                                "${selectedBar.third} paket",
+                            text = stringResource(
+                                R.string.home_chart_selected,
+                                selectedBar.second,
+                                selectedBar.first.takeLast(5),
+                                selectedBar.third,
+                            ),
                             fontSize = 12.sp,
                             color = scheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -959,13 +957,13 @@ fun HomeScreen(
     if (delta != null) {
         TrackifyDialog(
             onDismissRequest = { pendingDelta = null },
-            title = { Text("Perbarui paket hari ini?") },
+            title = { Text(stringResource(R.string.home_update_package_title)) },
             text = {
                 Text(
                     if (delta > 0) {
-                        "Tambah $delta paket terkirim ke catatan hari ini."
+                        stringResource(R.string.home_add_delta, delta)
                     } else {
-                        "Kurangi ${-delta} paket terkirim dari catatan hari ini."
+                        stringResource(R.string.home_remove_delta, -delta)
                     },
                 )
             },
@@ -983,10 +981,12 @@ fun HomeScreen(
                             ).sanitized(),
                         )
                     },
-                ) { Text("Ya, perbarui") }
+                ) { Text(stringResource(R.string.action_yes_update)) }
             },
             dismissButton = {
-                TrackifyTextButton(onClick = { pendingDelta = null }) { Text("Batal") }
+                TrackifyTextButton(onClick = { pendingDelta = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             },
         )
     }
@@ -994,8 +994,8 @@ fun HomeScreen(
     if (pendingPause) {
         TrackifyDialog(
             onDismissRequest = { pendingPause = false },
-            title = { Text("Tandai libur hari ini?") },
-            text = { Text("Paket dan pengeluaran hari ini akan dikosongkan. Data hari lain tidak berubah.") },
+            title = { Text(stringResource(R.string.home_pause_title)) },
+            text = { Text(stringResource(R.string.home_pause_body)) },
             confirmButton = {
                 TrackifyTextButton(
                     onClick = {
@@ -1009,10 +1009,12 @@ fun HomeScreen(
                             ).sanitized(),
                         )
                     },
-                ) { Text("Ya, liburkan") }
+                ) { Text(stringResource(R.string.action_yes_day_off)) }
             },
             dismissButton = {
-                TrackifyTextButton(onClick = { pendingPause = false }) { Text("Batal") }
+                TrackifyTextButton(onClick = { pendingPause = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             },
         )
     }
@@ -1023,38 +1025,40 @@ fun HomeScreen(
         val hasNewer = release?.isNewerThan(appVersion) == true
         TrackifyDialog(
             onDismissRequest = { showUpdateDialog = false },
-            title = { Text("Pembaruan Trackify") },
+            title = { Text(stringResource(R.string.home_update_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Versi terpasang: $appVersion")
+                    Text(stringResource(R.string.home_installed_version, appVersion))
                     when {
-                        checkingRelease -> Text("Memeriksa rilis terbaru…")
+                        checkingRelease -> Text(stringResource(R.string.home_checking))
 
-                        release == null -> Text("Tidak dapat memeriksa pembaruan. Periksa koneksi internet.")
+                        release == null -> Text(stringResource(R.string.home_check_failed))
 
                         else -> {
                             Text(
                                 if (hasNewer) {
-                                    "Rilis terbaru: ${release.name} (${release.tag})"
+                                    stringResource(R.string.home_latest_release, release.name, release.tag)
                                 } else {
-                                    "Versi terbaru sudah terpasang (${release.tag})."
+                                    stringResource(R.string.home_up_to_date, release.tag)
                                 },
                             )
-                            Text("Pembaruan tidak dipasang otomatis.")
+                            Text(stringResource(R.string.home_update_not_auto))
                             TrackifyTextButton(onClick = { openExternalUrl(context, release.url) }) {
-                                Text("Buka GitHub")
+                                Text(stringResource(R.string.action_open_github))
                             }
                         }
                     }
                 }
             },
             confirmButton = {
-                TrackifyTextButton(onClick = { showUpdateDialog = false }) { Text("Tutup") }
+                TrackifyTextButton(onClick = { showUpdateDialog = false }) {
+                    Text(stringResource(R.string.action_close))
+                }
             },
             dismissButton = if (hasNewer && downloadUrl != null) {
                 {
                     TrackifyTextButton(onClick = { openExternalUrl(context, downloadUrl) }) {
-                        Text("Unduh APK")
+                        Text(stringResource(R.string.action_download_apk))
                     }
                 }
             } else {

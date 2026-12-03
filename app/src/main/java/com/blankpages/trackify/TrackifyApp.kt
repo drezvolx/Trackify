@@ -13,10 +13,10 @@ class TrackifyApp : Application() {
     override fun onCreate() {
         super.onCreate()
 
-        // TPG > Bind profil perangkat sekali sebelum database dan UI dibuat.
+        // TPG > Bind the device profile once before the database and UI are created.
         PerformanceRuntime.bind(this)
 
-        // TPG > Observasi grade frame: satu log hanya saat grade berubah.
+        // TPG > Observe frame grade: a single log only when the grade changes.
         frameLogger.attach()
 
         // Crash handler > Delegate to the previous handler so the OS still reports it.

@@ -1,37 +1,52 @@
-# Kredit Trackify
+# Trackify Credits
 
-Dokumen ini merangkum pihak dan komponen yang membuat Trackify dapat dibangun. Kredit ini juga tampil ringkas di
-**Setelan → Dukung → Kredit & versi** di dalam aplikasi.
+This document lists the parties and components that make Trackify possible. A short version is shown in-app under
+**Settings → Support → Credits & version**.
 
-## Pengembang
+## Developer
 
-- **Drezvolx** — pengembang dan pemilik proyek.
+- **Drezvolx** — project owner and developer.
   - GitHub: <https://github.com/drezvolx>
   - Discord: <https://discord.com/users/1182612195419369562>
-  - Repositori: <https://github.com/drezvolx/Trackify>
+  - Repository: <https://github.com/drezvolx/Trackify>
 
-## Aset
+## Assets
 
-- **Geist** — font yang dipakai untuk seluruh tipografi (`geist_regular`, `geist_medium`, `geist_semibold`,
-  `geist_bold`). Aset font menggunakan SIL Open Font License 1.1.
-  - <https://github.com/vercel/geist-font>
+- **Inter** — the only typeface used throughout the app (`inter_regular`, `inter_medium`, `inter_semibold`,
+  `inter_bold`, `inter_extrabold`). Inter is distributed under the SIL Open Font License 1.1.
+  - <https://github.com/rsms/inter>
+- **Filled Lucide** — solid app icons (single-path, even-odd fill, `fill="currentColor"`). Filled Lucide is a
+  community ISC-licensed derivative of Lucide and is **not** an official Lucide project.
+  - <https://filledlucide.dev>
+  - Lucide upstream: <https://lucide.dev>
+- **App icon** — `trackify_alt_B`, a white-stroke mark on solid black (adaptive 108dp foreground + black
+  background + monochrome).
+- **QRIS** support image — supports Trackify development.
 
-## Komponen perangkat lunak
+## Software components
 
-- **Kotlin** dan **Jetpack Compose** — bahasa dan toolkit UI.
-- **Material 3** — sistem desain, warna, dan tipografi.
-- **AndroidX** (Activity Compose, Core KTX, Lifecycle, Profile Installer) — fondasi aplikasi Android.
-- **Room** — penyimpanan lokal.
+- **Kotlin** and **Jetpack Compose** — language and UI toolkit.
+- **Material 3** — design system, color, typography.
+- **AndroidX** (Activity Compose, Core KTX, Lifecycle, Profile Installer) — Android foundation.
+- **Room** — local persistence.
 - **Hilt** — dependency injection.
-- **Kotlin Coroutines dan Flow** — konkurensi dan aliran data.
-- **JUnit** dan **org.json** — pengujian unit dan parsing payload rilis GitHub.
+- **Kotlin Coroutines and Flow** — concurrency and data streams.
+- **JUnit** and **org.json** — unit testing and GitHub release payload parsing.
 
-## Lisensi aplikasi
+## Redesign
 
-Trackify dirilis di bawah [MIT License](../License.md). Atribusi copyright tetap disertakan pada salinan atau
-bagian substantif perangkat lunak.
+- Single **Inter** typeface; no other fonts.
+- Solid **Filled Lucide** icons; no sharp/outline variants.
+- Frosted-glass floating bottom bar (edge-to-edge, light tint + hairline + selected pill), inspired by Mochy-Music
+  but without heavy backdrop blur.
+- One color source: `colors.xml` + `TrackifyColors`; monochrome neutral palette; no hardcoded colors.
 
-## Tautan rilis
+## App license
 
-Versi terbaru dapat dilihat di <https://github.com/drezvolx/Trackify/releases>. Tombol bel di Home memeriksa
-endpoint publik tersebut dan hanya membuka browser; Trackify tidak memasang pembaruan secara otomatis.
+Trackify is released under the [MIT License](../License.md). Copyright attribution remains included in copies or
+substantial portions of the software.
+
+## Release links
+
+The latest version is at <https://github.com/drezvolx/Trackify/releases>. The bell on Home checks that public
+endpoint and only opens a browser; Trackify does not install updates automatically.

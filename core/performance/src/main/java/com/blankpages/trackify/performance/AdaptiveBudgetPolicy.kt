@@ -4,13 +4,13 @@ import com.blankpages.trackify.domain.PerformanceConfig
 import com.blankpages.trackify.domain.PerformanceTier
 
 /**
- * Pemetaan profil perangkat (Fase 10) + kesehatan frame (TPG) menjadi anggaran.
+ * Maps device profile (Phase 10) + frame health (TPG) to a budget.
  *
- * Dua sifat yang dijaga:
- * 1. `previewQuota` selalu sama dengan konfigurasi perangkat, sehingga jumlah
- *    foto yang tampil tidak pernah berubah karena publikasi ini.
- * 2. Makin buruk frame, makin sedikit kerja yang dilakukan TPG sendiri
- *    (`frameSampleEvery` naik) dan makin sensitif ambang query lambat.
+ * Two invariants maintained:
+ * 1. `previewQuota` always equals the device configuration, so the number of
+ *    photos shown never changes because of this publication.
+ * 2. The worse the frames, the less work TPG itself does
+ *    (`frameSampleEvery` rises) and the more sensitive slow-query thresholds are.
  */
 object AdaptiveBudgetPolicy {
 

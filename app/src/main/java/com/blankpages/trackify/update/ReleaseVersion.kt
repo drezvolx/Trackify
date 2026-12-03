@@ -1,11 +1,11 @@
 package com.blankpages.trackify.update
 
 /**
- * Versi rilis GitHub, misalnya `v1.0.0`, `1.1`, atau `v2.0.0-beta`.
+ * GitHub release version, e.g. `v1.0.0`, `1.1`, or `v2.0.0-beta`.
  *
- * Bagian pre-release dan build metadata sengaja diabaikan supaya perbandingan
- * tetap numerik dan sederhana. Endpoint `/releases/latest` sendiri sudah tidak
- * mengembalikan draft atau pre-release.
+ * Pre-release and build-metadata parts are intentionally ignored so the comparison
+ * stays numeric and simple. The `/releases/latest` endpoint itself already does not
+ * return drafts or pre-releases.
  */
 data class ReleaseVersion(val major: Int, val minor: Int, val patch: Int) : Comparable<ReleaseVersion> {
     override fun compareTo(other: ReleaseVersion): Int = compareValuesBy(
@@ -19,7 +19,7 @@ data class ReleaseVersion(val major: Int, val minor: Int, val patch: Int) : Comp
     override fun toString(): String = "$major.$minor.$patch"
 
     companion object {
-        /** Mengembalikan `null` untuk tag yang bukan versi numerik. */
+        /** Returns `null` for tags that are not numeric versions. */
         fun parse(raw: String?): ReleaseVersion? {
             val core = raw?.trim()
                 ?.removePrefix("v")

@@ -85,7 +85,7 @@ data class CourierNote(
     )
 }
 
-/** Foto catatan. Maksimal 5 foto per catatan dijaga di lapisan UI/repository. */
+/** Note photo. Max 5 photos per note enforced at the UI/repository layer. */
 @Entity(
     tableName = "note_photos",
     foreignKeys = [

@@ -59,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -67,6 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
+import com.blankpages.trackify.R
 import com.blankpages.trackify.data.location.DeviceLocationSource
 import com.blankpages.trackify.data.location.MapLinkResolver
 import com.blankpages.trackify.data.performance.DevicePerformance
@@ -74,6 +76,7 @@ import com.blankpages.trackify.domain.MapUrlParser
 import com.blankpages.trackify.domain.SavedLocation
 import com.blankpages.trackify.domain.TrackifyEngine
 import com.blankpages.trackify.performance.rememberAdaptiveListState
+import com.blankpages.trackify.ui.theme.LocalPinnedBottomPadding
 import com.blankpages.trackify.ui.theme.ScreenTitle
 import com.blankpages.trackify.ui.theme.TrackifyButton
 import com.blankpages.trackify.ui.theme.TrackifyCard
@@ -89,7 +92,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private fun SavedLocation.displayTitle(): String = customerName.trim().ifBlank { "Pelanggan #${id.coerceAtLeast(1)}" }
+@Composable
+private fun SavedLocation.displayTitle(): String = customerName.trim().ifBlank {
+    stringResource(R.string.location_customer_number, id.coerceAtLeast(1))
+}
 
 private fun SavedLocation.displaySubtitle(): String = landmarkNote.trim().ifBlank {
     String.format(Locale.US, "%.5f, %.5f", latitude, longitude)
@@ -139,11 +145,15 @@ fun LocationsScreen(
                     applyFix(loc)
                     Toast.makeText(
                         context,
-                        "GPS live aktif (±${loc.accuracy.roundToInt()} m)",
+                        context.getString(R.string.location_gps_live_toast, loc.accuracy.roundToInt()),
                         Toast.LENGTH_SHORT,
                     ).show()
                 } else {
-                    Toast.makeText(context, "Lokasi belum tersedia", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.location_unavailable),
+                        Toast.LENGTH_SHORT,
+                    ).show()
                 }
             }
         } else {
@@ -154,7 +164,11 @@ fun LocationsScreen(
             if (permanentlyDenied) {
                 showPermissionRationale = true
             } else {
-                Toast.makeText(context, "Izin lokasi ditolak", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.location_permission_denied_toast),
+                    Toast.LENGTH_SHORT,
+                ).show()
             }
         }
     }
@@ -171,16 +185,28 @@ fun LocationsScreen(
         }
         gpsEnabled = DeviceLocationSource.isGpsEnabled(context)
         if (!gpsEnabled) {
-            Toast.makeText(context, "GPS perangkat masih nonaktif", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                context.getString(R.string.location_gps_disabled_toast),
+                Toast.LENGTH_SHORT,
+            ).show()
             DeviceLocationSource.openGpsSettings(context)
             return
         }
         DeviceLocationSource.requestFresh(context) { loc ->
             if (loc != null) {
                 applyFix(loc)
-                Toast.makeText(context, "GPS diperbarui (±${loc.accuracy.roundToInt()} m)", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.location_gps_updated_toast, loc.accuracy.roundToInt()),
+                    Toast.LENGTH_SHORT,
+                ).show()
             } else {
-                Toast.makeText(context, "Lokasi belum tersedia", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.location_unavailable),
+                    Toast.LENGTH_SHORT,
+                ).show()
             }
         }
     }
@@ -217,7 +243,12 @@ fun LocationsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(TrackifyGradients.background()),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 16.dp,
+            bottom = LocalPinnedBottomPadding.current.calculateBottomPadding(),
+        ),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item(key = "loc_header") {
@@ -227,7 +258,7 @@ fun LocationsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ScreenTitle(
-                    text = "Lokasi",
+                    text = stringResource(R.string.tab_locations),
                     modifier = Modifier.weight(1f),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -237,7 +268,7 @@ fun LocationsScreen(
                     ) {
                         Icon(
                             imageVector = TrackifyIcons.Gps,
-                            contentDescription = "Perbarui GPS",
+                            contentDescription = stringResource(R.string.location_refresh_gps),
                             tint = scheme.onBackground,
                             modifier = Modifier.size(17.dp),
                         )
@@ -255,7 +286,11 @@ fun LocationsScreen(
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text("Tambah", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            stringResource(R.string.action_add),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
                     }
                 }
             }
@@ -268,45 +303,60 @@ fun LocationsScreen(
                 ) {
                     when {
                         !permissionGranted -> Text(
-                            text = "Izin lokasi belum diberikan — ketuk ikon GPS di kanan atas",
+                            text = stringResource(R.string.location_permission_hint),
                             style = MaterialTheme.typography.labelSmall,
                             color = scheme.onSurfaceVariant,
                         )
 
                         !gpsEnabled -> {
                             Text(
-                                text = "GPS perangkat masih nonaktif",
+                                text = stringResource(R.string.location_gps_off),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = scheme.onSurfaceVariant,
                             )
                             TrackifyTextButton(
                                 onClick = { DeviceLocationSource.openGpsSettings(context) },
                                 contentPadding = PaddingValues(0.dp),
-                            ) { Text("Aktifkan GPS", style = MaterialTheme.typography.labelSmall) }
+                            ) {
+                                Text(
+                                    stringResource(R.string.location_enable_gps),
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
                         }
 
                         currentLat == null || currentLon == null -> Text(
-                            text = "Mencari fix lokasi...",
+                            text = stringResource(R.string.location_finding),
                             style = MaterialTheme.typography.labelSmall,
                             color = scheme.onSurfaceVariant,
                         )
 
                         else -> {
                             Text(
-                                text = "GPS live: ${"%.5f".format(currentLat)}, ${"%.5f".format(currentLon)}",
+                                text = stringResource(
+                                    R.string.location_live,
+                                    "%.5f".format(currentLat),
+                                    "%.5f".format(currentLon),
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontFamily = FontFamily.Monospace,
                                 color = scheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            val accuracyText = lastAccuracy?.roundToInt()?.let { "Akurasi ±$it m" }
+                            val accuracyText = lastAccuracy?.roundToInt()?.let {
+                                stringResource(R.string.location_accuracy, it)
+                            }
                             val ageText = lastFixTime?.let {
-                                "fix ${(System.currentTimeMillis() - it) / 1000L}s lalu"
+                                stringResource(
+                                    R.string.location_fix_age,
+                                    (System.currentTimeMillis() - it) / 1000L,
+                                )
                             }
                             Text(
-                                text = listOfNotNull(accuracyText, ageText).ifEmpty { listOf("Menunggu fix GPS") }
-                                    .joinToString(" • "),
+                                text = listOfNotNull(accuracyText, ageText)
+                                    .ifEmpty { listOf(stringResource(R.string.location_waiting_fix)) }
+                                    .joinToString(" â€¢ "),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = scheme.onSurfaceVariant,
                             )
@@ -317,7 +367,7 @@ fun LocationsScreen(
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("Cari nama atau patokan") },
+                    placeholder = { Text(stringResource(R.string.location_search_hint)) },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     colors = trackifyFieldColors(),
@@ -354,8 +404,7 @@ fun LocationsScreen(
                                 )
                             }
                             Text(
-                                text = "Belum ada lokasi tersimpan. Simpan rumah penerima langganan supaya " +
-                                    "tinggal sekali ketuk untuk navigasi.",
+                                text = stringResource(R.string.location_empty),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = scheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
@@ -364,7 +413,10 @@ fun LocationsScreen(
                                 onClick = { openEditor(null) },
                                 shape = RoundedCornerShape(12.dp),
                             ) {
-                                Text("Simpan lokasi pertama", style = MaterialTheme.typography.labelLarge)
+                                Text(
+                                    stringResource(R.string.location_empty_cta),
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
                             }
                         }
                     }
@@ -385,7 +437,7 @@ fun LocationsScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Text(
-                                text = "Tidak ada lokasi yang cocok.",
+                                text = stringResource(R.string.location_no_match),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = scheme.onSurfaceVariant,
@@ -394,7 +446,7 @@ fun LocationsScreen(
                                 onClick = { query = "" },
                             ) {
                                 Text(
-                                    "Reset pencarian",
+                                    stringResource(R.string.location_reset_search),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                 )
@@ -413,13 +465,19 @@ fun LocationsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = if (currentLat != null && currentLon != null) "Terdekat" else "Lokasi tersimpan",
+                                text = stringResource(
+                                    if (currentLat != null && currentLon != null) {
+                                        R.string.location_nearest
+                                    } else {
+                                        R.string.location_saved
+                                    },
+                                ),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = scheme.onBackground,
                             )
                             Text(
-                                text = "${filtered.size} tempat",
+                                text = stringResource(R.string.location_places, filtered.size),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = scheme.onSurfaceVariant,
                             )
@@ -447,13 +505,13 @@ fun LocationsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "Semua lokasi",
+                                text = stringResource(R.string.location_all),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = scheme.onBackground,
                             )
                             Text(
-                                text = "${filtered.size} tempat",
+                                text = stringResource(R.string.location_places, filtered.size),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = scheme.onSurfaceVariant,
                             )
@@ -541,7 +599,7 @@ fun LocationsScreen(
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Text(
-                                                text = "↗",
+                                                text = "â†—",
                                                 fontSize = 15.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = scheme.onSurface,
@@ -575,7 +633,7 @@ fun LocationsScreen(
                     if (detailPhoto != null) {
                         Image(
                             bitmap = detailPhoto,
-                            contentDescription = "Foto lokasi",
+                            contentDescription = stringResource(R.string.location_detail_photo),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(160.dp)
@@ -584,14 +642,17 @@ fun LocationsScreen(
                         )
                     }
                     Text(
-                        text = "Koordinat: $coordStr",
+                        text = stringResource(R.string.location_coordinates, coordStr),
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = FontFamily.Monospace,
                         color = scheme.onSurfaceVariant,
                     )
                     entry.second?.let { meters ->
                         Text(
-                            text = "Jarak dari GPS: ${TrackifyEngine.formatDistance(meters)}",
+                            text = stringResource(
+                                R.string.location_distance,
+                                TrackifyEngine.formatDistance(meters),
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = scheme.onSurfaceVariant,
                         )
@@ -615,18 +676,31 @@ fun LocationsScreen(
                         TrackifyTextButton(
                             onClick = {
                                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                cm.setPrimaryClip(ClipData.newPlainText("Koordinat", coordStr))
-                                Toast.makeText(context, "Koordinat disalin", Toast.LENGTH_SHORT).show()
+                                cm.setPrimaryClip(
+                                    ClipData.newPlainText(
+                                        context.getString(R.string.location_clip_label),
+                                        coordStr,
+                                    ),
+                                )
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.location_copied),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
                             },
-                        ) { Text("Salin") }
-                        TrackifyTextButton(onClick = { LocationSharing.share(context, target) }) { Text("Bagikan") }
-                        TrackifyTextButton(onClick = { openEditor(target) }) { Text("Edit") }
+                        ) { Text(stringResource(R.string.action_copy)) }
+                        TrackifyTextButton(onClick = { LocationSharing.share(context, target) }) {
+                            Text(stringResource(R.string.action_share))
+                        }
+                        TrackifyTextButton(onClick = { openEditor(target) }) {
+                            Text(stringResource(R.string.action_edit))
+                        }
                         TrackifyTextButton(
                             onClick = {
                                 pendingDelete = target
                                 detailEntry = null
                             },
-                        ) { Text("Hapus") }
+                        ) { Text(stringResource(R.string.action_delete)) }
                     }
                 }
             },
@@ -636,10 +710,12 @@ fun LocationsScreen(
                         openMapNavigation(context, target)
                         detailEntry = null
                     },
-                ) { Text("Navigasi ke Google Maps") }
+                ) { Text(stringResource(R.string.location_navigate_maps)) }
             },
             dismissButton = {
-                TrackifyTextButton(onClick = { detailEntry = null }) { Text("Tutup") }
+                TrackifyTextButton(onClick = { detailEntry = null }) {
+                    Text(stringResource(R.string.action_close))
+                }
             },
         )
     }
@@ -676,12 +752,11 @@ fun LocationsScreen(
     pendingDelete?.let { target ->
         TrackifyDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("Hapus lokasi?", fontWeight = FontWeight.SemiBold) },
+            title = {
+                Text(stringResource(R.string.location_delete_title), fontWeight = FontWeight.SemiBold)
+            },
             text = {
-                Text(
-                    "Lokasi ${target.displayTitle()} akan dihapus. Catatan yang tertaut tetap tersimpan " +
-                        "tanpa tautan lokasi.",
-                )
+                Text(stringResource(R.string.location_delete_body, target.displayTitle()))
             },
             confirmButton = {
                 TrackifyButton(
@@ -691,10 +766,12 @@ fun LocationsScreen(
                         pendingDelete = null
                     },
                     contentColor = scheme.error,
-                ) { Text("Hapus") }
+                ) { Text(stringResource(R.string.action_delete)) }
             },
             dismissButton = {
-                TrackifyTextButton(onClick = { pendingDelete = null }) { Text("Batal") }
+                TrackifyTextButton(onClick = { pendingDelete = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
             },
         )
     }
@@ -702,12 +779,11 @@ fun LocationsScreen(
     if (showPermissionRationale) {
         TrackifyDialog(
             onDismissRequest = { showPermissionRationale = false },
-            title = { Text("Izin lokasi diperlukan", fontWeight = FontWeight.SemiBold) },
+            title = {
+                Text(stringResource(R.string.location_permission_title), fontWeight = FontWeight.SemiBold)
+            },
             text = {
-                Text(
-                    "Trackify memakai lokasi untuk mengurutkan rumah terdekat dan mengisi koordinat otomatis. " +
-                        "Izin sudah ditolak permanen, jadi aktifkan lewat pengaturan aplikasi.",
-                )
+                Text(stringResource(R.string.location_permission_body))
             },
             confirmButton = {
                 TrackifyButton(
@@ -715,10 +791,12 @@ fun LocationsScreen(
                         showPermissionRationale = false
                         DeviceLocationSource.openAppSettings(context)
                     },
-                ) { Text("Buka setelan") }
+                ) { Text(stringResource(R.string.location_open_settings)) }
             },
             dismissButton = {
-                TrackifyTextButton(onClick = { showPermissionRationale = false }) { Text("Nanti") }
+                TrackifyTextButton(onClick = { showPermissionRationale = false }) {
+                    Text(stringResource(R.string.location_later))
+                }
             },
         )
     }
@@ -754,7 +832,7 @@ private fun LocationNearbyCard(
                 if (nearPhoto != null) {
                     Image(
                         bitmap = nearPhoto,
-                        contentDescription = "Foto lokasi",
+                        contentDescription = stringResource(R.string.location_detail_photo),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop,
                     )
@@ -840,19 +918,27 @@ private fun LocationNearbyCard(
                             modifier = Modifier.size(14.dp),
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text("Rute", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            stringResource(R.string.location_route),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
                     }
                     TrackifyTextButton(
                         onClick = onDetail,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         modifier = Modifier.defaultMinSize(minWidth = 40.dp, minHeight = 30.dp),
                     ) {
-                        Text("Detail", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            stringResource(R.string.location_detail),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
                     }
                     TrackifyIconButton(onClick = onShare, modifier = Modifier.size(30.dp)) {
                         Icon(
                             TrackifyIcons.ShareNode,
-                            contentDescription = "Bagikan",
+                            contentDescription = stringResource(R.string.action_share),
                             tint = scheme.onSurfaceVariant,
                             modifier = Modifier.size(15.dp),
                         )
@@ -901,7 +987,11 @@ private fun LocationEditorDialog(
                     if (saved != null) {
                         photoPath = saved
                     } else {
-                        Toast.makeText(context, "Gagal menyimpan foto", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.location_photo_save_failed),
+                            Toast.LENGTH_SHORT,
+                        ).show()
                     }
                 }
             }
@@ -916,10 +1006,18 @@ private fun LocationEditorDialog(
             if (uri != null) {
                 takePictureLauncher.launch(uri)
             } else {
-                Toast.makeText(context, "Gagal menyiapkan kamera", Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.location_camera_prepare_failed),
+                    Toast.LENGTH_SHORT,
+                ).show()
             }
         } else {
-            Toast.makeText(context, "Izin kamera diperlukan untuk ambil foto", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                context,
+                context.getString(R.string.location_camera_permission),
+                Toast.LENGTH_SHORT,
+            ).show()
         }
     }
     val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -929,7 +1027,11 @@ private fun LocationEditorDialog(
                 if (saved != null) {
                     photoPath = saved
                 } else {
-                    Toast.makeText(context, "Gagal membaca gambar", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.location_image_read_failed),
+                        Toast.LENGTH_SHORT,
+                    ).show()
                 }
             }
         }
@@ -944,7 +1046,9 @@ private fun LocationEditorDialog(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = if (isNew) "Lokasi Baru" else "Edit Lokasi",
+                    text = stringResource(
+                        if (isNew) R.string.location_new else R.string.location_edit,
+                    ),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -952,7 +1056,7 @@ private fun LocationEditorDialog(
                     TrackifyIconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
                         Icon(
                             TrackifyIcons.Trash,
-                            contentDescription = "Hapus",
+                            contentDescription = stringResource(R.string.action_delete),
                             tint = scheme.error,
                             modifier = Modifier.size(18.dp),
                         )
@@ -968,8 +1072,8 @@ private fun LocationEditorDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Nama / Tujuan") },
-                    placeholder = { Text("Nama penerima") },
+                    label = { Text(stringResource(R.string.location_name_label)) },
+                    placeholder = { Text(stringResource(R.string.location_name_hint)) },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     colors = trackifyFieldColors(),
@@ -978,8 +1082,8 @@ private fun LocationEditorDialog(
                 OutlinedTextField(
                     value = landmark,
                     onValueChange = { landmark = it },
-                    label = { Text("Patokan / Catatan") },
-                    placeholder = { Text("Contoh: dekat warung, titip satpam") },
+                    label = { Text(stringResource(R.string.location_landmark_label)) },
+                    placeholder = { Text(stringResource(R.string.location_landmark_hint)) },
                     maxLines = 2,
                     shape = RoundedCornerShape(12.dp),
                     colors = trackifyFieldColors(),
@@ -987,14 +1091,14 @@ private fun LocationEditorDialog(
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "Foto lokasi",
+                        text = stringResource(R.string.location_photo),
                         style = MaterialTheme.typography.labelSmall,
                         color = scheme.onSurfaceVariant,
                     )
                     if (photoBitmap != null) {
                         Image(
                             bitmap = photoBitmap,
-                            contentDescription = "Foto lokasi",
+                            contentDescription = stringResource(R.string.location_detail_photo),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(140.dp)
@@ -1005,8 +1109,10 @@ private fun LocationEditorDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         TrackifyTextButton(
                             onClick = { cameraPermissionLauncher.launch(Manifest.permission.CAMERA) },
-                        ) { Text("Ambil foto") }
-                        TrackifyTextButton(onClick = { galleryLauncher.launch("image/*") }) { Text("Dari galeri") }
+                        ) { Text(stringResource(R.string.location_take_photo)) }
+                        TrackifyTextButton(onClick = { galleryLauncher.launch("image/*") }) {
+                            Text(stringResource(R.string.location_from_gallery))
+                        }
                         if (photoPath.isNotBlank()) {
                             TrackifyTextButton(
                                 onClick = {
@@ -1014,15 +1120,15 @@ private fun LocationEditorDialog(
                                     photoPath = ""
                                 },
                                 contentColor = scheme.error,
-                            ) { Text("Hapus foto") }
+                            ) { Text(stringResource(R.string.location_delete_photo)) }
                         }
                     }
                 }
                 OutlinedTextField(
                     value = mapUrl,
                     onValueChange = { mapUrl = it },
-                    label = { Text("URL Maps") },
-                    placeholder = { Text("Tempel link Google Maps di sini") },
+                    label = { Text(stringResource(R.string.location_maps_url)) },
+                    placeholder = { Text(stringResource(R.string.location_maps_url_hint)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     shape = RoundedCornerShape(12.dp),
@@ -1038,7 +1144,7 @@ private fun LocationEditorDialog(
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                     ) {
                         Text(
-                            "Pakai Koordinat GPS Saat Ini",
+                            stringResource(R.string.location_use_current),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                         )
@@ -1052,7 +1158,11 @@ private fun LocationEditorDialog(
                     val cleanName = name.trim()
                     val cleanLandmark = landmark.trim()
                     if (cleanName.isBlank() && cleanLandmark.isBlank()) {
-                        Toast.makeText(context, "Isi nama penerima atau patokan", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.location_fill_required),
+                            Toast.LENGTH_SHORT,
+                        ).show()
                         return@TrackifyButton
                     }
                     val pasted = mapUrl.trim()
@@ -1066,14 +1176,16 @@ private fun LocationEditorDialog(
                         if (coords == null) {
                             Toast.makeText(
                                 context,
-                                "URL Maps tidak dikenali. Tempel link yang memuat titik lokasi.",
+                                context.getString(R.string.location_bad_url),
                                 Toast.LENGTH_LONG,
                             ).show()
                             return@launch
                         }
                         onSave(
                             initial.copy(
-                                customerName = cleanName.ifBlank { "Pelanggan" },
+                                customerName = cleanName.ifBlank {
+                                    context.getString(R.string.location_customer_fallback)
+                                },
                                 landmarkNote = cleanLandmark,
                                 latitude = coords.latitude,
                                 longitude = coords.longitude,
@@ -1083,11 +1195,11 @@ private fun LocationEditorDialog(
                     }
                 },
             ) {
-                Text(if (isNew) "Simpan lokasi" else "Simpan perubahan")
+                Text(stringResource(if (isNew) R.string.location_save_new else R.string.location_save_changes))
             }
         },
         dismissButton = {
-            TrackifyTextButton(onClick = onDismiss) { Text("Batal") }
+            TrackifyTextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
     )
 }

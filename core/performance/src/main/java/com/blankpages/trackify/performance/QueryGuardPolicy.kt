@@ -1,18 +1,18 @@
 package com.blankpages.trackify.performance
 
-/** Satu pengukuran query Room. `sql` sudah berisi placeholder yang terikat. */
+/** A single Room query measurement. `sql` already has bound placeholders. */
 data class QuerySignal(val sql: String, val durationMs: Long)
 
-/** Hasil klasifikasi. [signature] dipakai untuk menekan log duplikat. */
+/** Classification result. [signature] is used to suppress duplicate logs. */
 data class QueryVerdict(val slow: Boolean, val signature: String, val suggestion: String?)
 
 /**
- * Aturan murni untuk menerjemahkan query lambat menjadi saran yang bisa
- * ditindaklanjuti. Tidak ada IO, tidak ada logging, tidak ada dependensi Room.
+ * Pure rules for turning slow queries into actionable suggestions.
+ * No IO, no logging, no Room dependency.
  */
 object QueryGuardPolicy {
 
-    /** Evaluasi berbasis durasi, dipakai bila pemanggil benar-benar mengukur waktu. */
+    /** Duration-based evaluation, used when the caller actually measures time. */
     fun evaluate(signal: QuerySignal, budget: AdaptiveBudget): QueryVerdict {
         if (signal.durationMs < budget.queryWarnMs) {
             return QueryVerdict(slow = false, signature = signatureOf(signal.sql), suggestion = null)
@@ -26,9 +26,9 @@ object QueryGuardPolicy {
     }
 
     /**
-     * Evaluasi tanpa timing. Dipakai RoomQueryGuard karena `QueryCallback` tidak
-     * menyediakan waktu mulai/selesai. Yang dilaporkan adalah potensi masalah,
-     * bukan klaim bahwa query benar-benar lambat.
+     * Evaluation without timing. Used by RoomQueryGuard because `QueryCallback` does not
+     * provide start/end time. What is reported is potential problems,
+     * not a claim that the query is actually slow.
      */
     fun evaluateShape(sql: String): QueryVerdict {
         val suggestion = shapeSuggestion(sql)

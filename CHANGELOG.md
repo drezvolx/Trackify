@@ -21,6 +21,8 @@ versi, tag, rilis, DB, autobackup, bottom nav, `ScreenTitle`, format Bagikan Lok
 - Visual polish dibataskan pada hierarchy warna: `TrackifyColors`, `TrackifyGradients`, `TrackifyTheme`, dan
   `TrackifyMockupTheme` memakai palet baru tanpa mengubah geometri kartu/dialog/tombol, skala spacing 4/8/12/16/24,
   `ScreenTitle`, tipografi, atau tema otomatis.
+- Penambahan modul inti Rust `core/rust/trackify-core` (berisi logika budget, currency, frame, location, note,
+  query_guard, release, reminder, dan wage).
 - `docs/FEATURE_ROADMAP.md`, `docs/LOCKED_DECISIONS.md`, dan `docs/SESSION_HANDOFF.md` diselaraskan.
 
 ### Verifikasi

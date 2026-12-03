@@ -7,9 +7,9 @@ import com.blankpages.trackify.domain.NotePhoto
 import com.blankpages.trackify.domain.SavedLocation
 
 /**
- * Menyiapkan payload backup sebelum ditulis ke Room. Format JSON sengaja tidak
- * diubah: normalisasi terjadi tepat sebelum restore, jadi backup lama tetap
- * bisa dibaca dan kontrak schema 8 tidak berubah.
+ * Prepares the backup payload before writing to Room. JSON format is intentionally
+ * not changed: normalization happens right before restore, so old backups remain
+ * readable and the schema 8 contract is unchanged.
  */
 object BackupNormalizer {
     const val MAX_PHOTOS_PER_NOTE = 5
@@ -26,7 +26,7 @@ object BackupNormalizer {
         val logs = payload.logs.associateBy { it.date }.values.toList()
         val locations = payload.locations.associateBy { it.id }.values.toList()
         val notes = payload.notes.associateBy { it.id }.values.toList()
-        // id = 0 akan diganti Room saat insert, jadi foto tidak boleh merujuk ke sana.
+        // id = 0 will be replaced by Room on insert, so photos must not reference it.
         val validNoteIds = notes.mapTo(HashSet(notes.size)) { it.id }.filterTo(HashSet()) { it > 0 }
 
         val perNote = HashMap<Int, Int>(notes.size)
@@ -43,8 +43,8 @@ object BackupNormalizer {
                 continue
             }
             perNote[photo.noteId] = used + 1
-            // id = 0 membiarkan Room memberikan primary key baru; urutan dihitung
-            // dari penghitung lokal, bukan count() berulang seperti di engine lama.
+            // id = 0 lets Room assign a new primary key; ordering is computed
+            // from a local counter, not repeated count() like in the old engine.
             photos += photo.copy(id = 0, sortOrder = used)
         }
 

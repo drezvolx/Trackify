@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
-      SUMBER WARNA TUNGGAL TRACKIFY.
-      Palet netral 14 token disetujui 3 Des 2026. Semua nilai monokrom didefinisikan
-      sekali di bawah, lalu dipetakan ke token semantik lewat referensi @color.
-      Kotlin hanya boleh membaca lewat ui/theme/TrackifyColors.kt.
+      SINGLE SOURCE OF TRUTH FOR COLOR IN TRACKIFY.
+      Approved monochrome 14-token neutral palette (3 Dec 2026). Every monochrome value
+      is defined once below, then mapped to semantic tokens via @color references.
+      Kotlin may only read through ui/theme/TrackifyColors.kt.
     -->
     <color name="neutral_black">#FF000000</color>
     <color name="neutral_950">#FF070707</color>
@@ -23,7 +23,7 @@
 
     <color name="trackify_transparent">#00000000</color>
 
-    <!-- Gelap: latar 900/950, permukaan 850/800, garis 700, teks putih, sekunder 400/500 -->
+    <!-- Dark: background 900/950, surface 850/800, line 700, ink white, secondary 400/500 -->
     <color name="trackify_background_dark">@color/neutral_900</color>
     <color name="trackify_background_dark_end">@color/neutral_950</color>
     <color name="trackify_surface_dark">@color/neutral_850</color>
@@ -33,7 +33,7 @@
     <color name="trackify_mute_dark">@color/neutral_400</color>
     <color name="trackify_segment_dark">@color/neutral_500</color>
 
-    <!-- Terang: latar 100/50/200, garis 300, teks ink, sekunder 500 -->
+    <!-- Light: background 100/50/200, line 300, ink, secondary 500 -->
     <color name="trackify_background_light">@color/neutral_100</color>
     <color name="trackify_surface_light">@color/neutral_50</color>
     <color name="trackify_raised_light">@color/neutral_200</color>
@@ -42,7 +42,7 @@
     <color name="trackify_mute_light">@color/neutral_500</color>
     <color name="trackify_segment_light">@color/neutral_300</color>
 
-    <!-- Gradien hero: gelap 700/850/950, terang 700/800/900 -->
+    <!-- Hero gradient: dark 700/850/950, light 700/800/900 -->
     <color name="trackify_hero_dark_start">@color/neutral_700</color>
     <color name="trackify_hero_dark_mid">@color/neutral_850</color>
     <color name="trackify_hero_dark_end">@color/neutral_950</color>
@@ -50,10 +50,25 @@
     <color name="trackify_hero_light_mid">@color/neutral_800</color>
     <color name="trackify_hero_light_end">@color/neutral_900</color>
 
-    <!-- Turunan alpha dari White/Black; bukan warna baru -->
+    <!-- Alpha derivations from white/black; not new colors -->
     <color name="trackify_inverse">@color/neutral_white</color>
     <color name="trackify_inverse_mute">#B3FFFFFF</color>
     <color name="trackify_inverse_track">#33FFFFFF</color>
     <color name="trackify_inverse_line">#40FFFFFF</color>
     <color name="trackify_launcher_shadow">#44000000</color>
+
+    <!--
+      Floating chrome. The nav bar is a light frosted capsule, so it needs a tint,
+      a hairline, a top highlight and a selection wash per theme. All values are
+      translucent monochrome derivations, never a new hue.
+    -->
+    <color name="trackify_glass_dark">#D90E0E0E</color>
+    <color name="trackify_glass_light">#E6F6F6F6</color>
+    <color name="trackify_glass_line_dark">#1FFFFFFF</color>
+    <color name="trackify_glass_line_light">#17000000</color>
+    <color name="trackify_glass_highlight_dark">#12FFFFFF</color>
+    <color name="trackify_glass_highlight_light">#0D000000</color>
+    <color name="trackify_glass_selected_dark">#1FFFFFFF</color>
+    <color name="trackify_glass_selected_light">#14000000</color>
+    <color name="trackify_shadow">#33000000</color>
 </resources>

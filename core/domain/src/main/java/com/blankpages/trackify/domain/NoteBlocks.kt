@@ -1,6 +1,6 @@
 package com.blankpages.trackify.domain
 
-/** Representasi ringan blok catatan ala Notion. Isi tetap satu field teks di DB. */
+/** Lightweight Notion-style note block representation. Content stays a single text field in the DB. */
 data class NoteBlock(val type: Type, val text: String, val lineIndex: Int, val checked: Boolean = false) {
     enum class Type { PARAGRAPH, HEADING, BULLET, TASK }
 }

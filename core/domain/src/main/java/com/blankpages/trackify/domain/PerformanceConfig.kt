@@ -1,8 +1,8 @@
 package com.blankpages.trackify.domain
 
 /**
- * Tingkat kemampuan perangkat. Nilai murni domain — tidak bergantung pada Android,
- * sehingga bisa diuji tanpa emulator.
+ * Device capability tier. Pure domain value — not Android-dependent,
+ * so it can be tested without an emulator.
  */
 enum class PerformanceTier {
     LOW,
@@ -11,8 +11,8 @@ enum class PerformanceTier {
 }
 
 /**
- * Semua angka yang dipakai komponen performa. Satu objek untuk foto, GPS, dan preview
- * supaya tidak ada konstanta tersebar di UI.
+ * All numbers used by performance components. One object for photo, GPS, and preview
+ * so no constants are scattered in the UI.
  */
 data class PerformanceConfig(
     val tier: PerformanceTier,
@@ -25,8 +25,8 @@ data class PerformanceConfig(
 )
 
 /**
- * Aturan pemetaan [PerformanceTier] → [PerformanceConfig] dan pembulatan sample foto.
- * Tidak menyimpan state; aman dipakai dari thread mana pun.
+ * Rules mapping [PerformanceTier] → [PerformanceConfig] and photo sample rounding.
+ * Keeps no state; safe to use from any thread.
  */
 object PerformancePolicy {
     fun configFor(tier: PerformanceTier): PerformanceConfig = when (tier) {
@@ -64,7 +64,7 @@ object PerformancePolicy {
             )
     }
 
-    /** Pangkat dua terbesar yang membuat sisi terpanjang ≤ [maxDimension]. */
+    /** Largest power of two that keeps the longest side ≤ [maxDimension]. */
     fun sampleSize(srcWidth: Int, srcHeight: Int, maxDimension: Int): Int {
         val longest = maxOf(srcWidth, srcHeight)
         if (longest <= 0 || maxDimension <= 0) return 1

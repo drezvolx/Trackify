@@ -12,12 +12,12 @@ import androidx.compose.runtime.setValue
 import com.blankpages.trackify.data.performance.PerformanceRuntime
 
 /**
- * State daftar yang mengikuti anggaran TPG. Perubahan grade frame diterima
- * lewat listener governor, jadi daftar tidak perlu berlangganan Flow baru.
+ * List state that follows the TPG budget. Frame grade changes are received
+ * via the governor listener, so the list does not need to subscribe to a new Flow.
  */
 @Stable
 class AdaptiveListState(val listState: LazyListState, val budget: AdaptiveBudget) {
-    /** Saat frame memburuk, decode foto ditunda sampai scroll berhenti. */
+    /** When frames worsen, photo decoding is deferred until scrolling stops. */
     val deferDecode: Boolean
         get() = budget.deferDecodeWhileScrolling && listState.isScrollInProgress
 }

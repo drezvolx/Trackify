@@ -17,8 +17,8 @@ import androidx.core.content.ContextCompat
 import com.blankpages.trackify.domain.PerformanceConfig
 
 /**
- * Satu-satunya tempat yang berbicara langsung ke [LocationManager].
- * UI hanya menerima [Location] + metadata (akurasi, waktu fix).
+ * The only place that talks directly to [LocationManager].
+ * UI only receives [Location] + metadata (accuracy, fix time).
  */
 object DeviceLocationSource {
 
@@ -84,7 +84,7 @@ object DeviceLocationSource {
         return best
     }
 
-    /** Permintaan satu fix segar. Fallback ke last-known setelah 10 detik. */
+    /** Request a single fresh fix. Falls back to last-known after 10 seconds. */
     @SuppressLint("MissingPermission")
     fun requestFresh(context: Context, onResult: (Location?) -> Unit) {
         val mgr = manager(context)
@@ -120,7 +120,7 @@ object DeviceLocationSource {
         timeout.postDelayed({ finish(lastKnown(context)) }, 10_000L)
     }
 
-    /** Updates berkelanjutan selama layar lokasi aktif. Returns fungsi untuk berhenti. */
+    /** Continuous updates while the location screen is active. Returns a function to stop. */
     @SuppressLint("MissingPermission")
     fun startContinuous(context: Context, config: PerformanceConfig, onResult: (Location) -> Unit): () -> Unit {
         val mgr = manager(context)

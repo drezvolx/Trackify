@@ -12,8 +12,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Decode foto di IO thread. [defer] dipakai TPG untuk menunda decode saat
- * daftar sedang di-scroll; hasil cache tetap dipakai supaya tidak berkedip.
+ * Decode photos on the IO thread. [defer] is used by TPG to postpone decoding while
+ * the list is scrolling; cached results are still used so nothing flickers.
  */
 @Composable
 fun rememberDecodedPhoto(path: String, config: PerformanceConfig, defer: Boolean = false): ImageBitmap? {

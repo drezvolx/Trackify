@@ -43,7 +43,7 @@ import kotlinx.coroutines.withContext
 
 @Immutable
 data class AppSettings(
-    /** Legacy: tetap dibaca untuk kompatibilitas backup, tetapi tidak dipakai untuk tema. */
+    /** Legacy: still read for backup compatibility, but not used for theming. */
     val themeMode: Int = 0,
     val defaultBonus: Double = 0.0,
     val targetAmount: Double = 3_600_000.0,
@@ -62,18 +62,18 @@ data class TrackifyUiState(
     val selectedMonth: YearMonth = YearMonth.now(),
     val todayLog: DailyLog = DailyLog(date = LocalDate.now().toString()),
     val yesterdayRemaining: Int = 0,
-    /** Log bulan yang sedang dibuka di tab Rekap. */
+    /** Log for the month currently open in the Rekap tab. */
     val monthlyLogs: List<DailyLog> = emptyList(),
     val summary: MonthlySummary = MonthlySummary(),
-    /** Log bulan berjalan, selalu bulan ini (untuk Beranda), terlepas dari bulan yang dipilih di Rekap. */
+    /** Log for the current month, always this month (for Beranda), regardless of the month selected in Rekap. */
     val currentMonthLogs: List<DailyLog> = emptyList(),
     val currentMonthSummary: MonthlySummary = MonthlySummary(),
     val locations: List<SavedLocation> = emptyList(),
     val notes: List<CourierNote> = emptyList(),
-    /** Path foto per id catatan, sudah diurutkan. */
+    /** Photo path per note id, already sorted. */
     val notePhotos: Map<Int, List<String>> = emptyMap(),
     val activeNotesCount: Int = 0,
-    /** Rilis GitHub terbaru; `null` berarti belum dicek atau gagal. */
+    /** Latest GitHub release; `null` means not checked yet or failed. */
     val latestRelease: ReleaseInfo? = null,
     val checkingRelease: Boolean = false,
 )
@@ -151,7 +151,7 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
         .distinctUntilChanged()
         .flatMapLatest { ym -> repository.logsByMonth(ym) }
 
-    // StateFlow sudah mengoreksi emisi identik; distinctUntilChanged di sini hanya warning.
+    // StateFlow already deduplicates identical emissions; distinctUntilChanged here is just a safeguard.
     private val selectedMonthLogsFlow: Flow<List<DailyLog>> = selectedMonthFlow
         .flatMapLatest { ym -> repository.logsByMonth(ym.toString()) }
 
@@ -237,7 +237,7 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
 
     // Section > Update checker
 
-    /** Dipanggil bel Home. Satu permintaan per tekan; hasilnya dibaca dialog di UI. */
+    /** Called from Home. One request per tap; the result is read in the UI dialog. */
     fun checkForUpdate() {
         if (checkingReleaseFlow.value) return
         viewModelScope.launch {
@@ -282,7 +282,7 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
         repository.setReminderTime(time)
         settingsFlow.value = settingsFlow.value.copy(reminderTime = time)
         viewModelScope.launch(Dispatchers.Default) {
-            // Scheduler membaca jam dari prefs, jadi alarm lama otomatis diganti.
+            // The scheduler reads the time from prefs, so the old alarm is replaced automatically.
             DailyReminderScheduler.schedule(getApplication(), settingsFlow.value.dailyReminderEnabled)
         }
     }
@@ -369,39 +369,38 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
 
     // Section > Export, backup & reset
 
-    fun exportMonthlyCsv(uri: Uri, onResult: (String) -> Unit) {
+    fun exportMonthlyCsv(uri: Uri, onResult: (DataTaskResult) -> Unit) {
         viewModelScope.launch {
-            val message = withContext(Dispatchers.IO) {
+            val result = withContext(Dispatchers.IO) {
                 val csv = TrackifyEngine.encodeMonthlyCsv(uiState.value.monthlyLogs)
-                val ok = writeText(uri, csv)
-                if (ok) "CSV berhasil diekspor" else "Gagal mengekspor CSV"
+                if (writeText(uri, csv)) DataTaskResult.CsvExported else DataTaskResult.CsvExportFailed
             }
-            onResult(message)
+            onResult(result)
         }
     }
 
-    fun exportCsvForMonth(uri: Uri, month: YearMonth, onResult: (String) -> Unit) {
+    fun exportCsvForMonth(uri: Uri, month: YearMonth, onResult: (DataTaskResult) -> Unit) {
         viewModelScope.launch {
-            val message = withContext(Dispatchers.IO) {
+            val result = withContext(Dispatchers.IO) {
                 val prefix = month.toString()
                 val logs = repository.dumpLogs().filter { it.date.startsWith(prefix) }
                 val ok = writeText(uri, TrackifyEngine.encodeMonthlyCsv(logs))
-                if (ok) "CSV berhasil diekspor" else "Gagal mengekspor CSV"
+                if (ok) DataTaskResult.CsvExported else DataTaskResult.CsvExportFailed
             }
-            onResult(message)
+            onResult(result)
         }
     }
 
-    /** Dipanggil dari Dispatchers.IO; callback UI tetap dikirim di dispatcher utama. */
+    /** Called from Dispatchers.IO; UI callbacks are still delivered on the main dispatcher. */
     private fun writeText(uri: Uri, text: String): Boolean = runCatching {
         getApplication<Application>().contentResolver.openOutputStream(uri)?.use { out ->
             out.write(text.toByteArray(Charsets.UTF_8))
         } != null
     }.getOrDefault(false)
 
-    fun exportBackup(uri: Uri, onResult: (String) -> Unit) {
+    fun exportBackup(uri: Uri, onResult: (DataTaskResult) -> Unit) {
         viewModelScope.launch {
-            val message = withContext(Dispatchers.IO) {
+            val result = withContext(Dispatchers.IO) {
                 // Backup > Export all data, not only the open month.
                 val payload = BackupPayload(
                     logs = repository.dumpLogs(),
@@ -411,28 +410,30 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
                     settings = repository.readBackupSettings(),
                 )
                 when (val res = TrackifyEngine.encodeBackup(LocalDate.now().toString(), payload)) {
-                    is EngineResult.Ok -> {
-                        val ok = writeText(uri, res.value)
-                        if (ok) "Backup JSON berhasil disimpan" else "Gagal menulis file backup"
-                    }
+                    is EngineResult.Ok ->
+                        if (writeText(uri, res.value)) {
+                            DataTaskResult.BackupExported
+                        } else {
+                            DataTaskResult.BackupExportFailed
+                        }
 
-                    is EngineResult.Err -> res.message
+                    is EngineResult.Err -> DataTaskResult.BackupExportFailed
                 }
             }
-            onResult(message)
+            onResult(result)
         }
     }
 
-    fun importBackup(uri: Uri, onResult: (String) -> Unit) {
+    fun importBackup(uri: Uri, onResult: (DataTaskResult) -> Unit) {
         viewModelScope.launch {
-            val message = withContext(Dispatchers.IO) {
+            val result = withContext(Dispatchers.IO) {
                 val raw = runCatching {
                     getApplication<Application>().contentResolver.openInputStream(uri)?.bufferedReader()?.use {
                         it.readText()
                     }
                 }.getOrNull()
                 if (raw.isNullOrBlank()) {
-                    "File backup kosong atau tidak terbaca"
+                    DataTaskResult.BackupUnreadable
                 } else {
                     when (val decoded = TrackifyEngine.decodeBackup(raw, LocalDate.now().toString())) {
                         is EngineResult.Ok -> {
@@ -445,20 +446,20 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
                                 getApplication(),
                                 settingsFlow.value.dailyReminderEnabled,
                             )
-                            "Restore JSON berhasil (${decoded.value.logs.size} log)"
+                            DataTaskResult.BackupRestored(decoded.value.logs.size)
                         }
 
-                        is EngineResult.Err -> "Restore gagal: ${decoded.message}"
+                        is EngineResult.Err -> DataTaskResult.BackupRestoreFailed(decoded.message)
                     }
                 }
             }
-            onResult(message)
+            onResult(result)
         }
     }
 
-    fun resetAllData(onResult: (String) -> Unit = {}) {
+    fun resetAllData(onResult: (DataTaskResult) -> Unit = {}) {
         viewModelScope.launch {
-            val message = withContext(Dispatchers.IO) {
+            val result = withContext(Dispatchers.IO) {
                 runCatching {
                     repository.clearAllData()
                     repository.resetPreferences()
@@ -470,11 +471,11 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
                         settingsFlow.value.dailyReminderEnabled,
                     )
                 }.fold(
-                    onSuccess = { "Semua data lokal berhasil dihapus" },
-                    onFailure = { "Gagal mereset data: ${it.message}" },
+                    onSuccess = { DataTaskResult.DataReset },
+                    onFailure = { DataTaskResult.DataResetFailed(it.message) },
                 )
             }
-            onResult(message)
+            onResult(result)
         }
     }
 }

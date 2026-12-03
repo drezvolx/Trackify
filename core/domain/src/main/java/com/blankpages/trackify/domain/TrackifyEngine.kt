@@ -21,7 +21,7 @@ sealed interface EngineResult<out T> {
     data class Err(val message: String) : EngineResult<Nothing>
 }
 
-/** Pengaturan yang ikut cadangan. `themeMode` sengaja tidak disertakan: tema selalu mengikuti sistem. */
+/** Settings included in backup. `themeMode` is intentionally not included: theme always follows the system. */
 data class BackupSettings(
     val defaultRate: Double = 2500.0,
     val defaultBonus: Double = 0.0,
@@ -451,16 +451,16 @@ object TrackifyEngine {
         }.toString(2)
     }.fold(
         onSuccess = { EngineResult.Ok(it) },
-        onFailure = { EngineResult.Err("Encode gagal: ${it.localizedMessage}") },
+        onFailure = { EngineResult.Err("Encode failed: ${it.localizedMessage}") },
     )
 
     fun decodeBackup(raw: String, fallbackDate: String): EngineResult<BackupPayload> = runCatching {
         val root = JSONObject(raw)
-        require(root.optString("app") == "Trackify") { "Header file tidak cocok (bukan backup Trackify)" }
+        require(root.optString("app") == "Trackify") { "Header file mismatch (not a Trackify backup)" }
 
         val logs = root.optJSONArray("daily_logs").mapObjects { o ->
             val dateStr = o.optString("date").trim()
-            require(dateStr.isNotEmpty()) { "Tanggal pada salah satu entri rekap kosong" }
+            require(dateStr.isNotEmpty()) { "A summary entry has an empty date" }
             DailyLog(
                 date = dateStr,
                 isWorkingDay = o.optBoolean("isWorkingDay", true),
@@ -485,7 +485,7 @@ object TrackifyEngine {
         val notePhotos = mutableListOf<NotePhoto>()
         val notes = root.optJSONArray("courier_notes").mapObjects { o ->
             val noteId = o.optInt("id")
-            // Schema 7 dan lebih lama tidak punya `photos`; kuncinya opsional.
+            // Schema 7 and older have no `photos`; the key is optional.
             o.optJSONArray("photos")?.let { arr ->
                 for (i in 0 until arr.length()) {
                     val path = arr.optString(i).trim()
@@ -534,7 +534,7 @@ object TrackifyEngine {
         BackupPayload(logs, locs, notes, settings, notePhotos)
     }.fold(
         onSuccess = { EngineResult.Ok(it) },
-        onFailure = { EngineResult.Err(it.localizedMessage ?: "Format JSON rusak") },
+        onFailure = { EngineResult.Err(it.localizedMessage ?: "Malformed JSON") },
     )
 
     private inline fun <T> JSONArray?.mapObjects(transform: (JSONObject) -> T): List<T> =

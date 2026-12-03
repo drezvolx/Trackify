@@ -1,8 +1,6 @@
 package com.blankpages.trackify.ui.theme
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -24,11 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
-/**
- * Tombol aksi Trackify (Fase 17): outline `1.dp outlineVariant` di kedua tema,
- * tanpa fill dan tanpa shadow. Skala spacing memakai 4/8/12/16/24 dp.
- * `contentColor`/`borderColor`/`disabledContentColor` bisa dioverride untuk latar kustom (mis. hero).
- */
+/** iOS-style pill button: filled `scheme.surfaceVariant`, no border, no shadow. */
 @Composable
 fun TrackifyButton(
     onClick: () -> Unit,
@@ -37,7 +31,7 @@ fun TrackifyButton(
     shape: Shape = RoundedCornerShape(12.dp),
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
-    borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    borderColor: Color = TrackifyColors.Transparent,
     disabledContentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -46,10 +40,10 @@ fun TrackifyButton(
         modifier = modifier,
         enabled = enabled,
         shape = shape,
-        border = BorderStroke(1.dp, borderColor),
+        border = null,
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = TrackifyColors.Transparent,
-            disabledContainerColor = TrackifyColors.Transparent,
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
             contentColor = contentColor,
             disabledContentColor = disabledContentColor,
         ),
@@ -62,7 +56,7 @@ fun TrackifyButton(
     )
 }
 
-/** Versi ringkas untuk aksi teks di baris kartu dan dialog. */
+/** Compact version for text actions in card rows and dialogs. */
 @Composable
 fun TrackifyTextButton(
     onClick: () -> Unit,
@@ -70,7 +64,7 @@ fun TrackifyTextButton(
     enabled: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
-    borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    borderColor: Color = TrackifyColors.Transparent,
     disabledContentColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     content: @Composable RowScope.() -> Unit,
 ) {
@@ -88,8 +82,7 @@ fun TrackifyTextButton(
 }
 
 /**
- * Tombol ikon bulat dengan outline yang sama dengan [TrackifyButton].
- * `contentColor` juga disediakan lewat `LocalContentColor` untuk ikon tanpa `tint` eksplisit.
+ * Round icon button, borderless. `contentColor` is also provided via `LocalContentColor`.
  */
 @Composable
 fun TrackifyIconButton(
@@ -97,7 +90,7 @@ fun TrackifyIconButton(
     modifier: Modifier = Modifier.size(38.dp),
     enabled: Boolean = true,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
-    borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    borderColor: Color = TrackifyColors.Transparent,
     content: @Composable BoxScope.() -> Unit,
 ) {
     CompositionLocalProvider(LocalContentColor provides contentColor) {
@@ -105,7 +98,6 @@ fun TrackifyIconButton(
             modifier = modifier
                 .clip(CircleShape)
                 .background(TrackifyColors.Transparent)
-                .border(1.dp, borderColor, CircleShape)
                 .clickable(enabled = enabled, onClick = onClick),
             contentAlignment = Alignment.Center,
             content = content,

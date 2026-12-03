@@ -1,17 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Launcher/brand asset: bookmark-book.svg diadaptasi jadi solid fill (bukan goresan)
-  untuk viewport adaptive 108dp. Dikecualikan dari TrackifyIcons (UI), warna tetap
-  dari token colors.xml. evenOdd membuat pita bookmark dan dua garis halaman
-  menjadi potongan negatif di dalam buku.
+  Launcher glyph replicated from trackify_alt_B.svg (App Icon).
+  Source viewBox 1024 scaled to 108dp adaptive canvas (108/1024 = 0.10546875):
+  stroke-width 76 -> 8.016, round line caps and joins, white stroke, white circle.
+  Colors come from colors.xml tokens; no literal hex here.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- Top bar -->
     <path
+        android:pathData="M34.9921875,36.474609375H72.94921875"
+        android:fillColor="@color/trackify_transparent"
+        android:strokeColor="@color/trackify_inverse"
+        android:strokeWidth="8.016"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Stem + hook -->
+    <path
+        android:pathData="M54,36.474609375V54.84375C54,62.2265625 48.515625,62.2265625 45.3515625,65.390625C41.65234375,69.08203125 44.296875,74.3505859375 50.625,74.3505859375H60.64453125"
+        android:fillColor="@color/trackify_transparent"
+        android:strokeColor="@color/trackify_inverse"
+        android:strokeWidth="8.016"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Circle -->
+    <path
+        android:pathData="M68.7265625,74.3505859375a4.0078125,4.0078125 0 1,0 8.015625,0a4.0078125,4.0078125 0 1,0 -8.015625,0z"
         android:fillColor="@color/trackify_inverse"
-        android:fillType="evenOdd"
-        android:pathData="M39,31.5L72.5,31.5C73.3285,31.5 74,32.1716 74,32.9L74,71.5C74,74.2615 71.7615,76.5 69,76.5L39,76.5C36.2386,76.5 34,74.2615 34,71.5L34,36.5C34,33.7386 36.2386,31.5 39,31.5ZM44,30.25L56.5,30.25L56.5,51.5L50.25,47.5L44,51.5ZM39,65L74,65L74,67.5L39,67.5ZM39,75L74,75L74,77.75L39,77.75Z" />
+        android:strokeColor="@color/trackify_transparent" />
 </vector>

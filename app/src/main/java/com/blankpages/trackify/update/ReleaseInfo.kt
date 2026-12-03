@@ -2,12 +2,12 @@ package com.blankpages.trackify.update
 
 import org.json.JSONObject
 
-/** Data rilis terbaru yang dipakai dialog pembaruan. Tidak ada instal otomatis. */
+/** Latest release data used by the update dialog. No automatic install. */
 data class ReleaseInfo(val tag: String, val name: String, val url: String, val downloadUrl: String? = null) {
     val version: ReleaseVersion?
         get() = ReleaseVersion.parse(tag)
 
-    /** Membandingkan tag rilis dengan versi yang terpasang dari PackageManager. */
+    /** Compares the release tag with the installed version from PackageManager. */
     fun isNewerThan(installedVersion: String?): Boolean {
         val remote = version ?: return false
         val installed = ReleaseVersion.parse(installedVersion) ?: return false
@@ -15,7 +15,7 @@ data class ReleaseInfo(val tag: String, val name: String, val url: String, val d
     }
 }
 
-/** Parser murni untuk payload `GET /repos/drezvolx/Trackify/releases/latest`. */
+/** Pure parser for the `GET /repos/drezvolx/Trackify/releases/latest` payload. */
 object ReleaseInfoParser {
     fun parse(body: String): ReleaseInfo? {
         val json = runCatching { JSONObject(body) }.getOrNull() ?: return null
