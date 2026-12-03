@@ -1,6 +1,7 @@
 package com.blankpages.trackify.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,7 +17,10 @@ val LocalTrackifyDarkTheme = compositionLocalOf { false }
 /** Single app theme: neutral 14-token palette and monochrome gradients, set in Inter. */
 @Composable
 fun TrackifyTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalTrackifyDarkTheme provides darkTheme) {
+    CompositionLocalProvider(
+        LocalTrackifyDarkTheme provides darkTheme,
+        LocalTextStyle provides MaterialTheme.typography.bodyMedium.copy(fontFamily = InterFamily),
+    ) {
         MaterialTheme(
             colorScheme = if (darkTheme) mockupDarkColorScheme() else mockupLightColorScheme(),
             typography = MockupTypography,

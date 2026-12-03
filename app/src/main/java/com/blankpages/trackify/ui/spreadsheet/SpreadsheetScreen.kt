@@ -278,7 +278,7 @@ fun SpreadsheetScreen(
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
-            top = LocalPinnedBottomPadding.current.calculateTopPadding() + 6.dp,
+            top = LocalPinnedBottomPadding.current.calculateTopPadding() + 4.dp,
             bottom = LocalPinnedBottomPadding.current.calculateBottomPadding(),
         ),
         verticalArrangement = Arrangement.spacedBy(24.dp),
