@@ -32,6 +32,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -59,8 +60,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -1774,6 +1778,8 @@ private fun SheetProgressBar(progress: Float, gradient: Boolean) {
 @Composable
 private fun SheetBigNumberInput(value: String, onValueChange: (String) -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
@@ -1784,7 +1790,11 @@ private fun SheetBigNumberInput(value: String, onValueChange: (String) -> Unit) 
             fontWeight = FontWeight.SemiBold,
             color = scheme.onSurface,
         ),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = {
+            keyboardController?.hide()
+            focusManager.clearFocus()
+        }),
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 4.dp),
@@ -1799,6 +1809,8 @@ private fun SheetLogEditorDialog(
     onSave: (DailyLog) -> Unit,
     onDelete: (DailyLog) -> Unit,
 ) {
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     val clean = remember(log) { log.sanitized() }
     var isWorking by remember(clean) { mutableStateOf(clean.isWorkingDay) }
     var carried by remember(clean) { mutableIntStateOf(clean.safeCarried) }
@@ -1810,6 +1822,21 @@ private fun SheetLogEditorDialog(
     var bonusText by remember(clean) { mutableStateOf(clean.bonus.toLong().toString()) }
     var expenseText by remember(clean) { mutableStateOf(clean.expense.toLong().toString()) }
     var noteText by remember(clean) { mutableStateOf(clean.notes) }
+
+    val commitSave = {
+        keyboardController?.hide()
+        focusManager.clearFocus()
+        val updated = clean.copy(
+            isWorkingDay = isWorking,
+            packagesCarried = carried,
+            packagesDelivered = delivered,
+            ratePerPackage = rateText.toDoubleOrNull() ?: defaultRate,
+            bonus = bonusText.toDoubleOrNull() ?: 0.0,
+            expense = expenseText.toDoubleOrNull() ?: 0.0,
+            notes = noteText.trim(),
+        ).sanitized()
+        onSave(updated)
+    }
 
     TrackifyDialog(
         onDismissRequest = onDismiss,
@@ -1875,13 +1902,10 @@ private fun SheetLogEditorDialog(
                         Text(stringResource(R.string.summary_rate_label))
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(
-                        12.dp,
-                    ),
+                    shape = RoundedCornerShape(12.dp),
                     colors = trackifyFieldColors(),
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal,
-                    ),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { commitSave() }),
                 )
                 OutlinedTextField(
                     value = bonusText,
@@ -1892,13 +1916,10 @@ private fun SheetLogEditorDialog(
                         Text(stringResource(R.string.summary_bonus_label))
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(
-                        12.dp,
-                    ),
+                    shape = RoundedCornerShape(12.dp),
                     colors = trackifyFieldColors(),
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal,
-                    ),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { commitSave() }),
                 )
                 OutlinedTextField(
                     value = expenseText,
@@ -1909,44 +1930,45 @@ private fun SheetLogEditorDialog(
                         Text(stringResource(R.string.summary_deduction_label))
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(
-                        12.dp,
-                    ),
+                    shape = RoundedCornerShape(12.dp),
                     colors = trackifyFieldColors(),
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal,
-                    ),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { commitSave() }),
                 )
-                OutlinedTextField(value = noteText, onValueChange = {
-                    noteText = it
-                }, label = {
-                    Text(stringResource(R.string.summary_notes_label))
-                }, singleLine = true, shape = RoundedCornerShape(12.dp), colors = trackifyFieldColors())
+                OutlinedTextField(
+                    value = noteText,
+                    onValueChange = { noteText = it },
+                    label = { Text(stringResource(R.string.summary_notes_label)) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = trackifyFieldColors(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { commitSave() }),
+                )
             }
         },
         confirmButton = {
             TrackifyButton(
-                onClick = {
-                    val updated = clean.copy(
-                        isWorkingDay = isWorking,
-                        packagesCarried = carried,
-                        packagesDelivered = delivered,
-                        ratePerPackage = rateText.toDoubleOrNull() ?: defaultRate,
-                        bonus = bonusText.toDoubleOrNull() ?: 0.0,
-                        expense = expenseText.toDoubleOrNull() ?: 0.0,
-                        notes = noteText.trim(),
-                    ).sanitized()
-                    onSave(updated)
-                },
+                onClick = commitSave,
             ) { Text(stringResource(R.string.summary_save_log)) }
         },
         dismissButton = {
             Row {
                 TrackifyTextButton(
-                    onClick = { onDelete(clean) },
+                    onClick = {
+                        keyboardController?.hide()
+                        focusManager.clearFocus()
+                        onDelete(clean)
+                    },
                     contentColor = MaterialTheme.colorScheme.error,
                 ) { Text(stringResource(R.string.action_delete)) }
-                TrackifyTextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+                TrackifyTextButton(
+                    onClick = {
+                        keyboardController?.hide()
+                        focusManager.clearFocus()
+                        onDismiss()
+                    },
+                ) { Text(stringResource(R.string.action_cancel)) }
             }
         },
     )

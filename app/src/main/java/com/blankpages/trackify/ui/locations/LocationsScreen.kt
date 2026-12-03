@@ -37,6 +37,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -59,9 +60,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -582,7 +586,19 @@ fun LocationsScreen(
                                         }
 
                                         entry.second?.let { meters ->
-                                            val isArrived = meters < 50.0
+                                            val cLat = currentLat
+                                            val cLon = currentLon
+                                            val isArrived = if (cLat != null && cLon != null) {
+                                                TrackifyEngine.isGeofenceArrived(
+                                                    cLat,
+                                                    cLon,
+                                                    loc.latitude,
+                                                    loc.longitude,
+                                                    50.0,
+                                                )
+                                            } else {
+                                                meters < 50.0
+                                            }
                                             Surface(
                                                 shape = RoundedCornerShape(8.dp),
                                                 color = if (isArrived) {
@@ -1062,8 +1078,46 @@ private fun LocationEditorDialog(
         }
     }
 
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+
+    val commitSave = {
+        keyboardController?.hide()
+        focusManager.clearFocus()
+        val cleanName = name.trim()
+        val cleanLandmark = landmark.trim()
+        if (cleanName.isNotBlank() || cleanLandmark.isNotBlank()) {
+            val pasted = mapUrl.trim()
+            scope.launch {
+                val resolved = if (MapLinkResolver.isShortLink(pasted)) {
+                    withContext(Dispatchers.IO) { MapLinkResolver.resolve(pasted) }
+                } else {
+                    pasted
+                }
+                val coords = MapUrlParser.parse(resolved ?: pasted)
+                if (coords != null) {
+                    onSave(
+                        initial.copy(
+                            customerName = cleanName.ifBlank {
+                                context.getString(R.string.location_customer_fallback)
+                            },
+                            landmarkNote = cleanLandmark,
+                            latitude = coords.latitude,
+                            longitude = coords.longitude,
+                            photoPath = photoPath,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
     TrackifyDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            keyboardController?.hide()
+            focusManager.clearFocus()
+            onDismiss()
+        },
         title = {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1078,7 +1132,14 @@ private fun LocationEditorDialog(
                     fontWeight = FontWeight.SemiBold,
                 )
                 if (!isNew) {
-                    TrackifyIconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                    TrackifyIconButton(
+                        onClick = {
+                            keyboardController?.hide()
+                            focusManager.clearFocus()
+                            onDelete()
+                        },
+                        modifier = Modifier.size(32.dp),
+                    ) {
                         Icon(
                             TrackifyIcons.Trash,
                             contentDescription = stringResource(R.string.action_delete),
@@ -1102,6 +1163,8 @@ private fun LocationEditorDialog(
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     colors = trackifyFieldColors(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { commitSave() }),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -1112,6 +1175,8 @@ private fun LocationEditorDialog(
                     maxLines = 2,
                     shape = RoundedCornerShape(12.dp),
                     colors = trackifyFieldColors(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { commitSave() }),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1155,7 +1220,8 @@ private fun LocationEditorDialog(
                     label = { Text(stringResource(R.string.location_maps_url)) },
                     placeholder = { Text(stringResource(R.string.location_maps_url_hint)) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { commitSave() }),
                     shape = RoundedCornerShape(12.dp),
                     colors = trackifyFieldColors(),
                     modifier = Modifier.fillMaxWidth(),

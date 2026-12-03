@@ -305,6 +305,42 @@ object TrackifyEngine {
         return 2.0 * EARTH_RADIUS_M * asin(sqrt(a.coerceIn(0.0, 1.0)))
     }
 
+    fun isGeofenceArrived(
+        lat1: Double,
+        lon1: Double,
+        lat2: Double,
+        lon2: Double,
+        radiusMeters: Double = 50.0,
+    ): Boolean = distanceMeters(lat1, lon1, lat2, lon2) <= radiusMeters.coerceAtLeast(1.0)
+
+    fun levenshteinSimilarity(a: String, b: String): Double {
+        val aClean = a.trim().lowercase()
+        val bClean = b.trim().lowercase()
+        if (aClean == bClean) return 1.0
+        if (aClean.isEmpty() || bClean.isEmpty()) return 0.0
+
+        val lenA = aClean.length
+        val lenB = bClean.length
+        val dp = Array(lenA + 1) { IntArray(lenB + 1) }
+
+        for (i in 0..lenA) dp[i][0] = i
+        for (j in 0..lenB) dp[0][j] = j
+
+        for (i in 1..lenA) {
+            for (j in 1..lenB) {
+                val cost = if (aClean[i - 1] == bClean[j - 1]) 0 else 1
+                dp[i][j] = minOf(
+                    dp[i - 1][j] + 1,
+                    dp[i][j - 1] + 1,
+                    dp[i - 1][j - 1] + cost,
+                )
+            }
+        }
+        val dist = dp[lenA][lenB].toDouble()
+        val maxLen = maxOf(lenA, lenB).toDouble()
+        return (1.0 - (dist / maxLen)).coerceAtLeast(0.0)
+    }
+
     fun formatDistance(meters: Double): String =
         if (meters < 1000.0) "${meters.roundToInt()} m" else "%.1f km".format(meters / 1000.0)
 

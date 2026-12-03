@@ -45,6 +45,15 @@ pub fn serialize(blocks: &[NoteBlock]) -> String {
     }).collect::<Vec<_>>().join("\n")
 }
 
+pub fn task_progress(blocks: &[NoteBlock]) -> (usize, usize, f32) {
+    let tasks: Vec<&NoteBlock> = blocks.iter().filter(|b| b.kind == NoteType::Task).collect();
+    if tasks.is_empty() { return (0, 0, 0.0); }
+    let completed = tasks.iter().filter(|b| b.checked).count();
+    let total = tasks.len();
+    let pct = (completed as f32 / total as f32) * 100.0;
+    (completed, total, pct)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

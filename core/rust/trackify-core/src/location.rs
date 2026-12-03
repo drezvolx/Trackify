@@ -101,6 +101,38 @@ pub fn distance_meters(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
     2.0 * r * a.sqrt().atan2((1.0 - a).sqrt())
 }
 
+pub fn is_geofence_arrived(lat1: f64, lon1: f64, lat2: f64, lon2: f64, radius_meters: f64) -> bool {
+    distance_meters(lat1, lon1, lat2, lon2) <= radius_meters.max(1.0)
+}
+
+/// Levenshtein string similarity metric (0.0 to 1.0).
+pub fn levenshtein_similarity(a: &str, b: &str) -> f64 {
+    let a_clean = a.trim().to_lowercase();
+    let b_clean = b.trim().to_lowercase();
+    if a_clean == b_clean { return 1.0; }
+    if a_clean.is_empty() || b_clean.is_empty() { return 0.0; }
+
+    let a_chars: Vec<char> = a_clean.chars().collect();
+    let b_chars: Vec<char> = b_clean.chars().collect();
+    let len_a = a_chars.len();
+    let len_b = b_chars.len();
+
+    let mut row: Vec<usize> = (0..=len_b).collect();
+    for i in 1..=len_a {
+        let mut prev_diag = row[0];
+        row[0] = i;
+        for j in 1..=len_b {
+            let temp = row[j];
+            let cost = if a_chars[i - 1] == b_chars[j - 1] { 0 } else { 1 };
+            row[j] = (row[j] + 1).min(row[j - 1] + 1).min(prev_diag + cost);
+            prev_diag = temp;
+        }
+    }
+    let dist = row[len_b] as f64;
+    let max_len = len_a.max(len_b) as f64;
+    (1.0 - (dist / max_len)).max(0.0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
