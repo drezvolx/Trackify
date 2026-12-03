@@ -83,7 +83,7 @@ fun PinnedBottomScaffold(
                 .fillMaxSize()
                 .padding(
                     start = padding.calculateStartPadding(layoutDirection),
-                    top = padding.calculateTopPadding(),
+                    top = 0.dp,
                     end = padding.calculateEndPadding(layoutDirection),
                 ),
             contentAlignment = Alignment.TopStart,

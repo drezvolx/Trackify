@@ -246,7 +246,7 @@ fun LocationsScreen(
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
-            top = 16.dp,
+            top = LocalPinnedBottomPadding.current.calculateTopPadding() + 6.dp,
             bottom = LocalPinnedBottomPadding.current.calculateBottomPadding(),
         ),
         verticalArrangement = Arrangement.spacedBy(16.dp),
