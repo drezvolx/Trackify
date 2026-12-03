@@ -85,6 +85,7 @@ import com.blankpages.trackify.ui.theme.TrackifyGradients
 import com.blankpages.trackify.ui.theme.TrackifyIconButton
 import com.blankpages.trackify.ui.theme.TrackifyIcons
 import com.blankpages.trackify.ui.theme.TrackifyTextButton
+import com.blankpages.trackify.ui.theme.TrackifyTopBar
 import com.blankpages.trackify.ui.theme.trackifyFieldColors
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -252,16 +253,9 @@ fun LocationsScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item(key = "loc_header") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ScreenTitle(
-                    text = stringResource(R.string.tab_locations),
-                    modifier = Modifier.weight(1f),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TrackifyTopBar(
+                title = stringResource(R.string.tab_locations),
+                actions = {
                     TrackifyIconButton(
                         onClick = { refreshLocation() },
                         modifier = Modifier.size(36.dp),
@@ -292,8 +286,8 @@ fun LocationsScreen(
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
-                }
-            }
+                },
+            )
         }
 
         item(key = "loc_filters") {

@@ -64,6 +64,7 @@ import com.blankpages.trackify.ui.theme.TrackifyGradients
 import com.blankpages.trackify.ui.theme.TrackifyIconButton
 import com.blankpages.trackify.ui.theme.TrackifyIcons
 import com.blankpages.trackify.ui.theme.TrackifyTextButton
+import com.blankpages.trackify.ui.theme.TrackifyTopBar
 import com.blankpages.trackify.ui.theme.trackifyFieldColors
 import com.blankpages.trackify.ui.wagePeriodLabel
 import com.blankpages.trackify.update.ReleaseInfo
@@ -180,20 +181,9 @@ fun HomeScreen(
     ) {
         // Header > Home
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    ScreenTitle(text = "Trackify")
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TrackifyTopBar(
+                title = "Trackify",
+                actions = {
                     TrackifyIconButton(
                         onClick = {
                             showUpdateDialog = true
@@ -225,8 +215,8 @@ fun HomeScreen(
                             modifier = Modifier.size(18.dp),
                         )
                     }
-                }
-            }
+                },
+            )
         }
 
         // Hero > Today card

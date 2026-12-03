@@ -77,6 +77,7 @@ import com.blankpages.trackify.ui.theme.TrackifyGradients
 import com.blankpages.trackify.ui.theme.TrackifyIconButton
 import com.blankpages.trackify.ui.theme.TrackifyIcons
 import com.blankpages.trackify.ui.theme.TrackifyTextButton
+import com.blankpages.trackify.ui.theme.TrackifyTopBar
 import com.blankpages.trackify.ui.theme.trackifyFieldColors
 import java.time.LocalDate
 import kotlinx.coroutines.launch
@@ -138,61 +139,53 @@ fun NotesScreen(
     ) {
         item(key = "notes_header") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ScreenTitle(
-                        text = stringResource(R.string.notes_title),
-                        modifier = Modifier.weight(1f),
-                    )
-                    TrackifyIconButton(
-                        onClick = {
-                            selectionMode = !selectionMode
-                            selectedIds = emptySet()
-                        },
-                        modifier = Modifier.size(36.dp),
-                    ) {
-                        Icon(
-                            imageVector = if (selectionMode) TrackifyIcons.Close else TrackifyIcons.Check,
-                            contentDescription = stringResource(
-                                if (selectionMode) R.string.notes_cancel_select else R.string.notes_select,
-                            ),
-                            tint = scheme.onSurface,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    TrackifyButton(
-                        onClick = {
-                            isNewNote = true
-                            editingNote = CourierNote(
-                                title = "",
-                                content = "",
-                                updatedAt = LocalDate.now().toString(),
+                TrackifyTopBar(
+                    title = stringResource(R.string.notes_title),
+                    actions = {
+                        TrackifyIconButton(
+                            onClick = {
+                                selectionMode = !selectionMode
+                                selectedIds = emptySet()
+                            },
+                            modifier = Modifier.size(36.dp),
+                        ) {
+                            Icon(
+                                imageVector = if (selectionMode) TrackifyIcons.Close else TrackifyIcons.Check,
+                                contentDescription = stringResource(
+                                    if (selectionMode) R.string.notes_cancel_select else R.string.notes_select,
+                                ),
+                                tint = scheme.onSurface,
+                                modifier = Modifier.size(18.dp),
                             )
-                        },
-                        shape = RoundedCornerShape(11.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        modifier = Modifier.height(36.dp),
-                    ) {
-                        Icon(
-                            imageVector = TrackifyIcons.Plus,
-                            contentDescription = null,
-                            tint = scheme.onSurface,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            stringResource(R.string.action_add),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                }
+                        }
+                        TrackifyButton(
+                            onClick = {
+                                isNewNote = true
+                                editingNote = CourierNote(
+                                    title = "",
+                                    content = "",
+                                    updatedAt = LocalDate.now().toString(),
+                                )
+                            },
+                            shape = RoundedCornerShape(11.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier.height(36.dp),
+                        ) {
+                            Icon(
+                                imageVector = TrackifyIcons.Plus,
+                                contentDescription = null,
+                                tint = scheme.onSurface,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                stringResource(R.string.action_add),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    },
+                )
 
                 OutlinedTextField(
                     value = query,
