@@ -148,7 +148,6 @@ fun HomeScreen(
     val max7 = last7Days.maxOfOrNull { it.third }?.coerceAtLeast(1) ?: 1
     var selectedBarIndex by rememberSaveable { mutableIntStateOf(last7Days.lastIndex) }
     val selectedBar = last7Days.getOrNull(selectedBarIndex) ?: last7Days.last()
-    var pendingDelta by remember { mutableStateOf<Int?>(null) }
     var pendingPause by remember { mutableStateOf(false) }
     var carriedText by remember { mutableStateOf(activeToday.safeCarried.toString()) }
     var deliveredText by remember { mutableStateOf(activeToday.safeDelivered.toString()) }
@@ -170,7 +169,7 @@ fun HomeScreen(
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
-            top = 12.dp,
+            top = LocalPinnedBottomPadding.current.calculateTopPadding() + 12.dp,
             bottom = LocalPinnedBottomPadding.current.calculateBottomPadding(),
         ),
         verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -465,31 +464,6 @@ fun HomeScreen(
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                             )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            listOf("-1", "+1", "+5", "+10").forEach { deltaStr ->
-                                val delta = deltaStr.toInt()
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(11.dp))
-                                        .background(hero.surfaceVariant)
-                                        .border(1.dp, hero.outlineVariant, RoundedCornerShape(11.dp))
-                                        .clickable { pendingDelta = delta }
-                                        .padding(vertical = 12.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = deltaStr,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = hero.onSurface,
-                                    )
-                                }
-                            }
                         }
                     } else {
                         Box(
@@ -951,44 +925,6 @@ fun HomeScreen(
                 }
             }
         }
-    }
-
-    val delta = pendingDelta
-    if (delta != null) {
-        TrackifyDialog(
-            onDismissRequest = { pendingDelta = null },
-            title = { Text(stringResource(R.string.home_update_package_title)) },
-            text = {
-                Text(
-                    if (delta > 0) {
-                        stringResource(R.string.home_add_delta, delta)
-                    } else {
-                        stringResource(R.string.home_remove_delta, -delta)
-                    },
-                )
-            },
-            confirmButton = {
-                TrackifyTextButton(
-                    onClick = {
-                        pendingDelta = null
-                        val nextS = (activeToday.safeDelivered + delta).coerceAtLeast(0)
-                        val nextC = activeToday.safeCarried.coerceAtLeast(nextS)
-                        onUpdateTodayLog(
-                            activeToday.copy(
-                                isWorkingDay = true,
-                                packagesCarried = nextC,
-                                packagesDelivered = nextS,
-                            ).sanitized(),
-                        )
-                    },
-                ) { Text(stringResource(R.string.action_yes_update)) }
-            },
-            dismissButton = {
-                TrackifyTextButton(onClick = { pendingDelta = null }) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
-        )
     }
 
     if (pendingPause) {

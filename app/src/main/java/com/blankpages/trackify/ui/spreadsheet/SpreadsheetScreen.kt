@@ -278,7 +278,7 @@ fun SpreadsheetScreen(
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
-            top = 12.dp,
+            top = LocalPinnedBottomPadding.current.calculateTopPadding() + 12.dp,
             bottom = LocalPinnedBottomPadding.current.calculateBottomPadding(),
         ),
         verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -896,50 +896,6 @@ fun SpreadsheetScreen(
                                                 )
                                             },
                                         )
-                                    }
-                                }
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    listOf("-1", "+1", "+5", "+10", "0").forEach { btnLabel ->
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .clip(RoundedCornerShape(11.dp))
-                                                .background(scheme.surfaceVariant)
-                                                .border(1.dp, scheme.outlineVariant, RoundedCornerShape(11.dp))
-                                                .clickable {
-                                                    val nextS = if (btnLabel == "0") {
-                                                        0
-                                                    } else {
-                                                        val delta = btnLabel.toIntOrNull() ?: 0
-                                                        (activeToday.safeDelivered + delta).coerceAtLeast(0)
-                                                    }
-                                                    val nextC = if (btnLabel == "0") {
-                                                        activeToday.safeCarried
-                                                    } else {
-                                                        activeToday.safeCarried.coerceAtLeast(nextS)
-                                                    }
-                                                    onUpdateLog(
-                                                        activeToday.copy(
-                                                            isWorkingDay = true,
-                                                            packagesCarried = nextC,
-                                                            packagesDelivered = nextS,
-                                                        ).sanitized(),
-                                                    )
-                                                }
-                                                .padding(vertical = 8.dp),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Text(
-                                                btnLabel,
-                                                fontSize = 14.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = scheme.onSurface,
-                                            )
-                                        }
                                     }
                                 }
 
