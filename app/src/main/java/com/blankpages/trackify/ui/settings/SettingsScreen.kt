@@ -487,7 +487,7 @@ fun SettingsScreen(
                                         .clickable { csvMonthText = csvMonth.minusMonths(1).toString() }
                                         .padding(horizontal = 12.dp, vertical = 4.dp),
                                 ) {
-                                    Text("â€¹", fontSize = 18.sp, color = scheme.onSurfaceVariant)
+                                    Text("\u2039", fontSize = 18.sp, color = scheme.onSurfaceVariant)
                                 }
                                 Text(
                                     csvMonth.format(settingsMonthFmt),
@@ -502,7 +502,7 @@ fun SettingsScreen(
                                         .clickable { csvMonthText = csvMonth.plusMonths(1).toString() }
                                         .padding(horizontal = 12.dp, vertical = 4.dp),
                                 ) {
-                                    Text("â€º", fontSize = 18.sp, color = scheme.onSurfaceVariant)
+                                    Text("\u203A", fontSize = 18.sp, color = scheme.onSurfaceVariant)
                                 }
                             }
                         }
@@ -682,7 +682,7 @@ fun SettingsScreen(
                                 color = scheme.onSurfaceVariant,
                             )
                         }
-                        Text("â€º", fontSize = 20.sp, color = scheme.onSurfaceVariant)
+                        Text("\u203A", fontSize = 20.sp, color = scheme.onSurfaceVariant)
                     }
                 }
                 TrackifyCard {

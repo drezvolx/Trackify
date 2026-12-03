@@ -30,7 +30,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 
-private val TrackifyCardCorner = 16.dp
+private val TrackifyCardCorner = 18.dp
 private val TrackifyCardBorder = 0.dp
 
 /**
@@ -137,7 +137,7 @@ fun TrackifyRow(
 fun TrackifyChevron(modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     Text(
-        text = "â€º",
+        text = "\u203A",
         modifier = modifier,
         color = scheme.onSurfaceVariant,
         style = MaterialTheme.typography.titleMedium,
@@ -196,7 +196,7 @@ fun TrackifyStepper(
     val scheme = MaterialTheme.colorScheme
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = "âˆ’",
+            text = "\u2212",
             modifier = Modifier.combinedClickable(onClick = {
                 onChange((value - step).coerceIn(min, max))
             }, onLongClick = null).padding(8.dp),

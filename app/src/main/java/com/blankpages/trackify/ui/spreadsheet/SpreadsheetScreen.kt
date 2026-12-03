@@ -1602,7 +1602,7 @@ fun SpreadsheetScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        SheetPillAction("âˆ’") { draftTarget = (draftTarget - 100_000.0).coerceAtLeast(0.0) }
+                        SheetPillAction("\u2212") { draftTarget = (draftTarget - 100_000.0).coerceAtLeast(0.0) }
                         Text(draftTarget.formatIdr(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         SheetPillAction("+") { draftTarget += 100_000.0 }
                     }
@@ -1837,7 +1837,7 @@ private fun SheetLogEditorDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        SheetPillAction("âˆ’") {
+                        SheetPillAction("\u2212") {
                             carried = (carried - 1).coerceAtLeast(0)
                             delivered = delivered.coerceAtMost(carried)
                         }
@@ -1855,7 +1855,7 @@ private fun SheetLogEditorDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        SheetPillAction("âˆ’") { delivered = (delivered - 1).coerceAtLeast(0) }
+                        SheetPillAction("\u2212") { delivered = (delivered - 1).coerceAtLeast(0) }
                         Text("$delivered", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                         SheetPillAction("+") {
                             delivered += 1

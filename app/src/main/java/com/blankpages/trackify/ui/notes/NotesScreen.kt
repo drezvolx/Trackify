@@ -526,7 +526,7 @@ fun NotesScreen(
                                 val mark = if (block.checked) "[x]" else "[ ]"
                                 val rendered = when (block.type) {
                                     NoteBlock.Type.HEADING -> block.text
-                                    NoteBlock.Type.BULLET -> "â€¢ ${block.text}"
+                                    NoteBlock.Type.BULLET -> "\u2022 ${block.text}"
                                     NoteBlock.Type.TASK -> "$mark ${block.text}"
                                     NoteBlock.Type.PARAGRAPH -> block.text
                                 }
@@ -806,7 +806,7 @@ private fun NoteEditorDialog(
                             )
 
                             NoteBlock.Type.BULLET -> Text(
-                                text = "â€¢",
+                                text = "\u2022",
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = scheme.primary,
                                 modifier = Modifier.padding(top = 12.dp),

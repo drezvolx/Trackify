@@ -361,7 +361,7 @@ fun LocationsScreen(
                             Text(
                                 text = listOfNotNull(accuracyText, ageText)
                                     .ifEmpty { listOf(stringResource(R.string.location_waiting_fix)) }
-                                    .joinToString(" â€¢ "),
+                                    .joinToString(" \u2022 "),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = scheme.onSurfaceVariant,
                             )
