@@ -7,7 +7,7 @@
 
 - Commit terakhir: selalu cek `git log -1`. Perubahan palet Fase 19 masuk riwayat 3 Des 2026.
 - Working tree bersih. `main` sudah di-push.
-- CI `validate` sebelum palet: run `47064821476` → `success`; run palet dicatat di `CHANGELOG.md`.
+- CI `validate` palet: run `47071335344` → `success`. Run sebelumnya `47064821476` → `success`.
 - Versi aplikasi masih `versionCode = 4`, `versionName = "1.2.0"`.
 - **Belum ada tag/rilis baru** setelah `v1.2.0`. Jangan membuat tag/rilis tanpa perintah eksplisit user.
 - DB tetap v8. Autobackup tetap ditunda. Tidak ada migrasi v9/index komposit.

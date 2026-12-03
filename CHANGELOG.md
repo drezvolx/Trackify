@@ -29,6 +29,7 @@ versi, tag, rilis, DB, autobackup, bottom nav, `ScreenTitle`, format Bagikan Lok
 - Grep kontrak/tema: `ICON_CONTRACT_HITS=0`, `RAW_COLOR_HITS=0` (kecuali facade), `XML_HEX_HITS=0`,
   `NON_NEUTRAL_TOTAL=0`, `CORE_ANDROID_HITS=0`.
 - Smoke light/dark di perangkat: layar utama muncul, tidak ada FATAL. Build debug terpasang; data asli utuh.
+- CI `validate` run `47071335344` → `success`.
 - Belum ada rilis/tag baru. Versi tetap `1.2.0` / `versionCode=4`.
 
 ---
