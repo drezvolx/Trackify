@@ -18,6 +18,8 @@ local.properties
 /captures
 .externalNativeBuild
 .cxx
+target/
+**/target/
 
 # Snapshot/backup lama dan artefak lokal, bukan source aktif
 /backup_*/

@@ -106,7 +106,13 @@
     <string name="action_export">Export</string>
     <string name="settings_backup_title">Back up data</string>
     <string name="settings_backup_subtitle">Logs, locations, notes, and settings</string>
+    <string name="settings_last_backup">Last backup: %1$s</string>
+    <string name="settings_last_backup_never">Never</string>
     <string name="action_backup">Back up</string>
+    <string name="settings_storage_title">Storage diagnostics</string>
+    <string name="settings_storage_subtitle">Photo store: %1$s (%2$d cached)</string>
+    <string name="settings_clear_cache">Clear cache</string>
+    <string name="settings_cache_cleared">Photo memory cache cleared</string>
     <string name="settings_restore_title">Restore data</string>
     <string name="settings_restore_subtitle">From a backup file</string>
     <string name="action_restore">Restore</string>
@@ -178,6 +184,11 @@
     <string name="location_bad_url">Unrecognized Maps URL. Paste a link that contains a location point.</string>
     <string name="location_save_new">Save location</string>
     <string name="location_save_changes">Save changes</string>
+    <string name="location_favorite_pin">Pin favorite</string>
+    <string name="location_favorite_unpin">Unpin favorite</string>
+    <string name="location_duplicate_title">Nearby location exists</string>
+    <string name="location_duplicate_body">These coordinates are within %1$d m of \"%2$s\". Save anyway?</string>
+    <string name="location_save_anyway">Save anyway</string>
     <string name="location_navigate_maps">Navigate in Google Maps</string>
     <string name="location_gps_live_toast">Live GPS active (±%1$d m)</string>
     <string name="location_gps_updated_toast">GPS updated (±%1$d m)</string>
@@ -250,6 +261,11 @@
     <string name="notes_template_titipan_content">TITIPAN\nCustomer: \nRecipient: \nRecipient phone: \nDeadline: \nNotes: </string>
     <string name="notes_template_issue_title">Delivery issue</string>
     <string name="notes_template_issue_content">DELIVERY ISSUE\nLocation: \nCause: \nStatus: Awaiting confirmation\nFollow-up: </string>
+    <string name="notes_snippets_label">Quick snippets:</string>
+    <string name="notes_snippet_security">Leave with security</string>
+    <string name="notes_snippet_inactive">Number inactive</string>
+    <string name="notes_snippet_reschedule">Customer rescheduled</string>
+    <string name="notes_snippet_address">Unclear address</string>
 
     <!-- Summary / Spreadsheet -->
     <string name="summary_title">Summary</string>

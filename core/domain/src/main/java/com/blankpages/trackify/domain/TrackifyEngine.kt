@@ -349,6 +349,7 @@ object TrackifyEngine {
         query: String,
         currentLat: Double?,
         currentLon: Double?,
+        favoriteIds: Set<Int> = emptySet(),
     ): List<Pair<SavedLocation, Double?>> {
         if (items.isEmpty()) return emptyList()
         val q = query.trim()
@@ -364,8 +365,16 @@ object TrackifyEngine {
             val dist = if (hasCoords) distanceMeters(currentLat!!, currentLon!!, loc.latitude, loc.longitude) else null
             result.add(loc to dist)
         }
-        if (hasCoords && result.size > 1) {
-            result.sortWith { a, b -> (a.second ?: Double.MAX_VALUE).compareTo(b.second ?: Double.MAX_VALUE) }
+        if (result.size > 1 && (hasCoords || favoriteIds.isNotEmpty())) {
+            result.sortWith { a, b ->
+                val aFav = a.first.id in favoriteIds
+                val bFav = b.first.id in favoriteIds
+                when {
+                    aFav != bFav -> if (aFav) -1 else 1
+                    hasCoords -> (a.second ?: Double.MAX_VALUE).compareTo(b.second ?: Double.MAX_VALUE)
+                    else -> 0
+                }
+            }
         }
         return result
     }

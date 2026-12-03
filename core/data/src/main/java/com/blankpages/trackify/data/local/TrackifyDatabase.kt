@@ -109,6 +109,15 @@ interface TrackifyDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertNotes(notes: List<CourierNote>)
 
+    @Upsert
+    suspend fun upsertNotes(notes: List<CourierNote>)
+
+    @Delete
+    suspend fun deleteNotes(notes: List<CourierNote>)
+
+    @Query("DELETE FROM note_photos WHERE noteId IN (:noteIds)")
+    suspend fun deleteNotePhotosForIds(noteIds: List<Int>)
+
     /** Restore = full replace, not merge. Data not in the backup is deleted too. */
     @Transaction
     suspend fun restoreSnapshot(payload: BackupPayload) {

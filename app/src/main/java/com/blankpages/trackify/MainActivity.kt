@@ -197,6 +197,7 @@ class MainActivity : ComponentActivity() {
                                 wagePeriod = state.settings.wagePeriod,
                                 paydayDate = state.settings.paydayDate,
                                 reminderTime = state.settings.reminderTime,
+                                lastBackupTimestamp = state.settings.lastBackupTimestamp,
                                 appVersion = appVersion,
                                 onBack = {
                                     inSettings = false
@@ -311,8 +312,10 @@ private fun TabContent(
 
         TrackifyTab.LOKASI -> LocationsScreen(
             locations = state.locations,
+            favoriteLocationIds = state.favoriteLocationIds,
             onSaveLocation = vm::saveLocation,
             onDeleteLocation = vm::deleteLocation,
+            onToggleFavorite = vm::toggleFavoriteLocation,
         )
 
         TrackifyTab.CATATAN -> NotesScreen(
@@ -323,6 +326,8 @@ private fun TabContent(
                 vm.upsertNote(if (isNew) note.copy(id = 0) else note, paths)
             },
             onDeleteNote = { note -> vm.deleteNote(note, state.notePhotos[note.id].orEmpty()) },
+            onResolveNotes = vm::resolveNotes,
+            onDeleteNotes = { notes -> vm.deleteNotes(notes, state.notePhotos) },
         )
     }
 }

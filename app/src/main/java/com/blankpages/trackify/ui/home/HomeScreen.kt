@@ -907,7 +907,14 @@ fun HomeScreen(
                                 onValueChange = { simCountText = it.filter { c -> c.isDigit() } },
                                 label = { Text("Jumlah Paket") },
                                 singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Number,
+                                    imeAction = ImeAction.Done,
+                                ),
+                                keyboardActions = KeyboardActions(onDone = {
+                                    keyboardController?.hide()
+                                    focusManager.clearFocus()
+                                }),
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f),
                             )

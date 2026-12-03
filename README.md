@@ -1,11 +1,18 @@
 <div align="center">
 
-# <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" width="36" height="36" align="absmiddle" alt="Trackify Icon" /> Trackify
+<img src="docs/assets/app_icon.png" width="84" height="84" alt="Trackify Logo" />
+
+# Trackify
 ### *High-Performance Offline-First Android Delivery & Courier Management*
 
-[![CI](https://github.com/drezvolx/Trackify/actions/workflows/ci.yml/badge.svg)](https://github.com/drezvolx/Trackify/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/drezvolx/Trackify)](https://github.com/drezvolx/Trackify/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](License.md)
+[![CI](https://img.shields.io/github/actions/workflow/status/drezvolx/Trackify/ci.yml?branch=main&style=for-the-badge&logo=github&color=000000)](https://github.com/drezvolx/Trackify/actions/workflows/ci.yml)
+[![Stars](https://img.shields.io/github/stars/drezvolx/Trackify?style=for-the-badge&logo=github&color=000000)](https://github.com/drezvolx/Trackify/stargazers)
+[![Forks](https://img.shields.io/github/forks/drezvolx/Trackify?style=for-the-badge&logo=github&color=000000)](https://github.com/drezvolx/Trackify/network/members)
+[![Open Issues](https://img.shields.io/github/issues/drezvolx/Trackify?style=for-the-badge&logo=github&color=000000)](https://github.com/drezvolx/Trackify/issues)
+[![Total Downloads](https://img.shields.io/github/downloads/drezvolx/Trackify/total?style=for-the-badge&logo=github&color=000000)](https://github.com/drezvolx/Trackify/releases)
+[![Last Commit](https://img.shields.io/github/last-commit/drezvolx/Trackify?style=for-the-badge&logo=github&color=000000)](https://github.com/drezvolx/Trackify/commits/main)
+[![Release](https://img.shields.io/github/v/release/drezvolx/Trackify?style=for-the-badge&color=000000)](https://github.com/drezvolx/Trackify/releases)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-000000.svg?style=for-the-badge)](License.md)
 
 </div>
 
@@ -66,4 +73,4 @@ Developed by **Drezvolx** · [GitHub](https://github.com/drezvolx) · [Discord](
 
 ## 📄 License
 
-Released under the [MIT License](License.md).
+Released under the [GNU General Public License v3.0 (GPLv3)](License.md).

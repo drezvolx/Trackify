@@ -37,6 +37,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -94,6 +95,13 @@ fun NotesScreen(
     notePhotos: Map<Int, List<String>> = emptyMap(),
     onSaveNote: (CourierNote, Boolean, List<String>) -> Unit,
     onDeleteNote: (CourierNote) -> Unit,
+    onResolveNotes: (List<CourierNote>) -> Unit = { list ->
+        val today = LocalDate.now().toString()
+        list.forEach { note ->
+            onSaveNote(note.copy(isResolved = true, updatedAt = today), false, notePhotos[note.id].orEmpty())
+        }
+    },
+    onDeleteNotes: (List<CourierNote>) -> Unit = { list -> list.forEach(onDeleteNote) },
 ) {
     val context = LocalContext.current
     val scheme = MaterialTheme.colorScheme
@@ -368,14 +376,7 @@ fun NotesScreen(
                             )
                             TrackifyButton(
                                 onClick = {
-                                    val today = LocalDate.now().toString()
-                                    selectedNotes.forEach { note ->
-                                        onSaveNote(
-                                            note.copy(isResolved = true, updatedAt = today),
-                                            false,
-                                            notePhotos[note.id].orEmpty(),
-                                        )
-                                    }
+                                    onResolveNotes(selectedNotes)
                                     selectionMode = false
                                     selectedIds = emptySet()
                                 },
@@ -732,7 +733,7 @@ fun NotesScreen(
             confirmButton = {
                 TrackifyButton(
                     onClick = {
-                        selectedNotes.forEach(onDeleteNote)
+                        onDeleteNotes(selectedNotes)
                         showBulkDeleteConfirm = false
                         selectionMode = false
                         selectedIds = emptySet()
@@ -905,6 +906,48 @@ private fun NoteEditorDialog(
                                 labelColor = scheme.onSurfaceVariant,
                             ),
                         )
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.notes_snippets_label),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = scheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    val snippets = listOf(
+                        stringResource(R.string.notes_snippet_security),
+                        stringResource(R.string.notes_snippet_inactive),
+                        stringResource(R.string.notes_snippet_reschedule),
+                        stringResource(R.string.notes_snippet_address),
+                    )
+                    snippets.forEach { snippet ->
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = scheme.surfaceVariant,
+                            modifier = Modifier.clickable {
+                                if (blocks.size == 1 &&
+                                    blocks[0].type == NoteBlock.Type.PARAGRAPH &&
+                                    blocks[0].text.isBlank()
+                                ) {
+                                    blocks[0] = blocks[0].copy(text = snippet)
+                                } else {
+                                    blocks.add(NoteBlock(NoteBlock.Type.PARAGRAPH, snippet, blocks.size))
+                                }
+                            },
+                        ) {
+                            Text(
+                                text = "+ $snippet",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = scheme.onSurface,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                        }
                     }
                 }
                 blocks.forEachIndexed { index, block ->

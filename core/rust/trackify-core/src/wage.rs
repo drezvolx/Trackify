@@ -105,6 +105,71 @@ pub fn income_for_period(
     }
 }
 
+/// Formats a slice of `DailyLog` entries into a monthly CSV report matching `TrackifyEngine.encodeMonthlyCsv`.
+pub fn to_csv_report(logs: &[DailyLog]) -> String {
+    use std::fmt::Write;
+
+    let mut sorted: Vec<DailyLog> = logs.iter().map(DailyLog::sanitized).collect();
+    sorted.sort_by(|a, b| a.date.cmp(&b.date));
+
+    let mut out = String::with_capacity(sorted.len() * 96 + 192);
+    out.push_str(
+        "Tanggal,Status,Paket_Dibawa,Paket_Terkirim,Sisa_Paket,Tarif_Satuan,Bonus,Pendapatan_Kotor,Potongan,Pendapatan_Bersih,Catatan\n",
+    );
+
+    let mut sum_carried: i64 = 0;
+    let mut sum_delivered: i64 = 0;
+    let mut sum_remaining: i64 = 0;
+    let mut sum_bonus: i64 = 0;
+    let mut sum_gross: i64 = 0;
+    let mut sum_expense: i64 = 0;
+    let mut sum_net: i64 = 0;
+
+    for l in &sorted {
+        let status = if l.is_working_day { "MASUK" } else { "LIBUR" };
+        let carried = l.safe_carried();
+        let delivered = l.safe_delivered();
+        let remaining = l.remaining_packages();
+        let rate = l.rate_per_package.max(0.0) as i64;
+        let bonus = if l.is_working_day { l.bonus.max(0.0) as i64 } else { 0 };
+        let gross = if l.is_working_day {
+            (l.gross_income() + l.bonus.max(0.0)) as i64
+        } else {
+            0
+        };
+        let expense = if l.is_working_day { l.expense.max(0.0) as i64 } else { 0 };
+        let net = if l.is_working_day { l.net_income() as i64 } else { 0 };
+        let clean_notes = l
+            .notes
+            .replace(',', ";")
+            .replace('\n', " ")
+            .replace('\r', " ")
+            .replace('"', "'");
+        let clean_notes = clean_notes.trim();
+
+        sum_carried += carried;
+        sum_delivered += delivered;
+        sum_remaining += remaining;
+        sum_bonus += bonus;
+        sum_gross += gross;
+        sum_expense += expense;
+        sum_net += net;
+
+        let _ = writeln!(
+            out,
+            "{},{},{},{},{},{},{},{},{},{},\"{}\"",
+            l.date, status, carried, delivered, remaining, rate, bonus, gross, expense, net, clean_notes
+        );
+    }
+
+    let _ = writeln!(
+        out,
+        "TOTAL_BULAN,-,{},{},{},-,{},{},{},{},\"\"",
+        sum_carried, sum_delivered, sum_remaining, sum_bonus, sum_gross, sum_expense, sum_net
+    );
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -128,5 +193,37 @@ mod tests {
         assert_eq!(target_for_period(30000.0, WagePeriod::Daily), 1000.0);
         assert_eq!(target_for_period(30000.0, WagePeriod::Weekly), 7500.0);
         assert_eq!(target_for_period(30000.0, WagePeriod::Monthly), 30000.0);
+    }
+    #[test]
+    fn csv_report_sorts_sanitizes_and_totals() {
+        let logs = vec![
+            DailyLog {
+                date: "2026-12-02".to_string(),
+                is_working_day: false,
+                packages_carried: 5,
+                packages_delivered: 5,
+                rate_per_package: 2500.0,
+                bonus: 1000.0,
+                expense: 500.0,
+                notes: "Day off, rest\nok".to_string(),
+            },
+            DailyLog {
+                date: "2026-12-01".to_string(),
+                is_working_day: true,
+                packages_carried: 10,
+                packages_delivered: 8,
+                rate_per_package: 2500.0,
+                bonus: 5000.0,
+                expense: 2000.0,
+                notes: "Area A, B\nC".to_string(),
+            },
+        ];
+        let csv = to_csv_report(&logs);
+        let lines: Vec<&str> = csv.lines().collect();
+        assert_eq!(lines.len(), 4);
+        assert!(lines[0].starts_with("Tanggal,Status,Paket_Dibawa"));
+        assert_eq!(lines[1], "2026-12-01,MASUK,10,8,2,2500,5000,25000,2000,23000,\"Area A; B C\"");
+        assert_eq!(lines[2], "2026-12-02,LIBUR,0,0,0,2500,0,0,0,0,\"Day off; rest ok\"");
+        assert_eq!(lines[3], "TOTAL_BULAN,-,10,8,2,-,5000,25000,2000,23000,\"\"");
     }
 }

@@ -90,6 +90,28 @@ class TrackifyEngineTest {
     }
 
     @Test
+    fun filterLocations_pinsFavoritesToTopEvenWhenFarther() {
+        val near = SavedLocation(1, "Dekat", "", -6.2000, 106.8000)
+        val farFav = SavedLocation(2, "Favorit Jauh", "", -6.3000, 106.9000)
+        val result = TrackifyEngine.filterLocations(
+            items = listOf(near, farFav),
+            query = "",
+            currentLat = -6.2,
+            currentLon = 106.8,
+            favoriteIds = setOf(2),
+        )
+
+        assertEquals(2, result.first().first.id)
+        assertEquals(1, result.last().first.id)
+    }
+
+    @Test
+    fun isGeofenceArrived_detectsDuplicateWithinTenMeters() {
+        assertTrue(TrackifyEngine.isGeofenceArrived(-6.20000, 106.80000, -6.20003, 106.80003, 10.0))
+        assertFalse(TrackifyEngine.isGeofenceArrived(-6.20000, 106.80000, -6.20100, 106.80100, 10.0))
+    }
+
+    @Test
     fun filterNotes_respectsStatusAndQuery() {
         val notes = listOf(
             CourierNote(1, "Titipan", "Rumah A", isResolved = false),

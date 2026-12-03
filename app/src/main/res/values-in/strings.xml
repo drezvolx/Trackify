@@ -106,7 +106,13 @@
     <string name="action_export">Ekspor</string>
     <string name="settings_backup_title">Backup data</string>
     <string name="settings_backup_subtitle">Simpan log, lokasi, catatan, dan setelan</string>
+    <string name="settings_last_backup">Backup terakhir: %1$s</string>
+    <string name="settings_last_backup_never">Belum pernah</string>
     <string name="action_backup">Backup</string>
+    <string name="settings_storage_title">Diagnostik penyimpanan</string>
+    <string name="settings_storage_subtitle">Foto tersimpan: %1$s (%2$d di memori)</string>
+    <string name="settings_clear_cache">Bersihkan cache</string>
+    <string name="settings_cache_cleared">Cache memori foto dibersihkan</string>
     <string name="settings_restore_title">Pulihkan data</string>
     <string name="settings_restore_subtitle">Dari file backup</string>
     <string name="action_restore">Pulihkan</string>
@@ -178,6 +184,11 @@
     <string name="location_bad_url">URL Maps tidak dikenali. Tempel link yang memuat titik lokasi.</string>
     <string name="location_save_new">Simpan lokasi</string>
     <string name="location_save_changes">Simpan perubahan</string>
+    <string name="location_favorite_pin">Sematkan favorit</string>
+    <string name="location_favorite_unpin">Lepas favorit</string>
+    <string name="location_duplicate_title">Lokasi berdekatan sudah ada</string>
+    <string name="location_duplicate_body">Titik koordinat berjarak %1$d m dari \"%2$s\". Tetap simpan?</string>
+    <string name="location_save_anyway">Tetap simpan</string>
     <string name="location_navigate_maps">Navigasi ke Google Maps</string>
     <string name="location_gps_live_toast">GPS live aktif (±%1$d m)</string>
     <string name="location_gps_updated_toast">GPS diperbarui (±%1$d m)</string>
@@ -250,6 +261,11 @@
     <string name="notes_template_titipan_content">TITIPAN\nPelanggan: \nPenerima: \nNo. HP penerima: \nBatas waktu: \nKeterangan: </string>
     <string name="notes_template_issue_title">Kendala Kirim</string>
     <string name="notes_template_issue_content">KENDALA KIRIM\nLokasi: \nPenyebab: \nStatus: Menunggu konfirmasi\nTindak lanjut: </string>
+    <string name="notes_snippets_label">Cuplikan cepat:</string>
+    <string name="notes_snippet_security">Titip di Satpam</string>
+    <string name="notes_snippet_inactive">Nomor tidak aktif</string>
+    <string name="notes_snippet_reschedule">Pelanggan reschedule</string>
+    <string name="notes_snippet_address">Alamat kurang jelas</string>
 
     <!-- Rekap / Spreadsheet -->
     <string name="summary_title">Rekap</string>

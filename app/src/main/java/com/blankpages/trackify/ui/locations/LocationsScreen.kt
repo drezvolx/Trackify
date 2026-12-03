@@ -109,8 +109,10 @@ private fun SavedLocation.displaySubtitle(): String = landmarkNote.trim().ifBlan
 @Composable
 fun LocationsScreen(
     locations: List<SavedLocation>,
+    favoriteLocationIds: Set<Int> = emptySet(),
     onSaveLocation: (SavedLocation, Boolean) -> Unit,
     onDeleteLocation: (SavedLocation) -> Unit,
+    onToggleFavorite: (Int) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scheme = MaterialTheme.colorScheme
@@ -244,8 +246,8 @@ fun LocationsScreen(
         }
     }
 
-    val filtered = remember(locations, query, currentLat, currentLon) {
-        TrackifyEngine.filterLocations(locations, query, currentLat, currentLon)
+    val filtered = remember(locations, query, currentLat, currentLon, favoriteLocationIds) {
+        TrackifyEngine.filterLocations(locations, query, currentLat, currentLon, favoriteLocationIds)
     }
 
     fun openEditor(target: SavedLocation?) {
@@ -497,10 +499,12 @@ fun LocationsScreen(
                                 val itemTitle = entry.first.displayTitle()
                                 LocationNearbyCard(
                                     entry = entry,
+                                    isFavorite = entry.first.id in favoriteLocationIds,
                                     deferDecode = adaptive.deferDecode,
                                     onNavigate = { openMapNavigation(context, entry.first, itemTitle) },
                                     onDetail = { selectedDetailId = entry.first.id },
                                     onShare = { LocationSharing.share(context, entry.first) },
+                                    onToggleFavorite = { onToggleFavorite(entry.first.id) },
                                 )
                             }
                         }
@@ -627,6 +631,29 @@ fun LocationsScreen(
                                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                                 )
                                             }
+                                        }
+
+                                        TrackifyIconButton(
+                                            onClick = { onToggleFavorite(loc.id) },
+                                            modifier = Modifier.size(32.dp),
+                                        ) {
+                                            val isFav = loc.id in favoriteLocationIds
+                                            Icon(
+                                                imageVector = if (isFav) {
+                                                    TrackifyIcons.StarFilled
+                                                } else {
+                                                    TrackifyIcons.StarOutlined
+                                                },
+                                                contentDescription = stringResource(
+                                                    if (isFav) {
+                                                        R.string.location_favorite_unpin
+                                                    } else {
+                                                        R.string.location_favorite_pin
+                                                    },
+                                                ),
+                                                tint = if (isFav) scheme.primary else scheme.onSurfaceVariant,
+                                                modifier = Modifier.size(16.dp),
+                                            )
                                         }
 
                                         Box(
@@ -773,6 +800,7 @@ fun LocationsScreen(
             isNew = editingTarget == null,
             currentLat = currentLat,
             currentLon = currentLon,
+            existingLocations = locations,
             onDismiss = {
                 showEditor = false
                 editingTarget = null
@@ -846,10 +874,12 @@ fun LocationsScreen(
 @Composable
 private fun LocationNearbyCard(
     entry: Pair<SavedLocation, Double?>,
+    isFavorite: Boolean = false,
     deferDecode: Boolean = false,
     onNavigate: () -> Unit,
     onDetail: () -> Unit,
     onShare: () -> Unit,
+    onToggleFavorite: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val perf = DevicePerformance.config(LocalContext.current)
@@ -976,6 +1006,24 @@ private fun LocationNearbyCard(
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
+                    TrackifyIconButton(onClick = onToggleFavorite, modifier = Modifier.size(30.dp)) {
+                        Icon(
+                            imageVector = if (isFavorite) {
+                                TrackifyIcons.StarFilled
+                            } else {
+                                TrackifyIcons.StarOutlined
+                            },
+                            contentDescription = stringResource(
+                                if (isFavorite) {
+                                    R.string.location_favorite_unpin
+                                } else {
+                                    R.string.location_favorite_pin
+                                },
+                            ),
+                            tint = if (isFavorite) scheme.primary else scheme.onSurfaceVariant,
+                            modifier = Modifier.size(15.dp),
+                        )
+                    }
                     TrackifyIconButton(onClick = onShare, modifier = Modifier.size(30.dp)) {
                         Icon(
                             TrackifyIcons.ShareNode,
@@ -996,6 +1044,7 @@ private fun LocationEditorDialog(
     isNew: Boolean,
     currentLat: Double?,
     currentLon: Double?,
+    existingLocations: List<SavedLocation> = emptyList(),
     onDismiss: () -> Unit,
     onSave: (SavedLocation) -> Unit,
     onDelete: () -> Unit,
@@ -1017,6 +1066,9 @@ private fun LocationEditorDialog(
     }
     var photoPath by remember(initial.id, isNew) { mutableStateOf(initial.photoPath) }
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingDuplicateWarning by remember {
+        mutableStateOf<Pair<SavedLocation, Pair<SavedLocation, Int>>?>(null)
+    }
     val scope = rememberCoroutineScope()
     val photoBitmap = rememberDecodedPhoto(photoPath, perf)
 
@@ -1081,12 +1133,18 @@ private fun LocationEditorDialog(
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
 
-    val commitSave = {
+    val commitSave: () -> Unit = {
         keyboardController?.hide()
         focusManager.clearFocus()
         val cleanName = name.trim()
         val cleanLandmark = landmark.trim()
-        if (cleanName.isNotBlank() || cleanLandmark.isNotBlank()) {
+        if (cleanName.isBlank() && cleanLandmark.isBlank()) {
+            Toast.makeText(
+                context,
+                context.getString(R.string.location_fill_required),
+                Toast.LENGTH_SHORT,
+            ).show()
+        } else {
             val pasted = mapUrl.trim()
             scope.launch {
                 val resolved = if (MapLinkResolver.isShortLink(pasted)) {
@@ -1095,18 +1153,43 @@ private fun LocationEditorDialog(
                     pasted
                 }
                 val coords = MapUrlParser.parse(resolved ?: pasted)
-                if (coords != null) {
-                    onSave(
-                        initial.copy(
-                            customerName = cleanName.ifBlank {
-                                context.getString(R.string.location_customer_fallback)
-                            },
-                            landmarkNote = cleanLandmark,
-                            latitude = coords.latitude,
-                            longitude = coords.longitude,
-                            photoPath = photoPath,
-                        ),
-                    )
+                if (coords == null) {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.location_bad_url),
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    return@launch
+                }
+                val candidate = initial.copy(
+                    customerName = cleanName.ifBlank {
+                        context.getString(R.string.location_customer_fallback)
+                    },
+                    landmarkNote = cleanLandmark,
+                    latitude = coords.latitude,
+                    longitude = coords.longitude,
+                    photoPath = photoPath,
+                )
+                val duplicateLoc = existingLocations.firstOrNull { loc ->
+                    loc.id != initial.id &&
+                        TrackifyEngine.isGeofenceArrived(
+                            coords.latitude,
+                            coords.longitude,
+                            loc.latitude,
+                            loc.longitude,
+                            10.0,
+                        )
+                }
+                if (duplicateLoc != null) {
+                    val distMeters = TrackifyEngine.distanceMeters(
+                        coords.latitude,
+                        coords.longitude,
+                        duplicateLoc.latitude,
+                        duplicateLoc.longitude,
+                    ).roundToInt()
+                    pendingDuplicateWarning = candidate to (duplicateLoc to distMeters)
+                } else {
+                    onSave(candidate)
                 }
             }
         }
@@ -1244,48 +1327,7 @@ private fun LocationEditorDialog(
             }
         },
         confirmButton = {
-            TrackifyButton(
-                onClick = {
-                    val cleanName = name.trim()
-                    val cleanLandmark = landmark.trim()
-                    if (cleanName.isBlank() && cleanLandmark.isBlank()) {
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.location_fill_required),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                        return@TrackifyButton
-                    }
-                    val pasted = mapUrl.trim()
-                    scope.launch {
-                        val resolved = if (MapLinkResolver.isShortLink(pasted)) {
-                            withContext(Dispatchers.IO) { MapLinkResolver.resolve(pasted) }
-                        } else {
-                            pasted
-                        }
-                        val coords = MapUrlParser.parse(resolved ?: pasted)
-                        if (coords == null) {
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.location_bad_url),
-                                Toast.LENGTH_LONG,
-                            ).show()
-                            return@launch
-                        }
-                        onSave(
-                            initial.copy(
-                                customerName = cleanName.ifBlank {
-                                    context.getString(R.string.location_customer_fallback)
-                                },
-                                landmarkNote = cleanLandmark,
-                                latitude = coords.latitude,
-                                longitude = coords.longitude,
-                                photoPath = photoPath,
-                            ),
-                        )
-                    }
-                },
-            ) {
+            TrackifyButton(onClick = commitSave) {
                 Text(stringResource(if (isNew) R.string.location_save_new else R.string.location_save_changes))
             }
         },
@@ -1293,6 +1335,38 @@ private fun LocationEditorDialog(
             TrackifyTextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
     )
+
+    pendingDuplicateWarning?.let { (candidate, duplicateInfo) ->
+        val (existingLoc, distanceMeters) = duplicateInfo
+        TrackifyDialog(
+            onDismissRequest = { pendingDuplicateWarning = null },
+            title = {
+                Text(stringResource(R.string.location_duplicate_title), fontWeight = FontWeight.SemiBold)
+            },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.location_duplicate_body,
+                        distanceMeters,
+                        existingLoc.customerName,
+                    ),
+                )
+            },
+            confirmButton = {
+                TrackifyButton(
+                    onClick = {
+                        pendingDuplicateWarning = null
+                        onSave(candidate)
+                    },
+                ) { Text(stringResource(R.string.location_save_anyway)) }
+            },
+            dismissButton = {
+                TrackifyTextButton(onClick = { pendingDuplicateWarning = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
 }
 
 private fun openMapNavigation(context: Context, loc: SavedLocation, title: String = "") {

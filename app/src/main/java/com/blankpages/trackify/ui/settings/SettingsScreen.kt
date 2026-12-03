@@ -36,8 +36,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,8 +47,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -65,6 +67,7 @@ import com.blankpages.trackify.domain.WageCalculator
 import com.blankpages.trackify.domain.WageMode
 import com.blankpages.trackify.domain.WagePeriod
 import com.blankpages.trackify.ui.DataTaskResult
+import com.blankpages.trackify.ui.locations.LocationPhotoStore
 import com.blankpages.trackify.ui.message
 import com.blankpages.trackify.ui.theme.LocalPinnedBottomPadding
 import com.blankpages.trackify.ui.theme.ScreenTitle
@@ -72,16 +75,19 @@ import com.blankpages.trackify.ui.theme.TrackifyButton
 import com.blankpages.trackify.ui.theme.TrackifyCard
 import com.blankpages.trackify.ui.theme.TrackifyDialog
 import com.blankpages.trackify.ui.theme.TrackifyGradients
-import com.blankpages.trackify.ui.theme.TrackifyIconButton
 import com.blankpages.trackify.ui.theme.TrackifyIcons
 import com.blankpages.trackify.ui.theme.TrackifyTextButton
 import com.blankpages.trackify.ui.theme.trackifyFieldColors
 import com.blankpages.trackify.ui.wagePeriodLabel
 import com.blankpages.trackify.update.openExternalUrl
 import java.text.NumberFormat
+import java.time.Instant
 import java.time.YearMonth
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val setIdLocale = Locale.forLanguageTag("id-ID")
 private val settingsMonthFmt = DateTimeFormatter.ofPattern("MMMM yyyy", setIdLocale)
@@ -104,6 +110,7 @@ fun SettingsScreen(
     wagePeriod: WagePeriod = WagePeriod.MONTHLY,
     paydayDate: Int = 25,
     reminderTime: ReminderTime = ReminderTime.DEFAULT,
+    lastBackupTimestamp: Long = 0L,
     appVersion: String = "-",
     onBack: () -> Unit,
     onUpdateRate: (Double) -> Unit,
@@ -558,12 +565,23 @@ fun SettingsScreen(
                             }
                         }
                         HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                        val uiLocale = LocalConfiguration.current.locales.get(0) ?: Locale.getDefault()
+                        val backupStatusText = remember(lastBackupTimestamp, uiLocale) {
+                            if (lastBackupTimestamp <= 0L) {
+                                context.getString(R.string.settings_last_backup_never)
+                            } else {
+                                val fmt = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", uiLocale)
+                                Instant.ofEpochMilli(lastBackupTimestamp)
+                                    .atZone(ZoneId.systemDefault())
+                                    .format(fmt)
+                            }
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     stringResource(R.string.settings_backup_title),
                                     fontSize = 15.sp,
@@ -574,6 +592,13 @@ fun SettingsScreen(
                                     stringResource(R.string.settings_backup_subtitle),
                                     fontSize = 12.sp,
                                     color = scheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    stringResource(R.string.settings_last_backup, backupStatusText),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = scheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 2.dp),
                                 )
                             }
                             Box(
@@ -586,6 +611,61 @@ fun SettingsScreen(
                             ) {
                                 Text(
                                     stringResource(R.string.action_backup),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = scheme.onSurface,
+                                )
+                            }
+                        }
+                        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                        var photoSizeText by remember { mutableStateOf("...") }
+                        var cachedCount by remember { mutableIntStateOf(LocationPhotoStore.cachedCount()) }
+                        LaunchedEffect(Unit) {
+                            photoSizeText = withContext(Dispatchers.IO) {
+                                LocationPhotoStore.getStorageSize(context)
+                            }
+                            cachedCount = LocationPhotoStore.cachedCount()
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.settings_storage_title),
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = scheme.onSurface,
+                                )
+                                Text(
+                                    text = stringResource(
+                                        R.string.settings_storage_subtitle,
+                                        photoSizeText,
+                                        cachedCount,
+                                    ),
+                                    fontSize = 12.sp,
+                                    color = scheme.onSurfaceVariant,
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(scheme.surfaceVariant)
+                                    .border(1.dp, scheme.outlineVariant, CircleShape)
+                                    .clickable {
+                                        LocationPhotoStore.clearMemoryCache()
+                                        cachedCount = LocationPhotoStore.cachedCount()
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.settings_cache_cleared),
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.settings_clear_cache),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = scheme.onSurface,

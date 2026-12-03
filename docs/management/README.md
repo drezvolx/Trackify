@@ -1,23 +1,21 @@
-# Manajemen proyek Trackify
+# Trackify Project Management
 
-Folder ini berisi dokumen operasional untuk memelihara Trackify setelah rilis. Dokumen produk dan kontrak UI tetap
-berada di luar folder ini:
+This directory contains operational documentation for maintaining Trackify releases and development workflows. Product contracts and UI decisions remain in the root and documentation folders:
 
-- [LOCKED_DECISIONS.md](../LOCKED_DECISIONS.md) — kontrak yang tidak boleh diubah tanpa persetujuan.
-- [FEATURE_ROADMAP.md](../FEATURE_ROADMAP.md) — status fase dan rincian fitur.
-- [credits.md](../credits.md) — kredit pengembang, font, dan dependensi.
+- [LOCKED_DECISIONS.md](../LOCKED_DECISIONS.md) — Immutable design contracts and build gates.
+- [FEATURE_ROADMAP.md](../FEATURE_ROADMAP.md) — Feature phase progression and status log.
+- [credits.md](../credits.md) — Developer credits, font licenses, and dependencies.
 
-## Struktur
+## Directory Structure
 
 ```text
 docs/management/
-├── README.md                         indeks ini
+├── README.md                         This index document
 ├── processes/
-│   ├── phase-gate.md                 pemeriksaan wajib sebelum commit fase
-│   └── release-process.md            langkah bump versi, tag, dan GitHub Release
+│   ├── phase-gate.md                 Mandatory verification checklist before phase commits
+│   └── release-process.md            Version bump, tag, and GitHub Release workflow
 └── templates/
-    └── release-notes.md              template catatan rilis
+    └── release-notes.md              Release notes Markdown template
 ```
 
-Gunakan checklist di `processes/` setiap kali mengubah kode. Jangan mengubah kontrak di `LOCKED_DECISIONS.md`
-tanpa mencatat keputusan baru di bagian §9.
+Use the checklists in `processes/` whenever modifying code. Do not alter contracts in `LOCKED_DECISIONS.md` without recording explicit user approvals.

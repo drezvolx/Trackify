@@ -53,6 +53,7 @@ data class AppSettings(
     val wagePeriod: WagePeriod = WagePeriod.MONTHLY,
     val paydayDate: Int = 25,
     val reminderTime: ReminderTime = ReminderTime.DEFAULT,
+    val lastBackupTimestamp: Long = 0L,
 )
 
 @Immutable
@@ -69,6 +70,7 @@ data class TrackifyUiState(
     val currentMonthLogs: List<DailyLog> = emptyList(),
     val currentMonthSummary: MonthlySummary = MonthlySummary(),
     val locations: List<SavedLocation> = emptyList(),
+    val favoriteLocationIds: Set<Int> = emptySet(),
     val notes: List<CourierNote> = emptyList(),
     /** Photo path per note id, already sorted. */
     val notePhotos: Map<Int, List<String>> = emptyMap(),
@@ -94,6 +96,7 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
             wagePeriod = saved.wagePeriod,
             paydayDate = saved.paydayDate,
             reminderTime = saved.reminderTime,
+            lastBackupTimestamp = saved.lastBackupTimestamp,
         )
     }
 
@@ -115,6 +118,7 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
     private val overrideTodayLogFlow = MutableStateFlow<DailyLog?>(null)
     private val latestReleaseFlow = MutableStateFlow<ReleaseInfo?>(null)
     private val checkingReleaseFlow = MutableStateFlow(false)
+    private val favoriteLocationIdsFlow = MutableStateFlow(repository.favoriteLocationIds)
 
     private val todayDbLogFlow: Flow<DailyLog> = currentDateFlow
         .flatMapLatest { dateStr ->
@@ -128,6 +132,7 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
                     ).sanitized()
             }
         }
+        .distinctUntilChanged()
 
     private val activeTodayLogFlow: Flow<DailyLog> = combine(
         todayDbLogFlow,
@@ -144,29 +149,31 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
 
             else -> override.sanitized()
         }
-    }
+    }.distinctUntilChanged()
 
     private val currentMonthLogsFlow: Flow<List<DailyLog>> = currentDateFlow
         .map { it.take(7) }
         .distinctUntilChanged()
         .flatMapLatest { ym -> repository.logsByMonth(ym) }
+        .distinctUntilChanged()
 
-    // StateFlow already deduplicates identical emissions; distinctUntilChanged here is just a safeguard.
     private val selectedMonthLogsFlow: Flow<List<DailyLog>> = selectedMonthFlow
         .flatMapLatest { ym -> repository.logsByMonth(ym.toString()) }
+        .distinctUntilChanged()
 
     val uiState: StateFlow<TrackifyUiState> = combine(
         defaultRateFlow,
         selectedMonthFlow,
         activeTodayLogFlow,
         selectedMonthLogsFlow,
-        repository.allLocations(),
-        repository.allNotes(),
+        repository.allLocations().distinctUntilChanged(),
+        repository.allNotes().distinctUntilChanged(),
         settingsFlow,
         currentMonthLogsFlow,
-        repository.allNotePhotos(),
+        repository.allNotePhotos().distinctUntilChanged(),
         latestReleaseFlow,
         checkingReleaseFlow,
+        favoriteLocationIdsFlow,
     ) { args ->
         val rate = args[0] as Double
         val month = args[1] as YearMonth
@@ -193,6 +200,9 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
         val latestRelease = args[9] as ReleaseInfo?
         val checkingRelease = args[10] as Boolean
 
+        @Suppress("UNCHECKED_CAST")
+        val favoriteIds = args[11] as Set<Int>
+
         val todayDate = runCatching { LocalDate.parse(today.date) }.getOrDefault(LocalDate.now())
         val yesterdayStr = todayDate.minusDays(1).toString()
         val yLog = nowLogs.find { it.date == yesterdayStr } ?: logs.find { it.date == yesterdayStr }
@@ -210,13 +220,14 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
             currentMonthLogs = nowLogs,
             currentMonthSummary = nowLogs.toWageSummary(settings.wageMode, settings.flatDailyAmount),
             locations = locs,
+            favoriteLocationIds = favoriteIds,
             notes = notesList,
             notePhotos = photos,
             activeNotesCount = activeNotes,
             latestRelease = latestRelease,
             checkingRelease = checkingRelease,
         )
-    }.flowOn(Dispatchers.Default).stateIn(
+    }.distinctUntilChanged().flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = TrackifyUiState(
@@ -321,7 +332,7 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
         if (clean.date == currentDateFlow.value) {
             overrideTodayLogFlow.value = clean
         }
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             repository.upsertLog(clean)
             // State > Skip equal DB re-emits so pending updates are not overwritten.
             if (overrideTodayLogFlow.value == clean) {
@@ -331,7 +342,7 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
     }
 
     fun deleteLog(log: DailyLog) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             repository.deleteLog(log)
         }
     }
@@ -351,26 +362,46 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
     // Section > Locations & notes
 
     fun saveLocation(location: SavedLocation, isEdit: Boolean) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             repository.saveLocation(location, isEdit)
         }
     }
 
     fun deleteLocation(location: SavedLocation) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             repository.deleteLocation(location)
+            favoriteLocationIdsFlow.value = repository.favoriteLocationIds
         }
     }
 
+    fun toggleFavoriteLocation(locationId: Int) {
+        favoriteLocationIdsFlow.value = repository.toggleFavoriteLocation(locationId)
+    }
+
     fun upsertNote(note: CourierNote, photoPaths: List<String> = emptyList()) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             repository.upsertNoteWithPhotos(note, photoPaths)
         }
     }
 
     fun deleteNote(note: CourierNote, photoPaths: List<String> = emptyList()) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             repository.deleteNoteWithPhotos(note, photoPaths)
+        }
+    }
+
+    fun resolveNotes(notes: List<CourierNote>) {
+        if (notes.isEmpty()) return
+        val today = LocalDate.now().toString()
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.upsertNotesBatch(notes.map { it.copy(isResolved = true, updatedAt = today) })
+        }
+    }
+
+    fun deleteNotes(notes: List<CourierNote>, photosByNote: Map<Int, List<String>>) {
+        if (notes.isEmpty()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.deleteNotesWithPhotos(notes, photosByNote)
         }
     }
 
@@ -419,6 +450,9 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
                 when (val res = TrackifyEngine.encodeBackup(LocalDate.now().toString(), payload)) {
                     is EngineResult.Ok ->
                         if (writeText(uri, res.value)) {
+                            val now = System.currentTimeMillis()
+                            repository.setLastBackupTimestamp(now)
+                            settingsFlow.value = settingsFlow.value.copy(lastBackupTimestamp = now)
                             DataTaskResult.BackupExported
                         } else {
                             DataTaskResult.BackupExportFailed
@@ -473,6 +507,7 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
                     overrideTodayLogFlow.value = null
                     defaultRateFlow.value = repository.defaultRate
                     settingsFlow.value = readSettings()
+                    favoriteLocationIdsFlow.value = emptySet()
                     DailyReminderScheduler.schedule(
                         getApplication(),
                         settingsFlow.value.dailyReminderEnabled,

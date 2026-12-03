@@ -31,6 +31,7 @@ data class TrackifySettings(
     val wagePeriod: WagePeriod = WagePeriod.MONTHLY,
     val paydayDate: Int = 25,
     val reminderTime: ReminderTime = ReminderTime.DEFAULT,
+    val lastBackupTimestamp: Long = 0L,
 )
 
 /**
@@ -49,6 +50,7 @@ class TrackifyRepository @Inject constructor(private val dao: TrackifyDao, priva
     fun allNotePhotos(): Flow<List<NotePhoto>> = dao.getAllNotePhotos()
 
     val defaultRate: Double get() = prefs.defaultRatePerPackage
+    val favoriteLocationIds: Set<Int> get() = prefs.favoriteLocationIds
 
     fun readSettings() = TrackifySettings(
         themeMode = prefs.themeMode,
@@ -60,6 +62,7 @@ class TrackifyRepository @Inject constructor(private val dao: TrackifyDao, priva
         wagePeriod = prefs.wagePeriod,
         paydayDate = prefs.paydayDate,
         reminderTime = prefs.reminderTime,
+        lastBackupTimestamp = prefs.lastBackupTimestamp,
     )
 
     fun setDefaultRate(value: Double) {
@@ -97,6 +100,12 @@ class TrackifyRepository @Inject constructor(private val dao: TrackifyDao, priva
     fun setReminderTime(value: ReminderTime) {
         prefs.reminderTime = value
     }
+
+    fun setLastBackupTimestamp(timestampMillis: Long) {
+        prefs.lastBackupTimestamp = timestampMillis
+    }
+
+    fun toggleFavoriteLocation(locationId: Int): Set<Int> = prefs.toggleFavoriteLocation(locationId)
 
     /** Used by the VM when building backup JSON. */
     fun readBackupSettings() = BackupSettings(
@@ -137,6 +146,7 @@ class TrackifyRepository @Inject constructor(private val dao: TrackifyDao, priva
     suspend fun deleteLocation(location: SavedLocation) {
         dao.unlinkNotesFromLocation(location.id)
         dao.deleteLocation(location)
+        prefs.removeFavoriteLocation(location.id)
     }
 
     @Transaction
@@ -154,6 +164,13 @@ class TrackifyRepository @Inject constructor(private val dao: TrackifyDao, priva
         return noteId
     }
 
+    @Transaction
+    suspend fun upsertNotesBatch(notes: List<CourierNote>) {
+        if (notes.isNotEmpty()) {
+            dao.upsertNotes(notes)
+        }
+    }
+
     /** Files are deleted after the DB commit succeeds, so a transaction failure does not lose photos. */
     suspend fun deleteNoteWithPhotos(note: CourierNote, paths: List<String>) {
         deleteNoteFromDatabase(note)
@@ -164,6 +181,24 @@ class TrackifyRepository @Inject constructor(private val dao: TrackifyDao, priva
     internal suspend fun deleteNoteFromDatabase(note: CourierNote) {
         dao.deleteNotePhotos(note.id)
         dao.deleteNote(note)
+    }
+
+    /** Batch single-transaction delete for multi-selected notes and their photo records. */
+    suspend fun deleteNotesWithPhotos(notes: List<CourierNote>, photosByNote: Map<Int, List<String>>) {
+        if (notes.isEmpty()) return
+        deleteNotesFromDatabase(notes)
+        notes.forEach { note ->
+            photosByNote[note.id].orEmpty().forEach { runCatching { File(it).delete() } }
+        }
+    }
+
+    @Transaction
+    internal suspend fun deleteNotesFromDatabase(notes: List<CourierNote>) {
+        val ids = notes.map { it.id }.filter { it > 0 }
+        if (ids.isNotEmpty()) {
+            dao.deleteNotePhotosForIds(ids)
+        }
+        dao.deleteNotes(notes)
     }
 
     suspend fun dumpLogs(): List<DailyLog> = dao.dumpLogs()

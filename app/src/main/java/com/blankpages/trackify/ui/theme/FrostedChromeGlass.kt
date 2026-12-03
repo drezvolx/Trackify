@@ -15,8 +15,10 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 
 /**
@@ -52,6 +54,7 @@ fun FrostedChromeGlass(
     Box(
         modifier = modifier
             .fillMaxSize()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .blur(if (opaque) 0.dp else blurRadius)
             .background(if (opaque) barColor.copy(alpha = 1f) else barColor)
             .border(if (hairline) 1.dp else 0.dp, lineColor, shape)
@@ -92,5 +95,9 @@ fun GlassPillBackground(
     blurAvailable: Boolean = true,
 ) {
     val resolved = if (reducedTransparency || !blurAvailable) color.copy(alpha = 1f) else color
-    Box(modifier = modifier.background(resolved, shape))
+    Box(
+        modifier = modifier
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .background(resolved, shape),
+    )
 }

@@ -43,8 +43,7 @@ This document lists the parties and components that make Trackify possible. A sh
 
 ## App license
 
-Trackify is released under the [MIT License](../License.md). Copyright attribution remains included in copies or
-substantial portions of the software.
+Trackify is released under the [GNU General Public License v3.0 (GPLv3)](../License.md). Copyright attribution remains included in copies or substantial portions of the software, and any derivative works or forks must remain open-source under the terms of GPLv3.
 
 ## Release links
 

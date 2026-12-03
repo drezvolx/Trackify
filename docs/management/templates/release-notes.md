@@ -1,26 +1,26 @@
 # Trackify vX.Y.Z
 
-Ringkasan singkat: satu atau dua kalimat tentang nilai rilis ini bagi kurir.
+Brief summary: One or two sentences highlighting key features and improvements for delivery couriers in this release.
 
-## Yang baru
+## What's New
 
-- Fitur utama 1.
-- Fitur utama 2.
+- Major feature 1.
+- Major feature 2.
 
-## Yang berubah
+## What Changed
 
-- Perubahan perilaku atau tampilan yang perlu diketahui pengguna.
+- User-facing UI or workflow improvements.
 
-## Perbaikan
+## Bug Fixes
 
-- Perbaikan yang memengaruhi alur harian.
+- Resolved issues affecting daily logging or navigation.
 
-## Teknis
+## Technical Details
 
-- Modul/versi yang berubah (contoh: DB v8, Hilt 2.60.1).
-- Jumlah tes unit dan nomor CI `validate` yang hijau.
+- Updated dependencies/architecture (e.g., DB v8, Hilt 2.60.1, Rust crate integration).
+- Total unit test count and green CI validation run number.
 
-## Terima kasih
+## Credits & Support
 
-Kredit lengkap ada di [docs/credits.md](../../credits.md). Dukungan pengembangan:
-<https://github.com/drezvolx> dan <https://discord.com/users/1182612195419369562>.
+Full credits are available at [docs/credits.md](../../credits.md). Support development:
+<https://github.com/drezvolx> and <https://discord.com/users/1182612195419369562>.

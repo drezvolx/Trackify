@@ -117,6 +117,32 @@ object LocationPhotoStore {
         runCatching { File(path).delete() }
     }
 
+    @Synchronized
+    fun clearMemoryCache() {
+        previewCache.clear()
+    }
+
+    @Synchronized
+    fun cachedCount(): Int = previewCache.size
+
+    suspend fun prefetch(paths: List<String>, config: PerformanceConfig) = withContext(Dispatchers.IO) {
+        paths.asSequence()
+            .filter { it.isNotBlank() && cached(it) == null }
+            .take(CACHE_MAX_ENTRIES)
+            .forEach { load(it, config) }
+    }
+
+    fun getStorageSize(context: Context): String {
+        val dirs = listOf(
+            File(context.filesDir, "location_photos"),
+            File(context.filesDir, "note_photos"),
+        )
+        val bytes = dirs.filter { it.exists() }
+            .sumOf { dir -> dir.walkTopDown().filter { it.isFile }.sumOf { it.length() } }
+        val kb = bytes / 1024
+        return if (kb > 1024) "%.1f MB".format(kb / 1024.0) else "$kb KB"
+    }
+
     private const val CACHE_INITIAL_CAPACITY = 16
     private const val CACHE_MAX_ENTRIES = 24
     private const val CACHE_LOAD_FACTOR = 0.75f

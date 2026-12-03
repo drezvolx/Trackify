@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -112,6 +113,7 @@ fun FrostedBottomBar(
             .launchRise(order = 3)
             .press3D()
             .graphicsLayer {
+                compositingStrategy = CompositingStrategy.Offscreen
                 alpha = if (hideAppChrome) 0f else 1f
                 translationY = if (hideAppChrome) size.height else 0f
             }

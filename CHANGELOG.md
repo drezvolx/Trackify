@@ -4,6 +4,26 @@ Trackify release notes and development history. Latest entries on top.
 
 ---
 
+## Dec 4, 2026 — Trackify v1.3.0 Release, License Upgrade to GNU GPLv3 & Complete English Documentation Standard
+
+Comprehensive feature update including strong copyleft licensing, Rust math engine integration, interactive task lists, universal auto-submit keyboard controls, and 100% English documentation standardization across the repository.
+
+### Key Changes
+
+- **GNU GPLv3 License Upgrade**: Upgraded application license from MIT to GNU General Public License v3.0 (GPLv3) to enforce strong copyleft protection, ensuring all derivative works and forks remain open-source with original copyright attribution (`dre (drezvolx)`).
+- **100% English Documentation Standard**: Converted and standardized all Markdown documentation files (`Documentation.md`, `FEATURE_ROADMAP.md`, `report.md`, `docs/management/*`, etc.) to professional technical English.
+- **Universal Auto-Submit & Keyboard Dismiss**: Keyboard IME `Done` action auto-submits input and dismisses software keyboard across Home, Locations, Spreadsheet, and Notes screens.
+- **Interactive Note Task Checkboxes & Word Counter**: Interactive toggleable task checkboxes directly in note views and live word counter display in the note editor.
+- **Native Rust Core Integration**: Embedded native Rust math crate (`trackify-core`) for high-performance wage calculation and geofence arrival proximity checks.
+- **Version Bump**: Bumped application release version to `versionCode = 5`, `versionName = "1.3.0"`.
+
+### Verification
+
+- ktlint `1.8.0` exit `0`; `:app:assembleDebug :app:testDebugUnitTest` green (**56 unit tests passed**).
+- Verified on physical device and prepared for GitHub release `v1.3.0`.
+
+---
+
 ## Dec 3, 2026 — Modern iOS Cupertino Redesign, Feature-First Modular Architecture & Comprehensive Polish
 
 Major architectural and UI overhaul across Trackify while preserving the neutral monochrome palette and data flows.

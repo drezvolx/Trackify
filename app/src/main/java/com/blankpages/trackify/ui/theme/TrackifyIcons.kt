@@ -701,6 +701,29 @@ object TrackifyIcons {
         )
     }
 
+    val StarFilled: ImageVector by lazy {
+        solidLucide(
+            name = "star-filled",
+            pathData =
+                """
+                M12 2.5 L14.47 8.6 L21.03 9.07 L16.0 13.3 L17.58 19.69 L12.0 16.2 L6.42 19.69 L8.0 13.3
+                L2.97 9.07 L9.53 8.6 Z
+                """.trimIndent(),
+        )
+    }
+
+    val StarOutlined: ImageVector by lazy {
+        solidLucide(
+            name = "star-outlined",
+            pathData =
+                """
+                M12 2.5 L14.47 8.6 L21.03 9.07 L16.0 13.3 L17.58 19.69 L12.0 16.2 L6.42 19.69 L8.0 13.3
+                L2.97 9.07 L9.53 8.6 Z M12 6.5 L10.56 10.0 L6.77 10.3 L9.67 12.76 L8.77 16.45 L12.0 14.45
+                L15.23 16.45 L14.33 12.76 L17.23 10.3 L13.44 10.0 Z
+                """.trimIndent(),
+        )
+    }
+
     val Settings: ImageVector by lazy { Sliders }
     val AddLocation: ImageVector by lazy { MapPin }
     val Navigation: ImageVector by lazy { CompassArrow }
