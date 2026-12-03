@@ -490,10 +490,11 @@ fun LocationsScreen(
 
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             items(filtered, key = { it.first.id }) { entry ->
+                                val itemTitle = entry.first.displayTitle()
                                 LocationNearbyCard(
                                     entry = entry,
                                     deferDecode = adaptive.deferDecode,
-                                    onNavigate = { openMapNavigation(context, entry.first) },
+                                    onNavigate = { openMapNavigation(context, entry.first, itemTitle) },
                                     onDetail = { selectedDetailId = entry.first.id },
                                     onShare = { LocationSharing.share(context, entry.first) },
                                 )
@@ -534,7 +535,8 @@ fun LocationsScreen(
                                         HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
                                     }
                                     val loc = entry.first
-                                    val initialCode = loc.displayTitle().take(
+                                    val locTitle = loc.displayTitle()
+                                    val initialCode = locTitle.take(
                                         1,
                                     ).uppercase(Locale.forLanguageTag("id-ID"))
                                     Row(
@@ -617,7 +619,7 @@ fun LocationsScreen(
                                                 .clip(CircleShape)
                                                 .background(scheme.surfaceVariant)
                                                 .border(1.dp, scheme.outlineVariant, CircleShape)
-                                                .clickable { openMapNavigation(context, loc) },
+                                                .clickable { openMapNavigation(context, loc, locTitle) },
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Text(
@@ -639,13 +641,14 @@ fun LocationsScreen(
 
     detailEntry?.let { entry ->
         val target = entry.first
+        val targetTitle = target.displayTitle()
         val coordStr = String.format(Locale.US, "%.6f, %.6f", target.latitude, target.longitude)
         val detailPhoto = rememberDecodedPhoto(target.photoPath, perf)
         TrackifyDialog(
             onDismissRequest = { selectedDetailId = null },
             title = {
                 Text(
-                    target.displayTitle(),
+                    targetTitle,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -729,7 +732,7 @@ fun LocationsScreen(
             confirmButton = {
                 TrackifyButton(
                     onClick = {
-                        openMapNavigation(context, target)
+                        openMapNavigation(context, target, targetTitle)
                         selectedDetailId = null
                     },
                 ) { Text(stringResource(R.string.location_navigate_maps)) }
@@ -1226,14 +1229,16 @@ private fun LocationEditorDialog(
     )
 }
 
-private fun openMapNavigation(context: Context, loc: SavedLocation) {
-    val uri = Uri.parse("google.navigation:q=${loc.latitude},${loc.longitude}")
-    val navIntent = Intent(Intent.ACTION_VIEW, uri).apply {
-        setPackage("com.google.android.apps.maps")
-    }
-    if (navIntent.resolveActivity(context.packageManager) != null) {
-        context.startActivity(navIntent)
-    } else {
+private fun openMapNavigation(context: Context, loc: SavedLocation, title: String = "") {
+    val displayLabel = title.ifBlank { "Lokasi Kurir" }
+    val geoUri = Uri.parse(
+        "geo:${loc.latitude},${loc.longitude}?q=${loc.latitude},${loc.longitude}(${Uri.encode(displayLabel)})",
+    )
+    val mapIntent = Intent(Intent.ACTION_VIEW, geoUri)
+    val chooserIntent = Intent.createChooser(mapIntent, "Pilih Aplikasi Navigasi")
+    try {
+        context.startActivity(chooserIntent)
+    } catch (_: Exception) {
         val fallbackUri = Uri.parse("https://www.google.com/maps/search/?api=1&query=${loc.latitude},${loc.longitude}")
         context.startActivity(Intent(Intent.ACTION_VIEW, fallbackUri))
     }

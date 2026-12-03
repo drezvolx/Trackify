@@ -1,6 +1,6 @@
 <div align="center">
 
-# 📦 Trackify
+# <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" width="36" height="36" align="absmiddle" alt="Trackify Icon" /> Trackify
 ### *High-Performance Offline-First Android Delivery & Courier Management*
 
 [![CI](https://github.com/drezvolx/Trackify/actions/workflows/ci.yml/badge.svg)](https://github.com/drezvolx/Trackify/actions/workflows/ci.yml)
