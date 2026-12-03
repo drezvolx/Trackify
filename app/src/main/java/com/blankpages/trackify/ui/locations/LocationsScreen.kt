@@ -121,7 +121,18 @@ fun LocationsScreen(
     var gpsEnabled by remember { mutableStateOf(DeviceLocationSource.isGpsEnabled(context)) }
     var permissionGranted by remember { mutableStateOf(DeviceLocationSource.hasPermission(context)) }
     var showPermissionRationale by remember { mutableStateOf(false) }
-    var detailEntry by remember { mutableStateOf<Pair<SavedLocation, Double?>?>(null) }
+    var selectedDetailId by rememberSaveable { mutableStateOf<Int?>(null) }
+    val detailEntry = remember(locations, selectedDetailId, currentLat, currentLon) {
+        val loc = locations.find { it.id == selectedDetailId } ?: return@remember null
+        val lat = currentLat
+        val lon = currentLon
+        val dist = if (lat != null && lon != null) {
+            TrackifyEngine.distanceMeters(lat, lon, loc.latitude, loc.longitude)
+        } else {
+            null
+        }
+        loc to dist
+    }
     var editingTarget by remember { mutableStateOf<SavedLocation?>(null) }
     var showEditor by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<SavedLocation?>(null) }
@@ -234,7 +245,7 @@ fun LocationsScreen(
     }
 
     fun openEditor(target: SavedLocation?) {
-        detailEntry = null
+        selectedDetailId = null
         editingTarget = target
         showEditor = true
     }
@@ -483,7 +494,7 @@ fun LocationsScreen(
                                     entry = entry,
                                     deferDecode = adaptive.deferDecode,
                                     onNavigate = { openMapNavigation(context, entry.first) },
-                                    onDetail = { detailEntry = entry },
+                                    onDetail = { selectedDetailId = entry.first.id },
                                     onShare = { LocationSharing.share(context, entry.first) },
                                 )
                             }
@@ -529,7 +540,7 @@ fun LocationsScreen(
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .clickable { detailEntry = entry }
+                                            .clickable { selectedDetailId = loc.id }
                                             .padding(vertical = 12.dp),
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -614,7 +625,7 @@ fun LocationsScreen(
         val coordStr = String.format(Locale.US, "%.6f, %.6f", target.latitude, target.longitude)
         val detailPhoto = rememberDecodedPhoto(target.photoPath, perf)
         TrackifyDialog(
-            onDismissRequest = { detailEntry = null },
+            onDismissRequest = { selectedDetailId = null },
             title = {
                 Text(
                     target.displayTitle(),
@@ -692,7 +703,7 @@ fun LocationsScreen(
                         TrackifyTextButton(
                             onClick = {
                                 pendingDelete = target
-                                detailEntry = null
+                                selectedDetailId = null
                             },
                         ) { Text(stringResource(R.string.action_delete)) }
                     }
@@ -702,12 +713,12 @@ fun LocationsScreen(
                 TrackifyButton(
                     onClick = {
                         openMapNavigation(context, target)
-                        detailEntry = null
+                        selectedDetailId = null
                     },
                 ) { Text(stringResource(R.string.location_navigate_maps)) }
             },
             dismissButton = {
-                TrackifyTextButton(onClick = { detailEntry = null }) {
+                TrackifyTextButton(onClick = { selectedDetailId = null }) {
                     Text(stringResource(R.string.action_close))
                 }
             },
