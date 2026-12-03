@@ -141,7 +141,6 @@ class MainActivity : ComponentActivity() {
 
                 BackHandler(inSettings) {
                     inSettings = false
-                    navController.popBackStack()
                 }
                 BackHandler(!inSettings && currentTab != TrackifyTab.HOME) {
                     TrackifyNavigator.navigateToTab(navController, TrackifyTab.HOME)
@@ -201,7 +200,6 @@ class MainActivity : ComponentActivity() {
                                 appVersion = appVersion,
                                 onBack = {
                                     inSettings = false
-                                    navController.popBackStack()
                                 },
                                 onUpdateRate = vm::updateDefaultRate,
                                 onUpdateBonus = vm::updateDefaultBonus,
