@@ -604,7 +604,7 @@ fun LocationsScreen(
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Text(
-                                                text = "â†—",
+                                                text = "\u2197",
                                                 fontSize = 15.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = scheme.onSurface,

@@ -34,7 +34,7 @@ class AppPreferences(context: Context) {
             prefs.edit().putBoolean(KEY_DAILY_REMINDER, value).apply()
         }
 
-    /** How wages are calculated. Default follows previous behavior: rate × package delivered. */
+    /** How wages are calculated. Default follows previous behavior: rate x package delivered. */
     var wageMode: WageMode
         get() = runCatching {
             WageMode.valueOf(prefs.getString(KEY_WAGE_MODE, WageMode.PER_PACKAGE.name)!!)
@@ -59,7 +59,7 @@ class AppPreferences(context: Context) {
             prefs.edit().putString(KEY_WAGE_PERIOD, value.name).apply()
         }
 
-    /** Payday date in the Monthly period (1–31). */
+    /** Payday date in the Monthly period (1-31). */
     var paydayDate: Int
         get() = prefs.getInt(KEY_PAYDAY_DATE, 25).coerceIn(1, 31)
         set(value) {

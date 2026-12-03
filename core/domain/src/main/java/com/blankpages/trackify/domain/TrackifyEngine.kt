@@ -249,10 +249,10 @@ object TrackifyEngine {
             "Terkirim   : ${summary.totalDelivered} paket (Avg ${"%.1f".format(
                 reportLocale,
                 breakdown.avgDeliveredPerWorkDay,
-            )}/hr • ${breakdown.deliveryEfficiencyPct}%)",
+            )}/hr \u2022 ${breakdown.deliveryEfficiencyPct}%)",
         )
         appendLine(
-            "Gajian 1 (1-15 ÷ 2) : ${breakdown.p1HalfPayout.toRupiah()} (Full 1-15: ${breakdown.p1NetIncome.toRupiah()})",
+            "Gajian 1 (1-15 \u00F7 2) : ${breakdown.p1HalfPayout.toRupiah()} (Full 1-15: ${breakdown.p1NetIncome.toRupiah()})",
         )
         appendLine(
             "Gajian 2 (16-Akh)   : ${p2WithBonus.toRupiah()} (Sisa P1: ${breakdown.p1HalfCarryover.toRupiah()} + P2: ${breakdown.p2NetIncome.toRupiah()})",
