@@ -235,6 +235,13 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
         }
     }
 
+    fun shiftDate(days: Long) {
+        val curr = runCatching { LocalDate.parse(currentDateFlow.value) }.getOrDefault(LocalDate.now())
+        val next = curr.plusDays(days).toString()
+        overrideTodayLogFlow.value = null
+        currentDateFlow.value = next
+    }
+
     // Section > Update checker
 
     /** Called from Home. One request per tap; the result is read in the UI dialog. */
