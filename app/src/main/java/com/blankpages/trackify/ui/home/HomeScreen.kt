@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -47,6 +48,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,6 +56,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blankpages.trackify.R
+import com.blankpages.trackify.domain.CourierNote
 import com.blankpages.trackify.domain.DailyLog
 import com.blankpages.trackify.domain.MonthlySummary
 import com.blankpages.trackify.domain.SavedLocation
@@ -97,6 +100,7 @@ fun HomeScreen(
     monthlyLogs: List<DailyLog>,
     summary: MonthlySummary,
     savedLocations: List<SavedLocation>,
+    notes: List<CourierNote> = emptyList(),
     targetAmount: Double = 3_600_000.0,
     wageMode: WageMode = WageMode.PER_PACKAGE,
     flatDailyAmount: Double = 2_500.0,
@@ -112,6 +116,7 @@ fun HomeScreen(
     onOpenNotes: () -> Unit,
     onUpdateTodayLog: (DailyLog) -> Unit,
     onQuickNote: (title: String, content: String) -> Unit = { _, _ -> },
+    onShiftDate: (Long) -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -120,10 +125,37 @@ fun HomeScreen(
     val todayObj = runCatching { LocalDate.parse(activeToday.date) }.getOrElse { LocalDate.now() }
 
     val logsByDate = remember(monthlyLogs) { monthlyLogs.associate { it.date to it.sanitized() } }
-    val avgPerDay = if (summary.totalWorkingDays > 0) {
+    val avgDeliveredPerDay = if (summary.totalWorkingDays > 0) {
         summary.totalDelivered.toDouble() / summary.totalWorkingDays
     } else {
         0.0
+    }
+    val avgCarriedPerDay = if (summary.totalWorkingDays > 0) {
+        monthlyLogs.sumOf { if (it.isWorkingDay) it.safeCarried else 0 }.toDouble() / summary.totalWorkingDays
+    } else {
+        0.0
+    }
+    val dailyPaceText = remember(activeToday, avgDeliveredPerDay) {
+        if (!activeToday.isWorkingDay) {
+            "Status libur"
+        } else if (activeToday.safeDelivered >= avgDeliveredPerDay) {
+            "Di atas target harian"
+        } else {
+            "Mengejar target harian"
+        }
+    }
+    val pinnedNotes = remember(notes) { notes.filter { it.isPinned && !it.isResolved } }
+    val yesterdayStr = todayObj.minusDays(1).toString()
+    val yesterdayLog = logsByDate[yesterdayStr]
+    val yesterdayNet = yesterdayLog?.let { WageCalculator.netIncomeOf(it, wageMode, flatDailyAmount) } ?: 0.0
+    val todayNet = WageCalculator.netIncomeOf(activeToday, wageMode, flatDailyAmount)
+    val dayOverDayText = remember(todayNet, yesterdayNet) {
+        when {
+            yesterdayNet <= 0.0 -> null
+            todayNet > yesterdayNet -> "Lebih tinggi dari kemarin"
+            todayNet < yesterdayNet -> "Di bawah kemarin"
+            else -> "Sesuai tren kemarin"
+        }
     }
 
     val p1Net = remember(monthlyLogs, wageMode, flatDailyAmount) {
@@ -225,6 +257,47 @@ fun HomeScreen(
                     }
                 },
             )
+        }
+
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = todayObj.format(DateTimeFormatter.ofPattern("EEEE, d MMM yyyy", homeIdLocale))
+                        .replaceFirstChar { it.titlecase(homeIdLocale) },
+                    fontSize = 13.sp,
+                    color = scheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TrackifyIconButton(
+                        onClick = { onShiftDate(-1L) },
+                        modifier = Modifier.size(28.dp),
+                    ) {
+                        Icon(
+                            imageVector = TrackifyIcons.ChevronLeft,
+                            contentDescription = "Prev",
+                            tint = scheme.onSurface,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                    TrackifyIconButton(
+                        onClick = { onShiftDate(1L) },
+                        modifier = Modifier.size(28.dp),
+                    ) {
+                        Icon(
+                            imageVector = TrackifyIcons.ChevronRight,
+                            contentDescription = "Next",
+                            tint = scheme.onSurface,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+            }
         }
 
         // Hero > Today card
@@ -351,6 +424,37 @@ fun HomeScreen(
 
                         Box(
                             modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(hero.surfaceVariant)
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                        ) {
+                            Text(
+                                text = dailyPaceText,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = hero.onSurface,
+                            )
+                        }
+
+                        if (dayOverDayText != null) {
+                            Spacer(Modifier.height(4.dp))
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(hero.surfaceVariant)
+                                    .padding(horizontal = 8.dp, vertical = 3.dp),
+                            ) {
+                                Text(
+                                    text = dayOverDayText,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = hero.onSurfaceVariant,
+                                )
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
                                 .fillMaxWidth()
                                 .height(10.dp)
                                 .clip(CircleShape)
@@ -444,13 +548,13 @@ fun HomeScreen(
                                 .padding(start = 12.dp),
                         ) {
                             Text(
-                                text = "%.1f".format(homeIdLocale, avgPerDay),
+                                text = "%.1f".format(homeIdLocale, avgCarriedPerDay),
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = hero.onSurface,
                             )
                             Text(
-                                text = stringResource(R.string.home_avg_per_day),
+                                text = "Rata-rata bawa",
                                 fontSize = 12.sp,
                                 color = hero.onSurfaceVariant,
                             )
@@ -467,7 +571,11 @@ fun HomeScreen(
                                 onValueChange = { value -> carriedText = value.filter { c -> c.isDigit() } },
                                 label = { Text(stringResource(R.string.field_carried)) },
                                 singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Number,
+                                    imeAction = ImeAction.Done,
+                                ),
+                                keyboardActions = KeyboardActions(onDone = { commitPackageCounts() }),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = heroFieldColors,
                                 modifier = Modifier.weight(1f),
@@ -477,7 +585,11 @@ fun HomeScreen(
                                 onValueChange = { value -> deliveredText = value.filter { c -> c.isDigit() } },
                                 label = { Text(stringResource(R.string.field_delivered)) },
                                 singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Number,
+                                    imeAction = ImeAction.Done,
+                                ),
+                                keyboardActions = KeyboardActions(onDone = { commitPackageCounts() }),
                                 shape = RoundedCornerShape(12.dp),
                                 colors = heroFieldColors,
                                 modifier = Modifier.weight(1f),
@@ -698,6 +810,127 @@ fun HomeScreen(
                                             .background(scheme.onSurface),
                                     )
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Section > Pinned Notes
+        if (pinnedNotes.isNotEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = "Catatan Disematkan",
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = scheme.onBackground,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onOpenNotes),
+                        shape = RoundedCornerShape(20.dp),
+                        color = scheme.surface,
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            pinnedNotes.forEachIndexed { idx, note ->
+                                if (idx > 0) HorizontalDivider(thickness = 0.5.dp, color = scheme.outlineVariant)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = note.title.ifBlank { "Catatan Penting" },
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = scheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        if (note.content.isNotBlank()) {
+                                            Text(
+                                                text = note.content,
+                                                fontSize = 12.sp,
+                                                color = scheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                    Icon(
+                                        imageVector = TrackifyIcons.ChevronRight,
+                                        contentDescription = null,
+                                        tint = scheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Section > Quick Earnings Estimator
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "Simulasi Gaji Cepat",
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = scheme.onBackground,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = scheme.surface,
+                    border = BorderStroke(1.dp, scheme.outlineVariant),
+                ) {
+                    var simCountText by remember { mutableStateOf("50") }
+                    val simPkts = simCountText.toIntOrNull() ?: 0
+                    val simIncome = (simPkts * activeToday.ratePerPackage.coerceAtLeast(0.0)) + activeToday.bonus
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            OutlinedTextField(
+                                value = simCountText,
+                                onValueChange = { simCountText = it.filter { c -> c.isDigit() } },
+                                label = { Text("Jumlah Paket") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f),
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = simIncome.homeIdr(),
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = scheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = "Estimasi Gaji",
+                                    fontSize = 11.sp,
+                                    color = scheme.onSurfaceVariant,
+                                )
                             }
                         }
                     }

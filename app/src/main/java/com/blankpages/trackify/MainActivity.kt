@@ -263,6 +263,7 @@ private fun TabContent(
             monthlyLogs = state.currentMonthLogs,
             summary = state.currentMonthSummary,
             savedLocations = state.locations,
+            notes = state.notes,
             targetAmount = state.settings.targetAmount,
             wageMode = state.settings.wageMode,
             flatDailyAmount = state.settings.flatDailyAmount,
@@ -277,6 +278,7 @@ private fun TabContent(
             onOpenLocations = { onNavigateTab(TrackifyTab.LOKASI) },
             onOpenNotes = { onNavigateTab(TrackifyTab.CATATAN) },
             onUpdateTodayLog = vm::upsertLog,
+            onShiftDate = vm::shiftDate,
             onQuickNote = { title, content ->
                 vm.upsertNote(
                     com.blankpages.trackify.domain.CourierNote(
