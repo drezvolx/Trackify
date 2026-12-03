@@ -394,6 +394,141 @@ fun SpreadsheetScreen(
 
         if (subTab == 0) {
             item {
+                val firstDay = selectedMonth.atDay(1)
+                val daysInMonth = selectedMonth.lengthOfMonth()
+                val leadingBlanks = ((firstDay.dayOfWeek.value + 6) % 7)
+                val totalCells = leadingBlanks + daysInMonth
+                val rowsCount = (totalCells + 6) / 7
+                val todayStr = LocalDate.now().toString()
+
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = stringResource(R.string.summary_calendar),
+                        fontSize = 17.sp,
+                        lineHeight = 22.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = scheme.onBackground,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+
+                    SheetCard {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                val dow = listOf(
+                                    stringResource(R.string.summary_dow_mon),
+                                    stringResource(R.string.summary_dow_tue),
+                                    stringResource(R.string.summary_dow_wed),
+                                    stringResource(R.string.summary_dow_thu),
+                                    stringResource(R.string.summary_dow_fri),
+                                    stringResource(R.string.summary_dow_sat),
+                                    stringResource(R.string.summary_dow_sun),
+                                )
+                                dow.forEach { dowLabel ->
+                                    Text(
+                                        text = dowLabel,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = scheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
+
+                            for (r in 0 until rowsCount) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    for (c in 0 until 7) {
+                                        val idx = r * 7 + c
+                                        val dayNum = idx - leadingBlanks + 1
+                                        if (dayNum < 1 || dayNum > daysInMonth) {
+                                            Spacer(modifier = Modifier.weight(1f).aspectRatio(1f))
+                                        } else {
+                                            val dateStr = selectedMonth.atDay(dayNum).toString()
+                                            val logItem = logsByDate[dateStr]
+                                            val isToday = dateStr == todayStr
+                                            val isOffDay = logItem != null && !logItem.isWorkingDay
+
+                                            val cellBg = when {
+                                                isToday -> scheme.onSurface
+                                                isOffDay -> TrackifyColors.Transparent
+                                                else -> scheme.surfaceVariant
+                                            }
+                                            val cellFg = if (isToday) scheme.surface else scheme.onSurface
+                                            val subFg = if (isToday) {
+                                                scheme.surface.copy(
+                                                    alpha = 0.72f,
+                                                )
+                                            } else {
+                                                scheme.onSurfaceVariant
+                                            }
+
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .aspectRatio(1f)
+                                                    .clip(RoundedCornerShape(11.dp))
+                                                    .background(cellBg)
+                                                    .then(
+                                                        if (isOffDay && !isToday) {
+                                                            Modifier.border(
+                                                                1.dp,
+                                                                scheme.outlineVariant,
+                                                                RoundedCornerShape(11.dp),
+                                                            )
+                                                        } else {
+                                                            Modifier
+                                                        },
+                                                    )
+                                                    .clickable {
+                                                        editingLog =
+                                                            logItem
+                                                                ?: DailyLog(
+                                                                    date = dateStr,
+                                                                    ratePerPackage = defaultRate,
+                                                                )
+                                                    },
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                    Text(
+                                                        dayNum.toString(),
+                                                        fontSize = 13.sp,
+                                                        lineHeight = 16.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = cellFg,
+                                                    )
+                                                    Text(
+                                                        text = when {
+                                                            logItem == null -> " "
+                                                            logItem.isWorkingDay -> "${logItem.safeDelivered}"
+                                                            else -> stringResource(R.string.summary_day_off_short)
+                                                        },
+                                                        fontSize = 10.sp,
+                                                        lineHeight = 12.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        color = subFg,
+                                                        maxLines = 1,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         text = stringResource(R.string.summary_section_summary),
@@ -916,138 +1051,6 @@ fun SpreadsheetScreen(
                                         text = stringResource(R.string.summary_pill_edit),
                                         onClick = { editingLog = activeToday },
                                     )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        item {
-            val firstDay = selectedMonth.atDay(1)
-            val daysInMonth = selectedMonth.lengthOfMonth()
-            val leadingBlanks = ((firstDay.dayOfWeek.value + 6) % 7)
-            val totalCells = leadingBlanks + daysInMonth
-            val rowsCount = (totalCells + 6) / 7
-            val todayStr = LocalDate.now().toString()
-
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = stringResource(R.string.summary_calendar),
-                    fontSize = 17.sp,
-                    lineHeight = 22.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = scheme.onBackground,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-
-                SheetCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            val dow = listOf(
-                                stringResource(R.string.summary_dow_mon),
-                                stringResource(R.string.summary_dow_tue),
-                                stringResource(R.string.summary_dow_wed),
-                                stringResource(R.string.summary_dow_thu),
-                                stringResource(R.string.summary_dow_fri),
-                                stringResource(R.string.summary_dow_sat),
-                                stringResource(R.string.summary_dow_sun),
-                            )
-                            dow.forEach { dowLabel ->
-                                Text(
-                                    text = dowLabel,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = scheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
-
-                        for (r in 0 until rowsCount) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                for (c in 0 until 7) {
-                                    val idx = r * 7 + c
-                                    val dayNum = idx - leadingBlanks + 1
-                                    if (dayNum < 1 || dayNum > daysInMonth) {
-                                        Spacer(modifier = Modifier.weight(1f).aspectRatio(1f))
-                                    } else {
-                                        val dateStr = selectedMonth.atDay(dayNum).toString()
-                                        val logItem = logsByDate[dateStr]
-                                        val isToday = dateStr == todayStr
-                                        val isOffDay = logItem != null && !logItem.isWorkingDay
-
-                                        val cellBg = when {
-                                            isToday -> scheme.onSurface
-                                            isOffDay -> TrackifyColors.Transparent
-                                            else -> scheme.surfaceVariant
-                                        }
-                                        val cellFg = if (isToday) scheme.surface else scheme.onSurface
-                                        val subFg = if (isToday) {
-                                            scheme.surface.copy(
-                                                alpha = 0.72f,
-                                            )
-                                        } else {
-                                            scheme.onSurfaceVariant
-                                        }
-
-                                        Box(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .aspectRatio(1f)
-                                                .clip(RoundedCornerShape(11.dp))
-                                                .background(cellBg)
-                                                .then(
-                                                    if (isOffDay && !isToday) {
-                                                        Modifier.border(
-                                                            1.dp,
-                                                            scheme.outlineVariant,
-                                                            RoundedCornerShape(11.dp),
-                                                        )
-                                                    } else {
-                                                        Modifier
-                                                    },
-                                                )
-                                                .clickable {
-                                                    editingLog =
-                                                        logItem
-                                                            ?: DailyLog(date = dateStr, ratePerPackage = defaultRate)
-                                                },
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                Text(
-                                                    dayNum.toString(),
-                                                    fontSize = 13.sp,
-                                                    lineHeight = 16.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = cellFg,
-                                                )
-                                                Text(
-                                                    text = when {
-                                                        logItem == null -> " "
-                                                        logItem.isWorkingDay -> "${logItem.safeDelivered}"
-                                                        else -> stringResource(R.string.summary_day_off_short)
-                                                    },
-                                                    fontSize = 10.sp,
-                                                    lineHeight = 12.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = subFg,
-                                                    maxLines = 1,
-                                                )
-                                            }
-                                        }
-                                    }
                                 }
                             }
                         }

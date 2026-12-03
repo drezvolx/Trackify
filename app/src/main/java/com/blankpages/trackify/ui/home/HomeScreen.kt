@@ -602,19 +602,6 @@ fun HomeScreen(
                                 modifier = Modifier.weight(1f),
                             )
                         }
-                        TrackifyTextButton(
-                            onClick = { commitPackageCounts() },
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                            contentColor = hero.onSurface,
-                            borderColor = hero.outlineVariant,
-                            disabledContentColor = hero.onSurfaceVariant,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.home_save_packages),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
                     } else {
                         Box(
                             modifier = Modifier
