@@ -28,11 +28,11 @@
 
 |  Tab |  Description |  Highlights |
 | :---: | :--- | :--- |
-| ** Home** | Daily command center | Live package tracking, daily pace speedometer, quick notes, and status toggle. |
-| ** Summary** | Financial overview | Monthly statistics, calendar grid, income breakdown, and CSV export. |
-| ** Locations** | Customer mapping | GPS fix validation, distance sorting, Google Maps routing, and photo attachment. |
-| ** Notes** | Operational logs | Task lists, pinned urgent notes, markdown blocks, and location linking. |
-| ** Settings** | Configuration | Flexible wage schemes, backup/restore JSON, and QRIS dev support. |
+| **Home** | Daily command center | Live package tracking, daily pace speedometer, quick notes, and status toggle. |
+| **Summary** | Financial overview | Monthly statistics, calendar grid, income breakdown, and CSV export. |
+| **Locations** | Customer mapping | GPS fix validation, distance sorting, Google Maps routing, and photo attachment. |
+| **Notes** | Operational logs | Task lists, pinned urgent notes, markdown blocks, and location linking. |
+| **Settings** | Configuration | Flexible wage schemes, backup/restore JSON, and QRIS dev support. |
 
 ---
 
