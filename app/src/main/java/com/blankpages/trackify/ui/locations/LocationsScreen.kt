@@ -580,15 +580,32 @@ fun LocationsScreen(
                                         }
 
                                         entry.second?.let { meters ->
+                                            val isArrived = meters < 50.0
                                             Surface(
                                                 shape = RoundedCornerShape(8.dp),
-                                                color = scheme.surfaceVariant.copy(alpha = 0.65f),
+                                                color = if (isArrived) {
+                                                    scheme.onSurface
+                                                } else {
+                                                    scheme.surfaceVariant.copy(
+                                                        alpha = 0.65f,
+                                                    )
+                                                },
                                             ) {
                                                 Text(
-                                                    text = TrackifyEngine.formatDistance(meters),
+                                                    text = if (isArrived) {
+                                                        "Tiba (<50m)"
+                                                    } else {
+                                                        TrackifyEngine.formatDistance(
+                                                            meters,
+                                                        )
+                                                    },
                                                     style = MaterialTheme.typography.labelSmall,
                                                     fontWeight = FontWeight.SemiBold,
-                                                    color = scheme.onSurface,
+                                                    color = if (isArrived) {
+                                                        scheme.surface
+                                                    } else {
+                                                        scheme.onSurface
+                                                    },
                                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                                 )
                                             }

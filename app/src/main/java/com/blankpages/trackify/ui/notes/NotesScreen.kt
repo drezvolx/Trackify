@@ -499,6 +499,24 @@ fun NotesScreen(
                         if (!selectionMode) {
                             TrackifyIconButton(
                                 onClick = {
+                                    val sendIntent = Intent().apply {
+                                        action = Intent.ACTION_SEND
+                                        putExtra(Intent.EXTRA_TEXT, "*${note.title}*\n\n${note.content}")
+                                        type = "text/plain"
+                                    }
+                                    context.startActivity(Intent.createChooser(sendIntent, null))
+                                },
+                                modifier = Modifier.size(30.dp),
+                            ) {
+                                Icon(
+                                    imageVector = TrackifyIcons.ShareNode,
+                                    contentDescription = stringResource(R.string.action_share),
+                                    tint = scheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                            TrackifyIconButton(
+                                onClick = {
                                     onSaveNote(
                                         note.copy(isPinned = !note.isPinned),
                                         false,
