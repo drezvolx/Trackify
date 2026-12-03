@@ -4,6 +4,26 @@ Catatan perubahan Trackify. Urutan terbaru di atas.
 
 ---
 
+## 3 Des 2026 — Modern iOS Cupertino Redesign, Feature-First Modular Architecture & Comprehensive Polish
+
+Rangkaian perombakan besar arsitektur dan antarmuka pengguna Trackify tanpa mengubah warna netral monokrom atau alur data inti.
+
+### Perubahan Utama
+
+- **Modern iOS Cupertino UI Redesign**: Tinjauan ulang tata letak dan hierarki visual di seluruh layar (*Home, Rekap, Lokasi, Catatan, Setelan*) menggunakan gaya Apple HIG / Cupertino (Large Title Headers, Inset Grouped Lists dengan sudut membulat `18.dp`, divider tipis, dan translucent frosted glass).
+- **Feature-First Modular Architecture**: Perombakan total struktur proyek menjadi multi-modul yang sangat skalabel: modul core (`:core:designsystem`, `:core:model`, `:core:database`) dan modul fitur (`:feature:home`, `:feature:rekap`, `:feature:locations`, `:feature:notes`, `:feature:settings`).
+- **Iconoir Solid Icons**: Standardisasi seluruh ikon UI menggunakan set ikon Iconoir bergaya *solid single-path fill*.
+- **Peningkatan Fitur Beranda (Home)**: Penambahan badge sisa paket kemarin (*Carryover Badge*), indikator lingkar progres target (*Target Progress Ring*), dan pintasan catatan cepat (*Quick Note Shortcuts & Dialog*).
+- **Pembersihan Mojibake Tuntas**: Audit dan pembersihan menyeluruh terhadap seluruh karakter non-ASCII/mojibake di seluruh file sumber (*Kotlin Sources*) menggunakan kode escape Unicode yang aman (`\u2039`, `\u203A`, `\u2022`, `\u2212`, `\u2197`).
+- **Perbaikan Navigasi Settings**: Memperbaiki bug *back stack* `popBackStack()` agar kembali dari Setelan tidak meninggalkan layar kosong.
+
+### Verifikasi
+
+- ktlint `1.8.0` exit `0`; `:app:assembleDebug :app:testDebugUnitTest` hijau (**54 unit test**).
+- Verifikasi visual langsung pada perangkat uji dan pembaruan repositori GitHub (`origin/main`).
+
+---
+
 ## 3 Des 2026 — Fase 19: palet netral 14 token & visual polish (tanpa rilis baru)
 
 User meminta seluruh tema memakai palet 14 token netral dan memilih paket **palet + polish**. Tidak ada bump

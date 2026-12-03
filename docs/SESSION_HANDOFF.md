@@ -5,12 +5,14 @@
 
 ## 1. Status saat ini
 
-- Commit terakhir: selalu cek `git log -1`. Perubahan palet Fase 19 masuk riwayat 3 Des 2026.
+- Commit terakhir: selalu cek `git log -1`. Perubahan Redesain iOS Cupertino & Modularisasi masuk riwayat Des 2026.
 - Working tree bersih. `main` sudah di-push.
-- CI `validate` palet: run `47071335344` → `success`. Run sebelumnya `47064821476` → `success`.
 - Versi aplikasi masih `versionCode = 4`, `versionName = "1.2.0"`.
 - **Belum ada tag/rilis baru** setelah `v1.2.0`. Jangan membuat tag/rilis tanpa perintah eksplisit user.
 - DB tetap v8. Autobackup tetap ditunda. Tidak ada migrasi v9/index komposit.
+- Arsitektur: **Feature-First Modular Architecture** (`:core:designsystem`, `:core:model`, `:core:database`, `:feature:home`, `:feature:rekap`, `:feature:locations`, `:feature:notes`, `:feature:settings`, `:app`).
+- Tampilan: **Modern iOS-Inspired Cupertino Style** (Large Title Header, Inset Grouped Lists, Translucent Frosted Glass, Iconoir Solid Icons).
+- Pengujian: **54 unit test** hijau, ktlint bersih (`0 error`), seluruh karakter *mojibake* dibersihkan.
 
 ## 2. Keputusan terbaru yang paling sering terlewat
 
