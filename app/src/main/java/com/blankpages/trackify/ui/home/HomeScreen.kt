@@ -169,7 +169,7 @@ fun HomeScreen(
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
-            top = LocalPinnedBottomPadding.current.calculateTopPadding() + 4.dp,
+            top = LocalPinnedBottomPadding.current.calculateTopPadding(),
             bottom = LocalPinnedBottomPadding.current.calculateBottomPadding(),
         ),
         verticalArrangement = Arrangement.spacedBy(24.dp),
