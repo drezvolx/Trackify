@@ -46,6 +46,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -198,12 +200,17 @@ fun HomeScreen(
     var showUpdateDialog by remember { mutableStateOf(false) }
     var quickNoteTemplate by remember { mutableStateOf<Pair<String, String>?>(null) }
 
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+
     LaunchedEffect(activeToday.safeCarried, activeToday.safeDelivered) {
         carriedText = activeToday.safeCarried.toString()
         deliveredText = activeToday.safeDelivered.toString()
     }
 
     fun commitPackageCounts() {
+        keyboardController?.hide()
+        focusManager.clearFocus()
         onUpdateTodayLog(HomeScreenLogic.buildUpdatedTodayLog(activeToday, carriedText, deliveredText))
     }
 
