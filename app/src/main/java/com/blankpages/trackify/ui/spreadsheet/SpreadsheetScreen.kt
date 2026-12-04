@@ -240,8 +240,15 @@ fun SpreadsheetScreen(
         0.0
     }
 
-    val targetPct = if (targetRupiah > 0.0) {
-        ((summary.totalNetIncome / targetRupiah).toFloat()).coerceIn(0f, 1f)
+    val todayObj = remember { LocalDate.now() }
+    val periodTargetAmount = remember(targetRupiah, wagePeriod) {
+        WageCalculator.targetForPeriod(targetRupiah, wagePeriod)
+    }
+    val periodIncome = remember(monthlyLogs, todayObj, wageMode, flatDailyAmount, wagePeriod) {
+        WageCalculator.incomeForPeriod(monthlyLogs, todayObj, wageMode, flatDailyAmount, wagePeriod)
+    }
+    val targetPct = if (periodTargetAmount > 0.0) {
+        ((periodIncome / periodTargetAmount).toFloat()).coerceIn(0f, 1f)
     } else {
         0f
     }
@@ -706,7 +713,7 @@ fun SpreadsheetScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = summary.totalNetIncome.formatIdr(),
+                                    text = periodIncome.formatIdr(),
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = scheme.onSurface,
@@ -714,7 +721,7 @@ fun SpreadsheetScreen(
                                 Text(
                                     text = stringResource(
                                         R.string.summary_target_meta,
-                                        targetRupiah.formatIdr(),
+                                        periodTargetAmount.formatIdr(),
                                         wagePeriodLabel(wagePeriod),
                                     ),
                                     fontSize = 12.sp,
