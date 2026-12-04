@@ -30,14 +30,13 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 
-private val TrackifyCardCorner = 18.dp
-private val TrackifyCardBorder = 0.dp
+private val TrackifyCardCorner = 22.dp
 
 /**
- * Standard Trackify card.
+ * Standard Trackify Bento Card.
  *
- * iOS-style grouped card: rounded 16.dp, `scheme.surface`, borderless, 16.dp content
- * padding, no shadow. `onLongClick` is optional, used to enter selection mode.
+ * Sleek Bento Grid card: rounded 22.dp, `scheme.surface`, subtle 1.dp border stroke, 16.dp content
+ * padding. `onLongClick` is optional, used to enter selection mode.
  */
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
@@ -52,6 +51,7 @@ fun TrackifyCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val activeBorder = if (borderColor != TrackifyColors.Transparent) borderColor else scheme.outlineVariant.copy(alpha = 0.5f)
     val baseModifier = modifier.fillMaxWidth()
     val cardModifier = if (onLongClick != null) {
         baseModifier.combinedClickable(
@@ -76,7 +76,7 @@ fun TrackifyCard(
             onClick = onClick,
             shape = RoundedCornerShape(TrackifyCardCorner),
             color = scheme.surface,
-            border = if (TrackifyCardBorder > 0.dp) BorderStroke(TrackifyCardBorder, borderColor) else null,
+            border = BorderStroke(1.dp, activeBorder),
             modifier = cardModifier,
             content = cardContent,
         )
@@ -84,7 +84,7 @@ fun TrackifyCard(
         Surface(
             shape = RoundedCornerShape(TrackifyCardCorner),
             color = scheme.surface,
-            border = if (TrackifyCardBorder > 0.dp) BorderStroke(TrackifyCardBorder, borderColor) else null,
+            border = BorderStroke(1.dp, activeBorder),
             modifier = cardModifier,
             content = cardContent,
         )
