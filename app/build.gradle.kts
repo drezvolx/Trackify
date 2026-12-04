@@ -69,6 +69,15 @@ android {
     }
 }
 
+androidComponents {
+    onVariants { variant ->
+        variant.outputs.forEach { output ->
+            val name = "Trackify-v1.3.1-${variant.name}.apk"
+            output.outputFileName.set(name)
+        }
+    }
+}
+
 baselineProfile {
     saveInSrc = true
 }

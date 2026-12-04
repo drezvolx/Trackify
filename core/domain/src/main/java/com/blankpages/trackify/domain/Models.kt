@@ -68,7 +68,10 @@ data class SavedLocation(
     )
 }
 
-@Entity(tableName = "courier_notes")
+@Entity(
+    tableName = "courier_notes",
+    indices = [Index(value = ["isResolved", "isPinned"])],
+)
 data class CourierNote(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val title: String,
