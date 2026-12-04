@@ -36,7 +36,7 @@
 
 ---
 
-## 📐 Architecture Blueprint
+##  Architecture Blueprint
 
 Trackify follows a **Feature-First Modular Clean Architecture** coupled with native Rust math cores and Compose UI:
 
@@ -71,6 +71,6 @@ Developed by **Drezvolx** · [GitHub](https://github.com/drezvolx) · [Discord](
 
 ---
 
-## 📄 License
+##  License
 
 Released under the [GNU General Public License v3.0 (GPLv3)](License.md).
