@@ -5,10 +5,8 @@
 # Trackify
 ### *High-Performance Offline-First Android Delivery & Courier Management*
 
-[![CI](https://img.shields.io/github/actions/workflow/status/drezvolx/Trackify/ci.yml?branch=main&style=for-the-badge&logo=github&color=000000)](https://github.com/drezvolx/Trackify/actions/workflows/ci.yml)
 [![Stars](https://img.shields.io/github/stars/drezvolx/Trackify?style=for-the-badge&logo=github&color=000000)](https://github.com/drezvolx/Trackify/stargazers)
 [![Forks](https://img.shields.io/github/forks/drezvolx/Trackify?style=for-the-badge&logo=github&color=000000)](https://github.com/drezvolx/Trackify/network/members)
-[![Open Issues](https://img.shields.io/github/issues/drezvolx/Trackify?style=for-the-badge&logo=github&color=000000)](https://github.com/drezvolx/Trackify/issues)
 [![Total Downloads](https://img.shields.io/github/downloads/drezvolx/Trackify/total?style=for-the-badge&logo=github&color=000000)](https://github.com/drezvolx/Trackify/releases)
 [![Last Commit](https://img.shields.io/github/last-commit/drezvolx/Trackify?style=for-the-badge&logo=github&color=000000)](https://github.com/drezvolx/Trackify/commits/main)
 [![Release](https://img.shields.io/github/v/release/drezvolx/Trackify?style=for-the-badge&color=000000)](https://github.com/drezvolx/Trackify/releases)
