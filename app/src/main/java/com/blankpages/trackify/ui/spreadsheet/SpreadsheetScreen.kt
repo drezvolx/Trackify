@@ -734,8 +734,9 @@ fun SpreadsheetScreen(
                             val pctInt = (targetPct * 100).roundToInt()
                             val dayNow = LocalDate.now().dayOfMonth.coerceAtLeast(1)
                             val dim = selectedMonth.lengthOfMonth()
-                            val showProj = YearMonth.now() == selectedMonth && summary.totalNetIncome > 0.0
-                            val projVal = (summary.totalNetIncome / dayNow) * dim
+                            val showProj = YearMonth.now() == selectedMonth && periodIncome > 0.0
+                            val projVal = (periodIncome / dayNow) * dim
+                            val remainingTarget = (periodTargetAmount - periodIncome).coerceAtLeast(0.0)
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -747,8 +748,10 @@ fun SpreadsheetScreen(
                                     fontSize = 12.sp,
                                     color = scheme.onSurfaceVariant,
                                 )
-                                if (showProj) {
-                                    Text("${projVal.formatIdr()}", fontSize = 12.sp, color = scheme.onSurfaceVariant)
+                                Column(horizontalAlignment = Alignment.End) {
+                                    if (remainingTarget > 0.0) {
+                                        Text("Sisa: ${remainingTarget.formatIdr()}", fontSize = 11.sp, color = scheme.onSurfaceVariant)
+                                    }
                                 }
                             }
                         }
