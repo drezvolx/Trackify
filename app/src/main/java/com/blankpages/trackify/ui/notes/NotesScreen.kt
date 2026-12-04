@@ -30,6 +30,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
@@ -826,6 +828,8 @@ private fun NoteEditorDialog(
     }
     var isPinned by remember(initial.id) { mutableStateOf(initial.isPinned) }
     var linkedId by remember(initial.id) { mutableStateOf(initial.linkedLocationId) }
+    val keyboardController = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
 
     TrackifyDialog(
         onDismissRequest = onDismiss,
@@ -862,6 +866,7 @@ private fun NoteEditorDialog(
                     label = { Text(stringResource(R.string.notes_title_label)) },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
+                    keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Next),
                     colors = trackifyFieldColors(),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -997,6 +1002,13 @@ private fun NoteEditorDialog(
                                 MaterialTheme.typography.bodyMedium
                             },
                             shape = RoundedCornerShape(12.dp),
+                            keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                            keyboardActions = KeyboardActions(
+                                onDone = {
+                                    keyboardController?.hide()
+                                    focusManager.clearFocus()
+                                },
+                            ),
                             colors = trackifyFieldColors(),
                             modifier = Modifier.weight(1f),
                         )

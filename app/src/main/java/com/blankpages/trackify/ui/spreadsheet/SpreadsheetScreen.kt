@@ -1598,7 +1598,10 @@ fun SpreadsheetScreen(
     }
 
     if (showTargetSheet) {
-        var draftTarget by remember(targetRupiah) { mutableDoubleStateOf(targetRupiah) }
+        var draftTargetText by remember(targetRupiah) { mutableStateOf(targetRupiah.toLong().toString()) }
+        val keyboardController = LocalSoftwareKeyboardController.current
+        val focusManager = LocalFocusManager.current
+
         TrackifyDialog(
             onDismissRequest = { showTargetSheet = false },
             title = {
@@ -1609,27 +1612,35 @@ fun SpreadsheetScreen(
                 )
             },
             text = {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.summary_target_net), fontSize = 14.sp)
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        SheetPillAction("\u2212") { draftTarget = (draftTarget - 100_000.0).coerceAtLeast(0.0) }
-                        Text(draftTarget.formatIdr(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        SheetPillAction("+") { draftTarget += 100_000.0 }
-                    }
+                    OutlinedTextField(
+                        value = draftTargetText,
+                        onValueChange = { draftTargetText = it.filter { c -> c.isDigit() } },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                val parsed = draftTargetText.toDoubleOrNull() ?: 0.0
+                                targetRupiah = parsed
+                                onUpdateTarget(parsed)
+                                keyboardController?.hide()
+                                focusManager.clearFocus()
+                                showTargetSheet = false
+                            },
+                        ),
+                        colors = trackifyFieldColors(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             },
             confirmButton = {
                 TrackifyButton(
                     onClick = {
-                        targetRupiah = draftTarget
-                        onUpdateTarget(draftTarget)
+                        val parsed = draftTargetText.toDoubleOrNull() ?: 0.0
+                        targetRupiah = parsed
+                        onUpdateTarget(parsed)
                         showTargetSheet = false
                     },
                 ) { Text(stringResource(R.string.summary_target_save)) }
@@ -1867,42 +1878,45 @@ private fun SheetLogEditorDialog(
                     Text(stringResource(R.string.summary_status_on), fontSize = 14.sp)
                     Switch(checked = isWorking, onCheckedChange = { isWorking = it })
                 }
-                Row(
+                var carriedText by remember(carried) { mutableStateOf(carried.toString()) }
+                var deliveredText by remember(delivered) { mutableStateOf(delivered.toString()) }
+                val keyboardController = LocalSoftwareKeyboardController.current
+                val focusManager = LocalFocusManager.current
+
+                OutlinedTextField(
+                    value = carriedText,
+                    onValueChange = {
+                        carriedText = it.filter { c -> c.isDigit() }
+                        carried = carriedText.toIntOrNull() ?: 0
+                        delivered = delivered.coerceAtMost(carried)
+                    },
+                    label = { Text(stringResource(R.string.summary_status_carried)) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                    colors = trackifyFieldColors(),
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(R.string.summary_status_carried), fontSize = 14.sp)
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        SheetPillAction("\u2212") {
-                            carried = (carried - 1).coerceAtLeast(0)
-                            delivered = delivered.coerceAtMost(carried)
-                        }
-                        Text("$carried", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        SheetPillAction("+") { carried += 1 }
-                    }
-                }
-                Row(
+                )
+                OutlinedTextField(
+                    value = deliveredText,
+                    onValueChange = {
+                        deliveredText = it.filter { c -> c.isDigit() }
+                        delivered = deliveredText.toIntOrNull() ?: 0
+                        carried = carried.coerceAtLeast(delivered)
+                    },
+                    label = { Text(stringResource(R.string.summary_status_delivered)) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(
+                        onDone = {
+                            keyboardController?.hide()
+                            focusManager.clearFocus()
+                        },
+                    ),
+                    colors = trackifyFieldColors(),
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(stringResource(R.string.summary_status_delivered), fontSize = 14.sp)
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        SheetPillAction("\u2212") { delivered = (delivered - 1).coerceAtLeast(0) }
-                        Text("$delivered", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        SheetPillAction("+") {
-                            delivered += 1
-                            carried = carried.coerceAtLeast(delivered)
-                        }
-                    }
-                }
+                )
                 OutlinedTextField(
                     value = rateText,
                     onValueChange = {

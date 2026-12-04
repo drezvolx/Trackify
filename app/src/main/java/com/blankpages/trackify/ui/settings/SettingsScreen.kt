@@ -253,45 +253,55 @@ fun SettingsScreen(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        MockupStepperRow(
+                        var rateInputText by rememberSaveable(defaultRate) { mutableStateOf(defaultRate.toLong().toString()) }
+                        var bonusInputText by rememberSaveable(defaultBonus) { mutableStateOf(defaultBonus.toLong().toString()) }
+                        var targetInputText by rememberSaveable(targetAmount) { mutableStateOf(targetAmount.toLong().toString()) }
+
+                        SettingInputRow(
                             title = stringResource(R.string.settings_rate_title),
                             subtitle = stringResource(R.string.settings_rate_subtitle),
-                            valueText = rateVal.setIdr(),
-                            onDec = {
-                                rateVal = (rateVal - 100.0).coerceAtLeast(0.0)
-                                onUpdateRate(rateVal)
+                            value = rateInputText,
+                            onValueChange = {
+                                rateInputText = it.filter { c -> c.isDigit() }
+                                val parsed = rateInputText.toDoubleOrNull() ?: 0.0
+                                rateVal = parsed
+                                onUpdateRate(parsed)
                             },
-                            onInc = {
-                                rateVal += 100.0
-                                onUpdateRate(rateVal)
+                            onCommit = {
+                                val parsed = rateInputText.toDoubleOrNull() ?: 0.0
+                                onUpdateRate(parsed)
                             },
                         )
                         HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
-                        MockupStepperRow(
+                        SettingInputRow(
                             title = stringResource(R.string.settings_bonus_title),
                             subtitle = stringResource(R.string.settings_bonus_subtitle),
-                            valueText = bonusVal.setIdr(),
-                            onDec = {
-                                bonusVal = (bonusVal - 1000.0).coerceAtLeast(0.0)
-                                onUpdateBonus(bonusVal)
+                            value = bonusInputText,
+                            onValueChange = {
+                                bonusInputText = it.filter { c -> c.isDigit() }
+                                val parsed = bonusInputText.toDoubleOrNull() ?: 0.0
+                                bonusVal = parsed
+                                onUpdateBonus(parsed)
                             },
-                            onInc = {
-                                bonusVal += 1000.0
-                                onUpdateBonus(bonusVal)
+                            onCommit = {
+                                val parsed = bonusInputText.toDoubleOrNull() ?: 0.0
+                                onUpdateBonus(parsed)
                             },
                         )
                         HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
-                        MockupStepperRow(
+                        SettingInputRow(
                             title = stringResource(R.string.settings_target_title),
                             subtitle = stringResource(R.string.settings_target_subtitle),
-                            valueText = targetVal.setIdr(),
-                            onDec = {
-                                targetVal = (targetVal - 100_000.0).coerceAtLeast(0.0)
-                                onUpdateTarget(targetVal)
+                            value = targetInputText,
+                            onValueChange = {
+                                targetInputText = it.filter { c -> c.isDigit() }
+                                val parsed = targetInputText.toDoubleOrNull() ?: 0.0
+                                targetVal = parsed
+                                onUpdateTarget(parsed)
                             },
-                            onInc = {
-                                targetVal += 100_000.0
-                                onUpdateTarget(targetVal)
+                            onCommit = {
+                                val parsed = targetInputText.toDoubleOrNull() ?: 0.0
+                                onUpdateTarget(parsed)
                             },
                         )
                         HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
@@ -956,8 +966,17 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun MockupStepperRow(title: String, subtitle: String, valueText: String, onDec: () -> Unit, onInc: () -> Unit) {
+private fun SettingInputRow(
+    title: String,
+    subtitle: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    onCommit: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -967,45 +986,22 @@ private fun MockupStepperRow(title: String, subtitle: String, valueText: String,
             Text(title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = scheme.onSurface)
             Text(subtitle, fontSize = 12.sp, color = scheme.onSurfaceVariant)
         }
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(scheme.surfaceVariant)
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(scheme.surface)
-                    .border(1.dp, scheme.outlineVariant, RoundedCornerShape(9.dp))
-                    .clickable(onClick = onDec),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("\u2212", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
-            }
-            Text(
-                text = valueText,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = scheme.onSurface,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(min = 82.dp),
-            )
-            Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(scheme.surface)
-                    .border(1.dp, scheme.outlineVariant, RoundedCornerShape(9.dp))
-                    .clickable(onClick = onInc),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("+", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
-            }
-        }
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(
+                onDone = {
+                    onCommit()
+                    keyboardController?.hide()
+                    focusManager.clearFocus()
+                },
+            ),
+            colors = trackifyFieldColors(),
+            modifier = Modifier.widthIn(max = 120.dp),
+        )
     }
 }
 
