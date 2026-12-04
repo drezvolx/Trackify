@@ -23,12 +23,12 @@
 
     <color name="trackify_transparent">#00000000</color>
 
-    <!-- Dark: background 900/950, surface 850/800, line 700, ink white, secondary 400/500 -->
-    <color name="trackify_background_dark">@color/neutral_900</color>
-    <color name="trackify_background_dark_end">@color/neutral_950</color>
-    <color name="trackify_surface_dark">@color/neutral_850</color>
-    <color name="trackify_raised_dark">@color/neutral_800</color>
-    <color name="trackify_line_dark">@color/neutral_700</color>
+    <!-- Dark: background 950/900, surface 800, raised 700, line 500/700 -->
+    <color name="trackify_background_dark">@color/neutral_950</color>
+    <color name="trackify_background_dark_end">@color/neutral_900</color>
+    <color name="trackify_surface_dark">@color/neutral_800</color>
+    <color name="trackify_raised_dark">@color/neutral_700</color>
+    <color name="trackify_line_dark">@color/neutral_500</color>
     <color name="trackify_ink_dark">@color/neutral_white</color>
     <color name="trackify_mute_dark">@color/neutral_400</color>
     <color name="trackify_segment_dark">@color/neutral_500</color>
