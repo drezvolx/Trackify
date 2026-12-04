@@ -1060,7 +1060,7 @@ fun AuthorProfileCard(
                         modifier = Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF22C55E)),
+                            .background(Color.Gray),
                     )
                     Text(
                         "Available for Open Source",

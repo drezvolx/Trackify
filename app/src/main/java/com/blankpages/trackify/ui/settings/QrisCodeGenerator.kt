@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -36,16 +37,17 @@ fun QrisPaymentCard(
     merchantName: String = "Trackify Dev (Drezvolx)",
     nmid: String = "NMID: ID1020261984712",
 ) {
-    val qrisRed = Color(0xFFED1C24)
+    val scheme = MaterialTheme.colorScheme
+    val qrisRed = scheme.primary
     val cardBackground = Color.White
-    val qrDark = Color(0xFF000000)
+    val qrDark = Color.Black
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(cardBackground)
-            .border(1.5.dp, Color(0xFFE0E0E0), RoundedCornerShape(16.dp))
+            .border(1.5.dp, Color.LightGray, RoundedCornerShape(16.dp))
             .padding(16.dp),
     ) {
         Column(
