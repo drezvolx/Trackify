@@ -2,9 +2,9 @@ package com.blankpages.trackify
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
@@ -143,144 +143,144 @@ class MainActivity : ComponentActivity() {
                         },
                     )
                 } else {
-                val stateHolder = rememberSaveableStateHolder()
-                val scheme = MaterialTheme.colorScheme
-                val navController = rememberNavController()
-                val navBackStackEntry by navController.currentBackStackEntryAsState()
-                val currentRoute = navBackStackEntry?.destination?.route
-                val currentTab = currentRoute?.let { route -> TrackifyTab.entries.firstOrNull { it.name == route } }
-                    ?: TrackifyTab.HOME
+                    val stateHolder = rememberSaveableStateHolder()
+                    val scheme = MaterialTheme.colorScheme
+                    val navController = rememberNavController()
+                    val navBackStackEntry by navController.currentBackStackEntryAsState()
+                    val currentRoute = navBackStackEntry?.destination?.route
+                    val currentTab = currentRoute?.let { route -> TrackifyTab.entries.firstOrNull { it.name == route } }
+                        ?: TrackifyTab.HOME
 
-                var inSettings by rememberSaveable { mutableStateOf(false) }
-                var scrollToTopTick by remember { mutableStateOf(0) }
+                    var inSettings by rememberSaveable { mutableStateOf(false) }
+                    var scrollToTopTick by remember { mutableStateOf(0) }
 
-                fun navigateToTab(tab: TrackifyTab) = TrackifyNavigator.navigateToTab(navController, tab)
-                fun scrollToTop(tab: TrackifyTab) {
-                    scrollToTopTick += 1
-                }
+                    fun navigateToTab(tab: TrackifyTab) = TrackifyNavigator.navigateToTab(navController, tab)
+                    fun scrollToTop(tab: TrackifyTab) {
+                        scrollToTopTick += 1
+                    }
 
-                BackHandler(inSettings) {
-                    inSettings = false
-                }
-                BackHandler(!inSettings && currentTab != TrackifyTab.HOME) {
-                    TrackifyNavigator.navigateToTab(navController, TrackifyTab.HOME)
-                }
+                    BackHandler(inSettings) {
+                        inSettings = false
+                    }
+                    BackHandler(!inSettings && currentTab != TrackifyTab.HOME) {
+                        TrackifyNavigator.navigateToTab(navController, TrackifyTab.HOME)
+                    }
 
-                PinnedBottomScaffold(
-                    // Insets > Edge-to-edge; screens handle top inset so blur can draw behind status bar.
-                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                    bottomBar = {
-                        if (!inSettings) {
-                            val isWide = LocalConfiguration.current.screenWidthDp >= 600
-                            val onSelect: (TrackifyTab) -> Unit = { tab ->
-                                TrackifyNavigator.onTabTapped(
-                                    navController = navController,
-                                    tab = tab,
-                                    isSelected = tab == currentTab,
-                                    scrollToTop = { scrollToTop(tab) },
-                                )
+                    PinnedBottomScaffold(
+                        // Insets > Edge-to-edge; screens handle top inset so blur can draw behind status bar.
+                        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                        bottomBar = {
+                            if (!inSettings) {
+                                val isWide = LocalConfiguration.current.screenWidthDp >= 600
+                                val onSelect: (TrackifyTab) -> Unit = { tab ->
+                                    TrackifyNavigator.onTabTapped(
+                                        navController = navController,
+                                        tab = tab,
+                                        isSelected = tab == currentTab,
+                                        scrollToTop = { scrollToTop(tab) },
+                                    )
+                                }
+                                if (isWide) {
+                                    WideBar(
+                                        currentTab = currentTab,
+                                        onSelectTab = onSelect,
+                                        onReselect = { scrollToTop(it) },
+                                    )
+                                } else {
+                                    FrostedBottomBar(
+                                        currentTab = currentTab,
+                                        onSelectTab = onSelect,
+                                        onReselect = { scrollToTop(it) },
+                                    )
+                                }
                             }
-                            if (isWide) {
-                                WideBar(
-                                    currentTab = currentTab,
-                                    onSelectTab = onSelect,
-                                    onReselect = { scrollToTop(it) },
+                        },
+                    ) { padding ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(
+                                    start = padding.calculateStartPadding(LocalLayoutDirection.current),
+                                    top = padding.calculateTopPadding(),
+                                    end = padding.calculateEndPadding(LocalLayoutDirection.current),
+                                ),
+                        ) {
+                            if (inSettings) {
+                                val breakdown = com.blankpages.trackify.domain.TrackifyEngine.computePeriodBreakdown(
+                                    state.currentMonthLogs,
+                                    state.currentMonthSummary.totalWorkingDays,
+                                )
+                                val period1Amount = breakdown.p1NetIncome * 0.5
+                                val period2Amount = breakdown.p2NetIncome + (breakdown.p1NetIncome * 0.5)
+                                SettingsScreen(
+                                    defaultRate = state.defaultRate,
+                                    defaultBonus = state.settings.defaultBonus,
+                                    targetAmount = state.settings.targetAmount,
+                                    monthlyIncome = state.currentMonthSummary.totalNetIncome,
+                                    period1Amount = period1Amount,
+                                    period2Amount = period2Amount,
+                                    dailyReminderEnabled = state.settings.dailyReminderEnabled,
+                                    updateNotificationsEnabled = state.settings.updateNotificationsEnabled,
+                                    autoBackupEnabled = state.settings.autoBackupEnabled,
+                                    autoBackupStatus = state.settings.autoBackupStatus,
+                                    wageMode = state.settings.wageMode,
+                                    flatDailyAmount = state.settings.flatDailyAmount,
+                                    wagePeriod = state.settings.wagePeriod,
+                                    paydayDate = state.settings.paydayDate,
+                                    reminderTime = state.settings.reminderTime,
+                                    lastBackupTimestamp = state.settings.lastBackupTimestamp,
+                                    appVersion = appVersion,
+                                    onBack = {
+                                        inSettings = false
+                                    },
+                                    onUpdateRate = vm::updateDefaultRate,
+                                    onUpdateBonus = vm::updateDefaultBonus,
+                                    onUpdateTarget = vm::updateTargetAmount,
+                                    onToggleReminder = vm::setDailyReminder,
+                                    onToggleUpdateNotifications = vm::setUpdateNotificationsEnabled,
+                                    onToggleAutoBackup = vm::setAutoBackupEnabled,
+                                    onUpdateWageMode = vm::updateWageMode,
+                                    onUpdateFlatDailyAmount = vm::updateFlatDailyAmount,
+                                    onUpdateWagePeriod = vm::updateWagePeriod,
+                                    onUpdatePaydayDate = vm::updatePaydayDate,
+                                    onUpdateReminderTime = vm::updateReminderTime,
+                                    onExportCsv = vm::exportCsvForMonth,
+                                    onBackupData = vm::exportBackup,
+                                    onRestoreData = vm::importBackup,
+                                    courierName = state.settings.courierName,
+                                    logisticsProvider = state.settings.logisticsProvider,
+                                    onUpdateCourierProfile = vm::updateCourierProfile,
+                                    onClearPhotoCache = vm::clearUnusedPhotoCache,
+                                    onResetData = {
+                                        vm.resetAllData { result ->
+                                            Toast.makeText(
+                                                this@MainActivity,
+                                                result.message(this@MainActivity),
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
+                                        }
+                                    },
                                 )
                             } else {
-                                FrostedBottomBar(
-                                    currentTab = currentTab,
-                                    onSelectTab = onSelect,
-                                    onReselect = { scrollToTop(it) },
-                                )
-                            }
-                        }
-                    },
-                ) { padding ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(
-                                start = padding.calculateStartPadding(LocalLayoutDirection.current),
-                                top = padding.calculateTopPadding(),
-                                end = padding.calculateEndPadding(LocalLayoutDirection.current),
-                            ),
-                    ) {
-                        if (inSettings) {
-                            val breakdown = com.blankpages.trackify.domain.TrackifyEngine.computePeriodBreakdown(
-                                state.currentMonthLogs,
-                                state.currentMonthSummary.totalWorkingDays,
-                            )
-                            val period1Amount = breakdown.p1NetIncome * 0.5
-                            val period2Amount = breakdown.p2NetIncome + (breakdown.p1NetIncome * 0.5)
-                            SettingsScreen(
-                                defaultRate = state.defaultRate,
-                                defaultBonus = state.settings.defaultBonus,
-                                targetAmount = state.settings.targetAmount,
-                                monthlyIncome = state.currentMonthSummary.totalNetIncome,
-                                period1Amount = period1Amount,
-                                period2Amount = period2Amount,
-                                dailyReminderEnabled = state.settings.dailyReminderEnabled,
-                                updateNotificationsEnabled = state.settings.updateNotificationsEnabled,
-                                autoBackupEnabled = state.settings.autoBackupEnabled,
-                                autoBackupStatus = state.settings.autoBackupStatus,
-                                wageMode = state.settings.wageMode,
-                                flatDailyAmount = state.settings.flatDailyAmount,
-                                wagePeriod = state.settings.wagePeriod,
-                                paydayDate = state.settings.paydayDate,
-                                reminderTime = state.settings.reminderTime,
-                                lastBackupTimestamp = state.settings.lastBackupTimestamp,
-                                appVersion = appVersion,
-                                onBack = {
-                                    inSettings = false
-                                },
-                                onUpdateRate = vm::updateDefaultRate,
-                                onUpdateBonus = vm::updateDefaultBonus,
-                                onUpdateTarget = vm::updateTargetAmount,
-                                onToggleReminder = vm::setDailyReminder,
-                                onToggleUpdateNotifications = vm::setUpdateNotificationsEnabled,
-                                onToggleAutoBackup = vm::setAutoBackupEnabled,
-                                onUpdateWageMode = vm::updateWageMode,
-                                onUpdateFlatDailyAmount = vm::updateFlatDailyAmount,
-                                onUpdateWagePeriod = vm::updateWagePeriod,
-                                onUpdatePaydayDate = vm::updatePaydayDate,
-                                onUpdateReminderTime = vm::updateReminderTime,
-                                onExportCsv = vm::exportCsvForMonth,
-                                onBackupData = vm::exportBackup,
-                                onRestoreData = vm::importBackup,
-                                courierName = state.settings.courierName,
-                                logisticsProvider = state.settings.logisticsProvider,
-                                onUpdateCourierProfile = vm::updateCourierProfile,
-                                onClearPhotoCache = vm::clearUnusedPhotoCache,
-                                onResetData = {
-                                    vm.resetAllData { result ->
-                                        Toast.makeText(
-                                            this@MainActivity,
-                                            result.message(this@MainActivity),
-                                            Toast.LENGTH_SHORT,
-                                        ).show()
-                                    }
-                                },
-                            )
-                        } else {
-                            NavHost(navController = navController, startDestination = TrackifyTab.HOME.name) {
-                                for (tab in TrackifyTab.entries) {
-                                    composable(tab.name) {
-                                        stateHolder.SaveableStateProvider(tab.name) {
-                                            TabContent(
-                                                tab = tab,
-                                                state = state,
-                                                onOpenSettings = { inSettings = true },
-                                                onNavigateTab = ::navigateToTab,
-                                                vm = vm,
-                                                appVersion = appVersion,
-                                            )
+                                NavHost(navController = navController, startDestination = TrackifyTab.HOME.name) {
+                                    for (tab in TrackifyTab.entries) {
+                                        composable(tab.name) {
+                                            stateHolder.SaveableStateProvider(tab.name) {
+                                                TabContent(
+                                                    tab = tab,
+                                                    state = state,
+                                                    onOpenSettings = { inSettings = true },
+                                                    onNavigateTab = ::navigateToTab,
+                                                    vm = vm,
+                                                    appVersion = appVersion,
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
                     }
-                }
                 }
             }
         }

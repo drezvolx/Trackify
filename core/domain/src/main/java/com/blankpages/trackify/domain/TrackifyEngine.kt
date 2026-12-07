@@ -100,15 +100,18 @@ object TrackifyEngine {
         val rust = TrackifyRustBridge.evalValue(
             "gross_income_of",
             org.json.JSONObject()
-                .put("log", org.json.JSONObject()
-                    .put("date", log.date)
-                    .put("is_working_day", log.isWorkingDay)
-                    .put("packages_carried", log.packagesCarried)
-                    .put("packages_delivered", log.packagesDelivered)
-                    .put("rate_per_package", log.ratePerPackage)
-                    .put("bonus", log.bonus)
-                    .put("expense", log.expense)
-                    .put("notes", log.notes))
+                .put(
+                    "log",
+                    org.json.JSONObject()
+                        .put("date", log.date)
+                        .put("is_working_day", log.isWorkingDay)
+                        .put("packages_carried", log.packagesCarried)
+                        .put("packages_delivered", log.packagesDelivered)
+                        .put("rate_per_package", log.ratePerPackage)
+                        .put("bonus", log.bonus)
+                        .put("expense", log.expense)
+                        .put("notes", log.notes),
+                )
                 .put("mode", "PER_PACKAGE")
                 .put("flatDailyAmount", 0.0),
         )
@@ -121,35 +124,63 @@ object TrackifyEngine {
     fun buildMonthlyChart(month: YearMonth, logs: List<DailyLog>): MonthlyChartSummary {
         val arr = org.json.JSONArray()
         for (l in logs) {
-            arr.put(org.json.JSONObject().put("date", l.date).put("is_working_day", l.isWorkingDay).put("packages_carried", l.packagesCarried).put("packages_delivered", l.packagesDelivered).put("rate_per_package", l.ratePerPackage).put("bonus", l.bonus).put("expense", l.expense).put("notes", l.notes))
+            arr.put(
+                org.json.JSONObject().put(
+                    "date",
+                    l.date,
+                ).put(
+                    "is_working_day",
+                    l.isWorkingDay,
+                ).put(
+                    "packages_carried",
+                    l.packagesCarried,
+                ).put(
+                    "packages_delivered",
+                    l.packagesDelivered,
+                ).put(
+                    "rate_per_package",
+                    l.ratePerPackage,
+                ).put("bonus", l.bonus).put("expense", l.expense).put("notes", l.notes),
+            )
         }
-        val rust = TrackifyRustBridge.evalValue("build_monthly_chart", org.json.JSONObject().put("year", month.year).put("month", month.monthValue).put("logs", arr))
+        val rust = TrackifyRustBridge.evalValue(
+            "build_monthly_chart",
+            org.json.JSONObject().put("year", month.year).put("month", month.monthValue).put("logs", arr),
+        )
         if (rust is JSONObject) {
             val barsArr = rust.optJSONArray("bars")
-            val bars = if (barsArr == null) emptyList() else List(barsArr.length()) { i ->
-                val o = barsArr.getJSONObject(i)
-                DailyChartBar(
-                    day = o.optInt("day"),
-                    dateStr = o.optString("date_str"),
-                    delivered = o.optInt("delivered"),
-                    carried = o.optInt("carried"),
-                    expense = o.optDouble("expense"),
-                    netIncome = o.optDouble("net_income"),
-                    isWorkingDay = o.optBoolean("is_working_day"),
-                    hasLog = o.optBoolean("has_log"),
-                )
+            val bars = if (barsArr == null) {
+                emptyList()
+            } else {
+                List(barsArr.length()) { i ->
+                    val o = barsArr.getJSONObject(i)
+                    DailyChartBar(
+                        day = o.optInt("day"),
+                        dateStr = o.optString("date_str"),
+                        delivered = o.optInt("delivered"),
+                        carried = o.optInt("carried"),
+                        expense = o.optDouble("expense"),
+                        netIncome = o.optDouble("net_income"),
+                        isWorkingDay = o.optBoolean("is_working_day"),
+                        hasLog = o.optBoolean("has_log"),
+                    )
+                }
             }
             val bestObj = rust.optJSONObject("best_day")
-            val best = if (bestObj == null) null else DailyChartBar(
-                day = bestObj.optInt("day"),
-                dateStr = bestObj.optString("date_str"),
-                delivered = bestObj.optInt("delivered"),
-                carried = bestObj.optInt("carried"),
-                expense = bestObj.optDouble("expense"),
-                netIncome = bestObj.optDouble("net_income"),
-                isWorkingDay = bestObj.optBoolean("is_working_day"),
-                hasLog = bestObj.optBoolean("has_log"),
-            )
+            val best = if (bestObj == null) {
+                null
+            } else {
+                DailyChartBar(
+                    day = bestObj.optInt("day"),
+                    dateStr = bestObj.optString("date_str"),
+                    delivered = bestObj.optInt("delivered"),
+                    carried = bestObj.optInt("carried"),
+                    expense = bestObj.optDouble("expense"),
+                    netIncome = bestObj.optDouble("net_income"),
+                    isWorkingDay = bestObj.optBoolean("is_working_day"),
+                    hasLog = bestObj.optBoolean("has_log"),
+                )
+            }
             return MonthlyChartSummary(
                 bars = bars,
                 maxDelivered = rust.optInt("max_delivered"),
@@ -214,9 +245,29 @@ object TrackifyEngine {
     fun computePeriodBreakdown(logs: List<DailyLog>, workDays: Int): PeriodBreakdown {
         val arr = org.json.JSONArray()
         for (l in logs) {
-            arr.put(org.json.JSONObject().put("date", l.date).put("is_working_day", l.isWorkingDay).put("packages_carried", l.packagesCarried).put("packages_delivered", l.packagesDelivered).put("rate_per_package", l.ratePerPackage).put("bonus", l.bonus).put("expense", l.expense).put("notes", l.notes))
+            arr.put(
+                org.json.JSONObject().put(
+                    "date",
+                    l.date,
+                ).put(
+                    "is_working_day",
+                    l.isWorkingDay,
+                ).put(
+                    "packages_carried",
+                    l.packagesCarried,
+                ).put(
+                    "packages_delivered",
+                    l.packagesDelivered,
+                ).put(
+                    "rate_per_package",
+                    l.ratePerPackage,
+                ).put("bonus", l.bonus).put("expense", l.expense).put("notes", l.notes),
+            )
         }
-        val rust = TrackifyRustBridge.evalValue("period_breakdown", org.json.JSONObject().put("logs", arr).put("workDays", workDays))
+        val rust = TrackifyRustBridge.evalValue(
+            "period_breakdown",
+            org.json.JSONObject().put("logs", arr).put("workDays", workDays),
+        )
         if (rust is JSONObject) {
             return PeriodBreakdown(
                 p1WorkDays = rust.optInt("p1_work_days", 0),
@@ -326,24 +377,26 @@ object TrackifyEngine {
                 .put("totalDelivered", summary.totalDelivered)
                 .put("totalNetIncome", summary.totalNetIncome)
                 .put("earnedBonus", tieredBonus.earnedBonus)
-                .put("breakdown", org.json.JSONObject()
-                    .put("p1WorkDays", breakdown.p1WorkDays)
-                    .put("p1Delivered", breakdown.p1Delivered)
-                    .put("p1GrossIncome", breakdown.p1GrossIncome)
-                    .put("p1Expense", breakdown.p1Expense)
-                    .put("p1NetIncome", breakdown.p1NetIncome)
-                    .put("p1HalfPayout", breakdown.p1HalfPayout)
-                    .put("p1HalfCarryover", breakdown.p1HalfCarryover)
-                    .put("p2WorkDays", breakdown.p2WorkDays)
-                    .put("p2Delivered", breakdown.p2Delivered)
-                    .put("p2GrossIncome", breakdown.p2GrossIncome)
-                    .put("p2Expense", breakdown.p2Expense)
-                    .put("p2NetIncome", breakdown.p2NetIncome)
-                    .put("p2TotalPayout", breakdown.p2TotalPayout)
-                    .put("avgDeliveredPerWorkDay", breakdown.avgDeliveredPerWorkDay)
-                    .put("deliveryEfficiencyPct", breakdown.deliveryEfficiencyPct)
-                    .put("periodDiffPackages", breakdown.periodDiffPackages)
-                )
+                .put(
+                    "breakdown",
+                    org.json.JSONObject()
+                        .put("p1WorkDays", breakdown.p1WorkDays)
+                        .put("p1Delivered", breakdown.p1Delivered)
+                        .put("p1GrossIncome", breakdown.p1GrossIncome)
+                        .put("p1Expense", breakdown.p1Expense)
+                        .put("p1NetIncome", breakdown.p1NetIncome)
+                        .put("p1HalfPayout", breakdown.p1HalfPayout)
+                        .put("p1HalfCarryover", breakdown.p1HalfCarryover)
+                        .put("p2WorkDays", breakdown.p2WorkDays)
+                        .put("p2Delivered", breakdown.p2Delivered)
+                        .put("p2GrossIncome", breakdown.p2GrossIncome)
+                        .put("p2Expense", breakdown.p2Expense)
+                        .put("p2NetIncome", breakdown.p2NetIncome)
+                        .put("p2TotalPayout", breakdown.p2TotalPayout)
+                        .put("avgDeliveredPerWorkDay", breakdown.avgDeliveredPerWorkDay)
+                        .put("deliveryEfficiencyPct", breakdown.deliveryEfficiencyPct)
+                        .put("periodDiffPackages", breakdown.periodDiffPackages),
+                ),
         )
         if (rust is String) return rust
         return buildString(448) {
@@ -393,7 +446,9 @@ object TrackifyEngine {
         val rust = TrackifyRustBridge.evalValue("to_csv_report", org.json.JSONObject().put("logs", arr))
         if (rust is String) return rust
         return buildString(logs.size * 96 + 192) {
-            appendLine("Tanggal,Status,Paket_Dibawa,Paket_Terkirim,Sisa_Paket,Tarif_Satuan,Bonus,Pendapatan_Kotor,Potongan,Pendapatan_Bersih,Catatan")
+            appendLine(
+                "Tanggal,Status,Paket_Dibawa,Paket_Terkirim,Sisa_Paket,Tarif_Satuan,Bonus,Pendapatan_Kotor,Potongan,Pendapatan_Bersih,Catatan",
+            )
             var sumCarried = 0
             var sumDelivered = 0
             var sumRemaining = 0
@@ -413,9 +468,13 @@ object TrackifyEngine {
                 sumGross += gross.toInt()
                 sumExpense += l.expense.toInt()
                 sumNet += l.netIncome.toInt()
-                appendLine("${l.date},$status,${l.safeCarried},${l.safeDelivered},${l.remainingPackages},${l.ratePerPackage.toInt()},${l.bonus.toInt()},${gross.toInt()},${l.expense.toInt()},${l.netIncome.toInt()},\"$cleanNotes\"")
+                appendLine(
+                    "${l.date},$status,${l.safeCarried},${l.safeDelivered},${l.remainingPackages},${l.ratePerPackage.toInt()},${l.bonus.toInt()},${gross.toInt()},${l.expense.toInt()},${l.netIncome.toInt()},\"$cleanNotes\"",
+                )
             }
-            appendLine("TOTAL_BULAN,-,$sumCarried,$sumDelivered,$sumRemaining,-,$sumBonus,$sumGross,$sumExpense,$sumNet,\"\"")
+            appendLine(
+                "TOTAL_BULAN,-,$sumCarried,$sumDelivered,$sumRemaining,-,$sumBonus,$sumGross,$sumExpense,$sumNet,\"\"",
+            )
         }
     }
 
@@ -499,7 +558,15 @@ object TrackifyEngine {
         if (items.isEmpty()) return emptyList()
         val arr = org.json.JSONArray()
         for (loc in items) {
-            arr.put(org.json.JSONObject().put("id", loc.id).put("customerName", loc.customerName).put("landmarkNote", loc.landmarkNote).put("latitude", loc.latitude).put("longitude", loc.longitude))
+            arr.put(
+                org.json.JSONObject().put(
+                    "id",
+                    loc.id,
+                ).put(
+                    "customerName",
+                    loc.customerName,
+                ).put("landmarkNote", loc.landmarkNote).put("latitude", loc.latitude).put("longitude", loc.longitude),
+            )
         }
         val favArr = org.json.JSONArray()
         for (id in favoriteIds) favArr.put(id)
@@ -513,7 +580,13 @@ object TrackifyEngine {
                 val o = rust.optJSONObject(i) ?: continue
                 val idx = o.optInt("index", -1)
                 if (idx !in items.indices) continue
-                val dist = if (o.has("distanceMeters") && !o.isNull("distanceMeters")) o.optDouble("distanceMeters") else null
+                val dist = if (o.has("distanceMeters") &&
+                    !o.isNull("distanceMeters")
+                ) {
+                    o.optDouble("distanceMeters")
+                } else {
+                    null
+                }
                 out.add(items[idx] to dist)
             }
             return out
@@ -554,11 +627,28 @@ object TrackifyEngine {
         if (items.isEmpty()) return emptyList()
         val notesArr = org.json.JSONArray()
         for (n in items) {
-            notesArr.put(org.json.JSONObject().put("id", n.id).put("title", n.title).put("content", n.content).put("isPinned", n.isPinned).put("isResolved", n.isResolved).put("linkedLocationId", n.linkedLocationId ?: JSONObject.NULL))
+            notesArr.put(
+                org.json.JSONObject().put(
+                    "id",
+                    n.id,
+                ).put(
+                    "title",
+                    n.title,
+                ).put("content", n.content).put("isPinned", n.isPinned).put("isResolved", n.isResolved).put(
+                    "linkedLocationId",
+                    n.linkedLocationId ?: JSONObject.NULL,
+                ),
+            )
         }
         val locNames = org.json.JSONObject()
         for (l in locations) locNames.put(l.id.toString(), l.customerName)
-        val rust = TrackifyRustBridge.evalValue("filter_notes", org.json.JSONObject().put("notes", notesArr).put("query", query).put("filterMode", filterMode).put("locationNames", locNames))
+        val rust = TrackifyRustBridge.evalValue(
+            "filter_notes",
+            org.json.JSONObject().put(
+                "notes",
+                notesArr,
+            ).put("query", query).put("filterMode", filterMode).put("locationNames", locNames),
+        )
         if (rust is org.json.JSONArray) {
             val out = ArrayList<CourierNote>(rust.length())
             for (i in 0 until rust.length()) {
@@ -590,7 +680,10 @@ object TrackifyEngine {
     }
 
     fun encodeBackup(today: String, payload: BackupPayload): EngineResult<String> {
-        val rust = TrackifyRustBridge.evalValue("encode_backup", org.json.JSONObject().put("today", today).put("payload", backupPayloadToJson(payload)))
+        val rust = TrackifyRustBridge.evalValue(
+            "encode_backup",
+            org.json.JSONObject().put("today", today).put("payload", backupPayloadToJson(payload)),
+        )
         if (rust is String && rust.contains("\"app\"")) return EngineResult.Ok(rust)
         return runCatching {
             JSONObject().apply {
@@ -684,8 +777,6 @@ object TrackifyEngine {
         )
     }
 
-
-
     private fun backupPayloadFromJson(root: JSONObject, fallbackDate: String): BackupPayload {
         val logs = root.optJSONArray("logs").mapObjects { o ->
             DailyLog(
@@ -716,7 +807,8 @@ object TrackifyEngine {
                 for (i in 0 until arr.length()) {
                     val p = arr.optString(i).trim()
                     if (p.isEmpty()) continue
-                    notePhotos += NotePhoto(noteId = noteId, path = p, sortOrder = notePhotos.count { it.noteId == noteId })
+                    notePhotos +=
+                        NotePhoto(noteId = noteId, path = p, sortOrder = notePhotos.count { it.noteId == noteId })
                 }
             }
             CourierNote(
@@ -735,162 +827,195 @@ object TrackifyEngine {
             defaultBonus = s.optDouble("defaultBonus", 0.0).coerceAtLeast(0.0),
             targetAmount = s.optDouble("targetAmount", 3_600_000.0).coerceAtLeast(0.0),
             dailyReminderEnabled = s.optBoolean("dailyReminderEnabled", true),
-            wageMode = runCatching { WageMode.valueOf(s.optString("wageMode", WageMode.PER_PACKAGE.name)) }.getOrDefault(WageMode.PER_PACKAGE),
+            wageMode = runCatching {
+                WageMode.valueOf(s.optString("wageMode", WageMode.PER_PACKAGE.name))
+            }.getOrDefault(WageMode.PER_PACKAGE),
             flatDailyAmount = s.optDouble("flatDailyAmount", 2_500.0).coerceAtLeast(0.0),
-            wagePeriod = runCatching { WagePeriod.valueOf(s.optString("wagePeriod", WagePeriod.MONTHLY.name)) }.getOrDefault(WagePeriod.MONTHLY),
+            wagePeriod = runCatching {
+                WagePeriod.valueOf(s.optString("wagePeriod", WagePeriod.MONTHLY.name))
+            }.getOrDefault(WagePeriod.MONTHLY),
             paydayDate = s.optInt("paydayDate", 25).coerceIn(1, 31),
-            reminderTime = ReminderTime.of(s.optInt("reminderHour", ReminderTime.DEFAULT.hour), s.optInt("reminderMinute", ReminderTime.DEFAULT.minute)),
+            reminderTime = ReminderTime.of(
+                s.optInt("reminderHour", ReminderTime.DEFAULT.hour),
+                s.optInt("reminderMinute", ReminderTime.DEFAULT.minute),
+            ),
         )
         return BackupPayload(logs, locs, notes, settings, notePhotos)
     }
     private fun backupPayloadToJson(payload: BackupPayload): JSONObject {
         val photosByNote = payload.notePhotos.groupBy { it.noteId }
         return JSONObject().apply {
-            put("settings", JSONObject().apply {
-                put("defaultRate", payload.settings.defaultRate)
-                put("defaultBonus", payload.settings.defaultBonus)
-                put("targetAmount", payload.settings.targetAmount)
-                put("dailyReminderEnabled", payload.settings.dailyReminderEnabled)
-                put("wageMode", payload.settings.wageMode.name)
-                put("flatDailyAmount", payload.settings.flatDailyAmount)
-                put("wagePeriod", payload.settings.wagePeriod.name)
-                put("paydayDate", payload.settings.paydayDate)
-                put("reminderHour", payload.settings.reminderTime.hour)
-                put("reminderMinute", payload.settings.reminderTime.minute)
-            })
-            put("logs", JSONArray().apply {
-                payload.logs.forEach { rawLog ->
-                    val l = rawLog.sanitized()
-                    put(JSONObject().apply {
-                        put("date", l.date)
-                        put("isWorkingDay", l.isWorkingDay)
-                        put("packagesCarried", l.packagesCarried)
-                        put("packagesDelivered", l.packagesDelivered)
-                        put("ratePerPackage", l.ratePerPackage)
-                        put("bonus", l.bonus)
-                        put("expense", l.expense)
-                        put("notes", l.notes)
-                    })
-                }
-            })
-            put("locations", JSONArray().apply {
-                payload.locations.forEach { loc ->
-                    put(JSONObject().apply {
-                        put("id", loc.id)
-                        put("customerName", loc.customerName)
-                        put("landmarkNote", loc.landmarkNote)
-                        put("latitude", loc.latitude)
-                        put("longitude", loc.longitude)
-                        put("photoPath", loc.photoPath)
-                    })
-                }
-            })
-            put("notes", JSONArray().apply {
-                payload.notes.forEach { n ->
-                    put(JSONObject().apply {
-                        put("id", n.id)
-                        put("title", n.title)
-                        put("content", n.content)
-                        put("isPinned", n.isPinned)
-                        put("updatedAt", n.updatedAt)
-                        put("linkedLocationId", n.linkedLocationId ?: JSONObject.NULL)
-                        put("isResolved", n.isResolved)
-                        put("photos", JSONArray().apply {
-                            photosByNote[n.id].orEmpty().sortedBy { it.sortOrder }.take(5).forEach { put(it.path) }
-                        })
-                    })
-                }
-            })
+            put(
+                "settings",
+                JSONObject().apply {
+                    put("defaultRate", payload.settings.defaultRate)
+                    put("defaultBonus", payload.settings.defaultBonus)
+                    put("targetAmount", payload.settings.targetAmount)
+                    put("dailyReminderEnabled", payload.settings.dailyReminderEnabled)
+                    put("wageMode", payload.settings.wageMode.name)
+                    put("flatDailyAmount", payload.settings.flatDailyAmount)
+                    put("wagePeriod", payload.settings.wagePeriod.name)
+                    put("paydayDate", payload.settings.paydayDate)
+                    put("reminderHour", payload.settings.reminderTime.hour)
+                    put("reminderMinute", payload.settings.reminderTime.minute)
+                },
+            )
+            put(
+                "logs",
+                JSONArray().apply {
+                    payload.logs.forEach { rawLog ->
+                        val l = rawLog.sanitized()
+                        put(
+                            JSONObject().apply {
+                                put("date", l.date)
+                                put("isWorkingDay", l.isWorkingDay)
+                                put("packagesCarried", l.packagesCarried)
+                                put("packagesDelivered", l.packagesDelivered)
+                                put("ratePerPackage", l.ratePerPackage)
+                                put("bonus", l.bonus)
+                                put("expense", l.expense)
+                                put("notes", l.notes)
+                            },
+                        )
+                    }
+                },
+            )
+            put(
+                "locations",
+                JSONArray().apply {
+                    payload.locations.forEach { loc ->
+                        put(
+                            JSONObject().apply {
+                                put("id", loc.id)
+                                put("customerName", loc.customerName)
+                                put("landmarkNote", loc.landmarkNote)
+                                put("latitude", loc.latitude)
+                                put("longitude", loc.longitude)
+                                put("photoPath", loc.photoPath)
+                            },
+                        )
+                    }
+                },
+            )
+            put(
+                "notes",
+                JSONArray().apply {
+                    payload.notes.forEach { n ->
+                        put(
+                            JSONObject().apply {
+                                put("id", n.id)
+                                put("title", n.title)
+                                put("content", n.content)
+                                put("isPinned", n.isPinned)
+                                put("updatedAt", n.updatedAt)
+                                put("linkedLocationId", n.linkedLocationId ?: JSONObject.NULL)
+                                put("isResolved", n.isResolved)
+                                put(
+                                    "photos",
+                                    JSONArray().apply {
+                                        photosByNote[n.id].orEmpty().sortedBy {
+                                            it.sortOrder
+                                        }.take(5).forEach { put(it.path) }
+                                    },
+                                )
+                            },
+                        )
+                    }
+                },
+            )
         }
     }
     fun decodeBackup(raw: String, fallbackDate: String): EngineResult<BackupPayload> {
-        val rust = TrackifyRustBridge.evalValue("decode_backup", org.json.JSONObject().put("raw", raw).put("fallbackDate", fallbackDate))
+        val rust = TrackifyRustBridge.evalValue(
+            "decode_backup",
+            org.json.JSONObject().put("raw", raw).put("fallbackDate", fallbackDate),
+        )
         if (rust is JSONObject && rust.has("logs") && rust.has("settings")) {
             val parsed = runCatching { backupPayloadFromJson(rust, fallbackDate) }
             if (parsed.isSuccess) return EngineResult.Ok(parsed.getOrThrow())
         }
         return runCatching {
-        val root = JSONObject(raw)
-        require(root.optString("app") == "Trackify") { "Header file mismatch (not a Trackify backup)" }
+            val root = JSONObject(raw)
+            require(root.optString("app") == "Trackify") { "Header file mismatch (not a Trackify backup)" }
 
-        val logs = root.optJSONArray("daily_logs").mapObjects { o ->
-            val dateStr = o.optString("date").trim()
-            require(dateStr.isNotEmpty()) { "A summary entry has an empty date" }
-            DailyLog(
-                date = dateStr,
-                isWorkingDay = o.optBoolean("isWorkingDay", true),
-                packagesCarried = o.optInt("packagesCarried").coerceAtLeast(0),
-                packagesDelivered = o.optInt("packagesDelivered").coerceAtLeast(0),
-                ratePerPackage = o.optDouble("ratePerPackage", 2500.0).coerceAtLeast(0.0),
-                bonus = o.optDouble("bonus").coerceAtLeast(0.0),
-                expense = o.optDouble("expense").coerceAtLeast(0.0),
-                notes = o.optString("notes"),
-            ).sanitized()
-        }
-        val locs = root.optJSONArray("saved_locations").mapObjects { o ->
-            SavedLocation(
-                id = o.optInt("id"),
-                customerName = o.getString("customerName").trim(),
-                landmarkNote = o.optString("landmarkNote").trim(),
-                latitude = o.getDouble("latitude"),
-                longitude = o.getDouble("longitude"),
-                photoPath = o.optString("photoPath"),
-            )
-        }
-        val notePhotos = mutableListOf<NotePhoto>()
-        val notes = root.optJSONArray("courier_notes").mapObjects { o ->
-            val noteId = o.optInt("id")
-            // Schema 7 and older have no `photos`; the key is optional.
-            o.optJSONArray("photos")?.let { arr ->
-                for (i in 0 until arr.length()) {
-                    val path = arr.optString(i).trim()
-                    if (path.isEmpty()) continue
-                    notePhotos += NotePhoto(
-                        noteId = noteId,
-                        path = path,
-                        sortOrder = notePhotos.count { it.noteId == noteId },
-                    )
-                }
+            val logs = root.optJSONArray("daily_logs").mapObjects { o ->
+                val dateStr = o.optString("date").trim()
+                require(dateStr.isNotEmpty()) { "A summary entry has an empty date" }
+                DailyLog(
+                    date = dateStr,
+                    isWorkingDay = o.optBoolean("isWorkingDay", true),
+                    packagesCarried = o.optInt("packagesCarried").coerceAtLeast(0),
+                    packagesDelivered = o.optInt("packagesDelivered").coerceAtLeast(0),
+                    ratePerPackage = o.optDouble("ratePerPackage", 2500.0).coerceAtLeast(0.0),
+                    bonus = o.optDouble("bonus").coerceAtLeast(0.0),
+                    expense = o.optDouble("expense").coerceAtLeast(0.0),
+                    notes = o.optString("notes"),
+                ).sanitized()
             }
-            CourierNote(
-                id = noteId,
-                title = o.getString("title").trim(),
-                content = o.getString("content").trim(),
-                isPinned = o.optBoolean("isPinned"),
-                updatedAt = o.optString("updatedAt", fallbackDate),
-                linkedLocationId = if (o.isNull("linkedLocationId")) null else o.optInt("linkedLocationId"),
-                isResolved = o.optBoolean("isResolved", false),
-            )
-        }
-        // Legacy backup > Schema 5 has no settings; fall back to defaults.
-        val settingsObj = root.optJSONObject("settings")
-        val settings = if (settingsObj == null) {
-            BackupSettings()
-        } else {
-            BackupSettings(
-                defaultRate = settingsObj.optDouble("defaultRate", 2500.0).coerceAtLeast(0.0),
-                defaultBonus = settingsObj.optDouble("defaultBonus", 0.0).coerceAtLeast(0.0),
-                targetAmount = settingsObj.optDouble("targetAmount", 3_600_000.0).coerceAtLeast(0.0),
-                dailyReminderEnabled = settingsObj.optBoolean("dailyReminderEnabled", true),
-                wageMode = runCatching {
-                    WageMode.valueOf(settingsObj.optString("wageMode", WageMode.PER_PACKAGE.name))
-                }.getOrDefault(WageMode.PER_PACKAGE),
-                flatDailyAmount = settingsObj.optDouble("flatDailyAmount", 2_500.0).coerceAtLeast(0.0),
-                wagePeriod = runCatching {
-                    WagePeriod.valueOf(settingsObj.optString("wagePeriod", WagePeriod.MONTHLY.name))
-                }.getOrDefault(WagePeriod.MONTHLY),
-                paydayDate = settingsObj.optInt("paydayDate", 25).coerceIn(1, 31),
-                reminderTime = ReminderTime.of(
-                    settingsObj.optInt("reminderHour", ReminderTime.DEFAULT.hour),
-                    settingsObj.optInt("reminderMinute", ReminderTime.DEFAULT.minute),
-                ),
-            )
-        }
-        BackupPayload(logs, locs, notes, settings, notePhotos)
-    }.fold(
-        onSuccess = { EngineResult.Ok(it) },
-        onFailure = { EngineResult.Err(it.localizedMessage ?: "Malformed JSON") },
-    )
+            val locs = root.optJSONArray("saved_locations").mapObjects { o ->
+                SavedLocation(
+                    id = o.optInt("id"),
+                    customerName = o.getString("customerName").trim(),
+                    landmarkNote = o.optString("landmarkNote").trim(),
+                    latitude = o.getDouble("latitude"),
+                    longitude = o.getDouble("longitude"),
+                    photoPath = o.optString("photoPath"),
+                )
+            }
+            val notePhotos = mutableListOf<NotePhoto>()
+            val notes = root.optJSONArray("courier_notes").mapObjects { o ->
+                val noteId = o.optInt("id")
+                // Schema 7 and older have no `photos`; the key is optional.
+                o.optJSONArray("photos")?.let { arr ->
+                    for (i in 0 until arr.length()) {
+                        val path = arr.optString(i).trim()
+                        if (path.isEmpty()) continue
+                        notePhotos += NotePhoto(
+                            noteId = noteId,
+                            path = path,
+                            sortOrder = notePhotos.count { it.noteId == noteId },
+                        )
+                    }
+                }
+                CourierNote(
+                    id = noteId,
+                    title = o.getString("title").trim(),
+                    content = o.getString("content").trim(),
+                    isPinned = o.optBoolean("isPinned"),
+                    updatedAt = o.optString("updatedAt", fallbackDate),
+                    linkedLocationId = if (o.isNull("linkedLocationId")) null else o.optInt("linkedLocationId"),
+                    isResolved = o.optBoolean("isResolved", false),
+                )
+            }
+            // Legacy backup > Schema 5 has no settings; fall back to defaults.
+            val settingsObj = root.optJSONObject("settings")
+            val settings = if (settingsObj == null) {
+                BackupSettings()
+            } else {
+                BackupSettings(
+                    defaultRate = settingsObj.optDouble("defaultRate", 2500.0).coerceAtLeast(0.0),
+                    defaultBonus = settingsObj.optDouble("defaultBonus", 0.0).coerceAtLeast(0.0),
+                    targetAmount = settingsObj.optDouble("targetAmount", 3_600_000.0).coerceAtLeast(0.0),
+                    dailyReminderEnabled = settingsObj.optBoolean("dailyReminderEnabled", true),
+                    wageMode = runCatching {
+                        WageMode.valueOf(settingsObj.optString("wageMode", WageMode.PER_PACKAGE.name))
+                    }.getOrDefault(WageMode.PER_PACKAGE),
+                    flatDailyAmount = settingsObj.optDouble("flatDailyAmount", 2_500.0).coerceAtLeast(0.0),
+                    wagePeriod = runCatching {
+                        WagePeriod.valueOf(settingsObj.optString("wagePeriod", WagePeriod.MONTHLY.name))
+                    }.getOrDefault(WagePeriod.MONTHLY),
+                    paydayDate = settingsObj.optInt("paydayDate", 25).coerceIn(1, 31),
+                    reminderTime = ReminderTime.of(
+                        settingsObj.optInt("reminderHour", ReminderTime.DEFAULT.hour),
+                        settingsObj.optInt("reminderMinute", ReminderTime.DEFAULT.minute),
+                    ),
+                )
+            }
+            BackupPayload(logs, locs, notes, settings, notePhotos)
+        }.fold(
+            onSuccess = { EngineResult.Ok(it) },
+            onFailure = { EngineResult.Err(it.localizedMessage ?: "Malformed JSON") },
+        )
     }
 
     private inline fun <T> JSONArray?.mapObjects(transform: (JSONObject) -> T): List<T> =

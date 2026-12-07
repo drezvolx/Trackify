@@ -183,7 +183,9 @@ private val MIGRATION_7_8 = object : Migration(7, 8) {
 
 private val MIGRATION_8_9 = object : Migration(8, 9) {
     override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("CREATE INDEX IF NOT EXISTS `index_courier_notes_isResolved_isPinned` ON `courier_notes` (`isResolved`, `isPinned`)")
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_courier_notes_isResolved_isPinned` ON `courier_notes` (`isResolved`, `isPinned`)",
+        )
     }
 }
 
@@ -223,7 +225,14 @@ abstract class TrackifyDatabase : RoomDatabase() {
                     RoomQueryGuard(PerformanceRuntime.governor),
                     Dispatchers.IO.asExecutor(),
                 )
-                .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+                .addMigrations(
+                    MIGRATION_5_6,
+                    MIGRATION_6_7,
+                    MIGRATION_7_8,
+                    MIGRATION_8_9,
+                    MIGRATION_9_10,
+                    MIGRATION_10_11,
+                )
                 .build()
                 .also { instance = it }
                 .also { Log.d("TrackifyDatabase", "Database initialized") }

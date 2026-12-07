@@ -21,9 +21,15 @@ data class ReminderTime(val hour: Int, val minute: Int) {
 
         /** Safe variant for values from preferences/backup that may be out of range. */
         fun of(hour: Int, minute: Int): ReminderTime {
-            val rust = TrackifyRustBridge.evalValue("reminder_clamped", JSONObject().put("hour", hour).put("minute", minute))
+            val rust = TrackifyRustBridge.evalValue(
+                "reminder_clamped",
+                JSONObject().put("hour", hour).put("minute", minute),
+            )
             if (rust is JSONObject) {
-                return ReminderTime(rust.optInt("hour", hour.coerceIn(0, 23)), rust.optInt("minute", minute.coerceIn(0, 59)))
+                return ReminderTime(
+                    rust.optInt("hour", hour.coerceIn(0, 23)),
+                    rust.optInt("minute", minute.coerceIn(0, 59)),
+                )
             }
             return ReminderTime(hour.coerceIn(0, 23), minute.coerceIn(0, 59))
         }

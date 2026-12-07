@@ -47,8 +47,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -107,11 +107,18 @@ fun OnboardingScreen(
                             .background(scheme.surfaceVariant)
                             .border(1.dp, scheme.outlineVariant, CircleShape)
                             .clickable {
-                                scope.launch { pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0)) }
+                                scope.launch {
+                                    pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0))
+                                }
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(TrackifyIcons.ChevronLeft, contentDescription = "Kembali", tint = scheme.onSurface, modifier = Modifier.size(20.dp))
+                        Icon(
+                            TrackifyIcons.ChevronLeft,
+                            contentDescription = "Kembali",
+                            tint = scheme.onSurface,
+                            modifier = Modifier.size(20.dp),
+                        )
                     }
                 } else {
                     Spacer(modifier = Modifier.size(36.dp))
@@ -123,7 +130,9 @@ fun OnboardingScreen(
                     color = scheme.onSurfaceVariant,
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .clickable(enabled = pagerState.currentPage < 5) { scope.launch { pagerState.animateScrollToPage(5) } }
+                        .clickable(enabled = pagerState.currentPage < 5) {
+                            scope.launch { pagerState.animateScrollToPage(5) }
+                        }
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                 )
             }
@@ -134,30 +143,35 @@ fun OnboardingScreen(
             ) { page ->
                 when (page) {
                     0 -> OnboardIntroPage()
+
                     1 -> FeaturePage(
                         label = "Beranda",
                         title = "Catat paket dan pendapatan",
                         subtitle = "Lihat paket dibawa dan terkirim, pendapatan, serta progres target hari ini.",
                         mock = { HomeMock() },
                     )
+
                     2 -> FeaturePage(
                         label = "Rekap",
                         title = "Rekap tiap bulan",
                         subtitle = "Statistik bulanan, riwayat harian, dan ekspor CSV kapan saja.",
                         mock = { RecapMock() },
                     )
+
                     3 -> FeaturePage(
                         label = "Lokasi",
                         title = "Simpan lokasi pelanggan",
                         subtitle = "Titik GPS, rute di Maps, dan bagikan lokasi dengan sekali ketuk.",
                         mock = { LocationMock() },
                     )
+
                     4 -> FeaturePage(
                         label = "Catatan",
                         title = "Catatan lapangan",
                         subtitle = "Tulis catatan, sematkan yang penting, lalu taut ke lokasi pelanggan.",
                         mock = { NotesMock() },
                     )
+
                     5 -> OnboardSetupPage(
                         courierName = courierName,
                         onCourierName = { courierName = it },
@@ -208,7 +222,17 @@ fun OnboardingScreen(
                     },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) {
-                    Text(if (pagerState.currentPage < 5) "Lanjut" else "Mulai", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (pagerState.currentPage <
+                            5
+                        ) {
+                            "Lanjut"
+                        } else {
+                            "Mulai"
+                        },
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             }
         }
@@ -223,7 +247,10 @@ private fun OnboardIntroPage() {
         verticalArrangement = Arrangement.Center,
     ) {
         val context = LocalContext.current
-        val appIcon = remember(context) { context.packageManager.getApplicationIcon(context.packageName).toBitmap().asImageBitmap() }
+        val appIcon =
+            remember(context) {
+                context.packageManager.getApplicationIcon(context.packageName).toBitmap().asImageBitmap()
+            }
         Box(
             modifier = Modifier.size(120.dp).clip(RoundedCornerShape(32.dp)),
             contentAlignment = Alignment.Center,
@@ -252,12 +279,7 @@ private fun OnboardIntroPage() {
 }
 
 @Composable
-private fun FeaturePage(
-    label: String,
-    title: String,
-    subtitle: String,
-    mock: @Composable () -> Unit,
-) {
+private fun FeaturePage(label: String, title: String, subtitle: String, mock: @Composable () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
@@ -271,10 +293,19 @@ private fun FeaturePage(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(label, fontSize = 12.sp, color = scheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
                     Surface(shape = RoundedCornerShape(999.dp), color = scheme.surfaceVariant) {
-                        Text("Contoh", fontSize = 11.sp, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                        Text(
+                            "Contoh",
+                            fontSize = 11.sp,
+                            color = scheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
                     }
                 }
                 mock()
@@ -291,18 +322,34 @@ private fun FeaturePage(
 @Composable
 private fun MockTabBar(selected: String) {
     val scheme = MaterialTheme.colorScheme
-    val tabs = listOf("Beranda" to TrackifyIcons.Home, "Rekap" to TrackifyIcons.Table, "Lokasi" to TrackifyIcons.MapPin, "Catatan" to TrackifyIcons.PageText)
+    val tabs = listOf(
+        "Beranda" to TrackifyIcons.Home,
+        "Rekap" to TrackifyIcons.Table,
+        "Lokasi" to TrackifyIcons.MapPin,
+        "Catatan" to TrackifyIcons.PageText,
+    )
     Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp)).background(scheme.surfaceVariant).padding(4.dp),
+        modifier = Modifier.fillMaxWidth().clip(
+            RoundedCornerShape(999.dp),
+        ).background(scheme.surfaceVariant).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         tabs.forEach { (name, icon) ->
             val isSel = name == selected
             Box(
-                modifier = Modifier.weight(1f).clip(RoundedCornerShape(999.dp)).background(if (isSel) scheme.onSurface else scheme.surfaceVariant).padding(vertical = 8.dp),
+                modifier = Modifier.weight(
+                    1f,
+                ).clip(
+                    RoundedCornerShape(999.dp),
+                ).background(if (isSel) scheme.onSurface else scheme.surfaceVariant).padding(vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(icon, contentDescription = null, tint = if (isSel) scheme.surface else scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = if (isSel) scheme.surface else scheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
             }
         }
     }
@@ -318,7 +365,11 @@ private fun HomeMock() {
             MockStat("Terkirim", "64", Modifier.weight(1f))
         }
         Surface(shape = RoundedCornerShape(16.dp), color = scheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
-            Row(modifier = Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.padding(14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("Pendapatan hari ini", fontSize = 12.sp, color = scheme.onSurfaceVariant)
                     Text("Rp115.200", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
@@ -340,9 +391,17 @@ private fun RecapMock() {
             MockStat("Hari aktif", "24", Modifier.weight(1f))
         }
         Surface(shape = RoundedCornerShape(16.dp), color = scheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
-            Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+            Row(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
                 listOf(30, 48, 36, 62, 44, 70, 54).forEach { h ->
-                    Box(modifier = Modifier.weight(1f).height(h.dp).clip(RoundedCornerShape(6.dp)).background(scheme.onSurface.copy(alpha = 0.75f)))
+                    Box(
+                        modifier = Modifier.weight(
+                            1f,
+                        ).height(h.dp).clip(RoundedCornerShape(6.dp)).background(scheme.onSurface.copy(alpha = 0.75f)),
+                    )
                 }
             }
         }
@@ -354,11 +413,30 @@ private fun LocationMock() {
     val scheme = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Lokasi", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
-        listOf("Rumah Bu Rina" to "Jl. Melati No. 12", "Warung Pak Dedi" to "Jl. Kenanga No. 7").forEach { (name, addr) ->
-            Surface(shape = RoundedCornerShape(14.dp), color = scheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
-                Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(scheme.surface), contentAlignment = Alignment.Center) {
-                        Icon(TrackifyIcons.MapPin, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(18.dp))
+        listOf(
+            "Rumah Bu Rina" to "Jl. Melati No. 12",
+            "Warung Pak Dedi" to "Jl. Kenanga No. 7",
+        ).forEach { (name, addr) ->
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = scheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(scheme.surface),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            TrackifyIcons.MapPin,
+                            contentDescription = null,
+                            tint = scheme.onSurface,
+                            modifier = Modifier.size(18.dp),
+                        )
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(name, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
@@ -375,8 +453,15 @@ private fun NotesMock() {
     val scheme = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Catatan", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
-        listOf("Titip di satpam" to "Paket A12, rumah pagar hitam", "COD besok" to "Siapkan uang pas").forEach { (title, body) ->
-            Surface(shape = RoundedCornerShape(14.dp), color = scheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
+        listOf(
+            "Titip di satpam" to "Paket A12, rumah pagar hitam",
+            "COD besok" to "Siapkan uang pas",
+        ).forEach { (title, body) ->
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = scheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
                     Text(body, fontSize = 12.sp, color = scheme.onSurfaceVariant)
@@ -401,7 +486,13 @@ private fun MockStat(label: String, value: String, modifier: Modifier = Modifier
 private fun InfoChip(text: String) {
     val scheme = MaterialTheme.colorScheme
     Surface(shape = RoundedCornerShape(999.dp), color = scheme.surfaceVariant) {
-        Text(text, fontSize = 12.sp, color = scheme.onSurface, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp), fontWeight = FontWeight.Medium)
+        Text(
+            text,
+            fontSize = 12.sp,
+            color = scheme.onSurface,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            fontWeight = FontWeight.Medium,
+        )
     }
 }
 
@@ -432,30 +523,106 @@ private fun OnboardSetupPage(
     ) {
         Spacer(modifier = Modifier.height(8.dp))
         Text("Atur dulu", fontSize = 32.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface, lineHeight = 38.sp)
-        Text("Bisa diubah kapan saja di Setelan.", fontSize = 15.sp, color = scheme.onSurfaceVariant, lineHeight = 22.sp)
+        Text(
+            "Bisa diubah kapan saja di Setelan.",
+            fontSize = 15.sp,
+            color = scheme.onSurfaceVariant,
+            lineHeight = 22.sp,
+        )
 
-        Surface(shape = RoundedCornerShape(20.dp), color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant)) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = scheme.surface,
+            border = BorderStroke(1.dp, scheme.outlineVariant),
+        ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(value = courierName, onValueChange = onCourierName, label = { Text("Nama kurir") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = trackifyFieldColors(), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
-                OutlinedTextField(value = logistics, onValueChange = onLogistics, label = { Text("Perusahaan pengiriman") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = trackifyFieldColors(), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
+                OutlinedTextField(
+                    value = courierName,
+                    onValueChange = onCourierName,
+                    label = {
+                        Text("Nama kurir")
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = trackifyFieldColors(),
+                    keyboardOptions = KeyboardOptions(
+                        imeAction = ImeAction.Next,
+                    ),
+                )
+                OutlinedTextField(
+                    value = logistics,
+                    onValueChange = onLogistics,
+                    label = {
+                        Text("Perusahaan pengiriman")
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = trackifyFieldColors(),
+                    keyboardOptions = KeyboardOptions(
+                        imeAction = ImeAction.Next,
+                    ),
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    companies.take(3).forEach { c -> CompanyChip(c, selected = logistics.equals(c, true), onClick = { onLogistics(c) }) }
+                    companies.take(3).forEach { c ->
+                        CompanyChip(c, selected = logistics.equals(c, true), onClick = { onLogistics(c) })
+                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    companies.drop(3).forEach { c -> CompanyChip(c, selected = logistics.equals(c, true), onClick = { onLogistics(c) }) }
+                    companies.drop(3).forEach { c ->
+                        CompanyChip(c, selected = logistics.equals(c, true), onClick = { onLogistics(c) })
+                    }
                 }
             }
         }
 
-        Surface(shape = RoundedCornerShape(20.dp), color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant)) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = scheme.surface,
+            border = BorderStroke(1.dp, scheme.outlineVariant),
+        ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(value = rateText, onValueChange = onRateText, label = { Text("Tarif per paket (Rp)") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = trackifyFieldColors(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next))
-                OutlinedTextField(value = targetText, onValueChange = onTargetText, label = { Text("Target bulanan (Rp)") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = trackifyFieldColors(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { keyboard?.hide(); focusManager.clearFocus() }))
+                OutlinedTextField(
+                    value = rateText,
+                    onValueChange = onRateText,
+                    label = {
+                        Text("Tarif per paket (Rp)")
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = trackifyFieldColors(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next,
+                    ),
+                )
+                OutlinedTextField(
+                    value = targetText,
+                    onValueChange = onTargetText,
+                    label = {
+                        Text("Target bulanan (Rp)")
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = trackifyFieldColors(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = {
+                        keyboard?.hide()
+                        focusManager.clearFocus()
+                    }),
+                )
             }
         }
 
-        Surface(shape = RoundedCornerShape(20.dp), color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant)) {
-            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = scheme.surface,
+            border = BorderStroke(1.dp, scheme.outlineVariant),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("Pengingat harian", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = scheme.onSurface)
                     Text("Bisa diubah nanti di Setelan", fontSize = 12.sp, color = scheme.onSurfaceVariant)
@@ -471,8 +638,17 @@ private fun OnboardSetupPage(
 private fun CompanyChip(text: String, selected: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Box(
-        modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(if (selected) scheme.onSurface else scheme.surfaceVariant).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier = Modifier.clip(
+            RoundedCornerShape(999.dp),
+        ).background(
+            if (selected) scheme.onSurface else scheme.surfaceVariant,
+        ).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        Text(text, fontSize = 13.sp, color = if (selected) scheme.surface else scheme.onSurface, fontWeight = FontWeight.Medium)
+        Text(
+            text,
+            fontSize = 13.sp,
+            color = if (selected) scheme.surface else scheme.onSurface,
+            fontWeight = FontWeight.Medium,
+        )
     }
 }

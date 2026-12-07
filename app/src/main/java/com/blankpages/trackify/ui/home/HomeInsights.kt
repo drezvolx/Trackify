@@ -97,7 +97,11 @@ internal fun HomeInsightsSection(
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         LegendDot(colorAlpha = 1f, label = "Target periode", value = "$targetPct%")
                         LegendDot(colorAlpha = 0.45f, label = "Total 7 hari", value = "$total7 pkt")
-                        LegendDot(colorAlpha = 0.25f, label = "Rata-rata 7 hari", value = String.format(Locale.getDefault(), "%.1f", avg7))
+                        LegendDot(
+                            colorAlpha = 0.25f,
+                            label = "Rata-rata 7 hari",
+                            value = String.format(Locale.getDefault(), "%.1f", avg7),
+                        )
                     }
                 }
                 Canvas(modifier = Modifier.fillMaxWidth().height(84.dp)) {
@@ -122,7 +126,13 @@ internal fun HomeInsightsSection(
                 }
                 Row(modifier = Modifier.fillMaxWidth()) {
                     last7Days.forEach { (_, lbl, _) ->
-                        Text(lbl, fontSize = 11.sp, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                        Text(
+                            lbl,
+                            fontSize = 11.sp,
+                            color = scheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
             }
@@ -138,8 +148,21 @@ internal fun HomeInsightsSection(
                 Text("Riwayat 7 hari", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
                 last7Days.forEach { (date, lbl, value) ->
                     val isBest = bestDay?.first == date && value > 0
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(Modifier.size(7.dp).clip(CircleShape).background(if (value > 0) scheme.onSurface else scheme.outlineVariant))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Box(
+                            Modifier.size(7.dp).clip(CircleShape).background(
+                                if (value >
+                                    0
+                                ) {
+                                    scheme.onSurface
+                                } else {
+                                    scheme.outlineVariant
+                                },
+                            ),
+                        )
                         Text(lbl, fontSize = 12.sp, color = scheme.onSurface, modifier = Modifier.width(36.dp))
                         Box(Modifier.weight(1f).height(6.dp).clip(CircleShape).background(scheme.surfaceVariant)) {
                             Box(
@@ -187,7 +210,13 @@ private fun InsightKpi(label: String, value: String, modifier: Modifier = Modifi
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(value, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
-            Text(label, fontSize = 11.sp, color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                label,
+                fontSize = 11.sp,
+                color = scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -198,8 +227,20 @@ private fun DonutChart(progress: Float, label: String, modifier: Modifier = Modi
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.matchParentSize()) {
             val stroke = 11.dp.toPx()
-            drawArc(color = scheme.surfaceVariant, startAngle = -90f, sweepAngle = 360f, useCenter = false, style = Stroke(width = stroke, cap = StrokeCap.Round))
-            drawArc(color = scheme.onSurface, startAngle = -90f, sweepAngle = 360f * progress, useCenter = false, style = Stroke(width = stroke, cap = StrokeCap.Round))
+            drawArc(
+                color = scheme.surfaceVariant,
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                style = Stroke(width = stroke, cap = StrokeCap.Round),
+            )
+            drawArc(
+                color = scheme.onSurface,
+                startAngle = -90f,
+                sweepAngle = 360f * progress,
+                useCenter = false,
+                style = Stroke(width = stroke, cap = StrokeCap.Round),
+            )
         }
         Text(label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
     }

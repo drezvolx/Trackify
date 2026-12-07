@@ -131,7 +131,10 @@ fun UpdateScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    val appIcon = remember(context) { context.packageManager.getApplicationIcon(context.packageName).toBitmap().asImageBitmap() }
+                    val appIcon =
+                        remember(context) {
+                            context.packageManager.getApplicationIcon(context.packageName).toBitmap().asImageBitmap()
+                        }
                     Box(
                         modifier = Modifier
                             .size(84.dp)
@@ -144,10 +147,19 @@ fun UpdateScreen(
                             modifier = Modifier.size(84.dp),
                         )
                     }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
                         Text("Trackify", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
                         Text(
-                            text = if (hasNewer && latestRelease != null) "Versi $appVersion  →  ${latestRelease.tag}" else "Versi $appVersion",
+                            text = if (hasNewer &&
+                                latestRelease != null
+                            ) {
+                                "Versi $appVersion  →  ${latestRelease.tag}"
+                            } else {
+                                "Versi $appVersion"
+                            },
                             fontSize = 14.sp,
                             color = scheme.onSurfaceVariant,
                         )
@@ -164,20 +176,38 @@ fun UpdateScreen(
                     )
 
                     if (checkingRelease) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = scheme.onSurface)
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp,
+                            color = scheme.onSurface,
+                        )
                     } else if (!hasNewer && latestRelease != null) {
-                        Text("Aplikasi kamu sudah pakai versi terbaru.", fontSize = 12.sp, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                        Text(
+                            "Aplikasi kamu sudah pakai versi terbaru.",
+                            fontSize = 12.sp,
+                            color = scheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
                     } else if (latestRelease == null) {
-                        Text("Tekan tombol di bawah untuk cek rilis terbaru.", fontSize = 12.sp, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                        Text(
+                            "Tekan tombol di bawah untuk cek rilis terbaru.",
+                            fontSize = 12.sp,
+                            color = scheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(2.dp))
 
                     if (hasNewer && latestRelease != null) {
-                        TrackifyButton(onClick = { ApkInstaller.downloadAndInstall(context, latestRelease.downloadUrl, latestRelease.url) }, modifier = Modifier.fillMaxWidth()) {
+                        TrackifyButton(onClick = {
+                            ApkInstaller.downloadAndInstall(context, latestRelease.downloadUrl, latestRelease.url)
+                        }, modifier = Modifier.fillMaxWidth()) {
                             Text("Unduh", fontWeight = FontWeight.SemiBold)
                         }
-                        TrackifyButton(onClick = { openExternalUrl(context, latestRelease.url) }, modifier = Modifier.fillMaxWidth()) {
+                        TrackifyButton(onClick = {
+                            openExternalUrl(context, latestRelease.url)
+                        }, modifier = Modifier.fillMaxWidth()) {
                             Text("Catatan rilis")
                         }
                         Text(
@@ -189,7 +219,11 @@ fun UpdateScreen(
                             modifier = Modifier.padding(horizontal = 8.dp),
                         )
                     } else {
-                        TrackifyButton(onClick = onCheckUpdate, modifier = Modifier.fillMaxWidth(), enabled = !checkingRelease) {
+                        TrackifyButton(
+                            onClick = onCheckUpdate,
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !checkingRelease,
+                        ) {
                             Text(if (checkingRelease) "Memeriksa..." else "Periksa pembaruan")
                         }
                     }
@@ -198,52 +232,119 @@ fun UpdateScreen(
 
             // (Update) > Latest release
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("YANG BARU", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                Text(
+                    "YANG BARU",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
 
                 if (latestRelease != null) {
-                    Surface(shape = RoundedCornerShape(20.dp), color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = scheme.surface,
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.Top,
                             ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Text(latestRelease.tag, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
-                                        StatusPill(text = if (hasNewer) "Pembaruan tersedia" else "Terpasang", highlight = hasNewer)
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Text(
+                                            latestRelease.tag,
+                                            fontSize = 24.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = scheme.onSurface,
+                                        )
+                                        StatusPill(
+                                            text = if (hasNewer) "Pembaruan tersedia" else "Terpasang",
+                                            highlight = hasNewer,
+                                        )
                                     }
                                     val title = latestRelease.name.ifBlank { latestRelease.tag }
                                     if (title.isNotBlank()) {
-                                        Text(title, fontSize = 14.sp, color = scheme.onSurface, fontWeight = FontWeight.Medium, lineHeight = 20.sp)
+                                        Text(
+                                            title,
+                                            fontSize = 14.sp,
+                                            color = scheme.onSurface,
+                                            fontWeight = FontWeight.Medium,
+                                            lineHeight = 20.sp,
+                                        )
                                     }
                                 }
                             }
 
                             if (latestRelease.body.isNotBlank()) {
                                 TrackifyDivider()
-                                Text("Perubahan", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = scheme.onSurfaceVariant)
-                                Text(latestRelease.body, fontSize = 13.sp, color = scheme.onSurfaceVariant, lineHeight = 20.sp)
+                                Text(
+                                    "Perubahan",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = scheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    latestRelease.body,
+                                    fontSize = 13.sp,
+                                    color = scheme.onSurfaceVariant,
+                                    lineHeight = 20.sp,
+                                )
                             } else {
                                 Text("Belum ada catatan rilis.", fontSize = 13.sp, color = scheme.onSurfaceVariant)
                             }
 
                             TrackifyDivider()
                             Row(
-                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { openExternalUrl(context, latestRelease.url) }.padding(vertical = 4.dp),
+                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable {
+                                    openExternalUrl(context, latestRelease.url)
+                                }.padding(vertical = 4.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text("Buka di GitHub", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = scheme.onSurface)
+                                Text(
+                                    "Buka di GitHub",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = scheme.onSurface,
+                                )
                                 TrackifyChevron()
                             }
                         }
                     }
                 } else {
-                    Surface(shape = RoundedCornerShape(20.dp), color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("Belum ada data rilis", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
-                            Text("Cek pembaruan untuk memuat rilis terbaru.", fontSize = 13.sp, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = scheme.surface,
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                "Belum ada data rilis",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = scheme.onSurface,
+                            )
+                            Text(
+                                "Cek pembaruan untuk memuat rilis terbaru.",
+                                fontSize = 13.sp,
+                                color = scheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
                         }
                     }
                 }
@@ -251,8 +352,19 @@ fun UpdateScreen(
 
             // Riwayat / Info
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("RIWAYAT", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
-                Surface(shape = RoundedCornerShape(20.dp), color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    "RIWAYAT",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = scheme.surface,
+                    border = BorderStroke(1.dp, scheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Column {
                         InfoRow(label = "Versi terpasang", value = appVersion)
                         TrackifyDivider()

@@ -1,6 +1,11 @@
 ﻿package com.blankpages.trackify.ui.home
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -13,18 +18,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -50,13 +55,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -92,9 +92,9 @@ import com.blankpages.trackify.ui.theme.TrackifyIcons
 import com.blankpages.trackify.ui.theme.TrackifyTextButton
 import com.blankpages.trackify.ui.theme.glassRoot
 import com.blankpages.trackify.ui.theme.trackifyFieldColors
+import com.blankpages.trackify.ui.update.UpdateScreen
 import com.blankpages.trackify.ui.wagePeriodLabel
 import com.blankpages.trackify.update.ApkInstaller
-import com.blankpages.trackify.ui.update.UpdateScreen
 import com.blankpages.trackify.update.ReleaseInfo
 import com.blankpages.trackify.update.openExternalUrl
 import java.text.NumberFormat
@@ -146,22 +146,37 @@ fun HomeScreen(
     val logsByDate = remember(monthlyLogs) { monthlyLogs.associate { it.date to it.sanitized() } }
     val avgDeliveredPerDay = if (summary.totalWorkingDays > 0) {
         summary.totalDelivered.toDouble() / summary.totalWorkingDays
-    } else 0.0
+    } else {
+        0.0
+    }
     val avgCarriedPerDay = if (summary.totalWorkingDays > 0) {
         monthlyLogs.sumOf { if (it.isWorkingDay) it.safeCarried else 0 }.toDouble() / summary.totalWorkingDays
-    } else 0.0
+    } else {
+        0.0
+    }
 
     val dailyPaceText = remember(activeToday, avgDeliveredPerDay) {
-        if (!activeToday.isWorkingDay) "Status libur"
-        else if (avgDeliveredPerDay <= 0.0) "Belum ada rata-rata"
-        else if (activeToday.safeDelivered >= avgDeliveredPerDay) "Di atas target harian"
-        else "Mengejar target harian"
+        if (!activeToday.isWorkingDay) {
+            "Status libur"
+        } else if (avgDeliveredPerDay <= 0.0) {
+            "Belum ada rata-rata"
+        } else if (activeToday.safeDelivered >= avgDeliveredPerDay) {
+            "Di atas target harian"
+        } else {
+            "Mengejar target harian"
+        }
     }
 
     val pinnedNotes = remember(notes) { notes.filter { it.isPinned && !it.isResolved } }
     val yesterdayStr = todayObj.minusDays(1).toString()
     val yesterdayLog = logsByDate[yesterdayStr]
-    val yesterdayRemaining = if (yesterdayLog != null && yesterdayLog.isWorkingDay) yesterdayLog.remainingPackages else 0
+    val yesterdayRemaining = if (yesterdayLog != null &&
+        yesterdayLog.isWorkingDay
+    ) {
+        yesterdayLog.remainingPackages
+    } else {
+        0
+    }
     val yesterdayNet = yesterdayLog?.let { WageCalculator.netIncomeOf(it, wageMode, flatDailyAmount) } ?: 0.0
     val todayNet = WageCalculator.netIncomeOf(activeToday, wageMode, flatDailyAmount)
     val dayOverDayText = remember(todayNet, yesterdayNet) {
@@ -173,8 +188,14 @@ fun HomeScreen(
         }
     }
 
-    val p1Net = remember(monthlyLogs, wageMode, flatDailyAmount) { HomeScreenLogic.p1Net(monthlyLogs, wageMode, flatDailyAmount) }
-    val p2Net = remember(monthlyLogs, wageMode, flatDailyAmount) { HomeScreenLogic.p2Net(monthlyLogs, wageMode, flatDailyAmount) }
+    val p1Net =
+        remember(monthlyLogs, wageMode, flatDailyAmount) {
+            HomeScreenLogic.p1Net(monthlyLogs, wageMode, flatDailyAmount)
+        }
+    val p2Net =
+        remember(monthlyLogs, wageMode, flatDailyAmount) {
+            HomeScreenLogic.p2Net(monthlyLogs, wageMode, flatDailyAmount)
+        }
     val gajian1 = HomeScreenLogic.gajian1(p1Net)
     val gajian2 = HomeScreenLogic.gajian2(p1Net, p2Net)
     val sentPct = HomeScreenLogic.sentPct(activeToday)
@@ -198,8 +219,12 @@ fun HomeScreen(
     var selectedBarIndex by rememberSaveable { mutableIntStateOf(last7Days.lastIndex) }
     val selectedBar = last7Days.getOrNull(selectedBarIndex) ?: last7Days.last()
     var pendingPause by remember { mutableStateOf(false) }
-    var carriedText by remember(activeToday.date, activeToday.safeCarried) { mutableStateOf(activeToday.safeCarried.toString()) }
-    var deliveredText by remember(activeToday.date, activeToday.safeDelivered) { mutableStateOf(activeToday.safeDelivered.toString()) }
+    var carriedText by remember(activeToday.date, activeToday.safeCarried) {
+        mutableStateOf(activeToday.safeCarried.toString())
+    }
+    var deliveredText by remember(activeToday.date, activeToday.safeDelivered) {
+        mutableStateOf(activeToday.safeDelivered.toString())
+    }
     var showUpdateDialog by remember { mutableStateOf(false) }
     var quickNoteTemplate by remember { mutableStateOf<Pair<String, String>?>(null) }
 
@@ -226,7 +251,15 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .glassRoot(glassState)
-                .then(if (pendingPause || showUpdateDialog || quickNoteTemplate != null) Modifier.blur(10.dp) else Modifier),
+                .then(
+                    if (pendingPause || showUpdateDialog ||
+                        quickNoteTemplate != null
+                    ) {
+                        Modifier.blur(10.dp)
+                    } else {
+                        Modifier
+                    },
+                ),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
@@ -235,7 +268,6 @@ fun HomeScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-
             // Date + day navigation (centered)
             item {
                 Column(
@@ -254,10 +286,23 @@ fun HomeScreen(
                     ) {
                         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                             Box(
-                                modifier = Modifier.size(36.dp).clip(CircleShape).background(scheme.surface).border(1.dp, scheme.outlineVariant, CircleShape).clickable { onShiftDate(-1L) },
+                                modifier = Modifier.size(
+                                    36.dp,
+                                ).clip(
+                                    CircleShape,
+                                ).background(
+                                    scheme.surface,
+                                ).border(1.dp, scheme.outlineVariant, CircleShape).clickable {
+                                    onShiftDate(-1L)
+                                },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(TrackifyIcons.ChevronLeft, contentDescription = stringResource(R.string.home_prev_day), tint = scheme.onSurface, modifier = Modifier.size(18.dp))
+                                Icon(
+                                    TrackifyIcons.ChevronLeft,
+                                    contentDescription = stringResource(R.string.home_prev_day),
+                                    tint = scheme.onSurface,
+                                    modifier = Modifier.size(18.dp),
+                                )
                             }
                         }
                         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -281,10 +326,23 @@ fun HomeScreen(
                         }
                         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                             Box(
-                                modifier = Modifier.size(36.dp).clip(CircleShape).background(scheme.surface).border(1.dp, scheme.outlineVariant, CircleShape).clickable { onShiftDate(1L) },
+                                modifier = Modifier.size(
+                                    36.dp,
+                                ).clip(
+                                    CircleShape,
+                                ).background(
+                                    scheme.surface,
+                                ).border(1.dp, scheme.outlineVariant, CircleShape).clickable {
+                                    onShiftDate(1L)
+                                },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(TrackifyIcons.ChevronRight, contentDescription = stringResource(R.string.home_next_day), tint = scheme.onSurface, modifier = Modifier.size(18.dp))
+                                Icon(
+                                    TrackifyIcons.ChevronRight,
+                                    contentDescription = stringResource(R.string.home_next_day),
+                                    tint = scheme.onSurface,
+                                    modifier = Modifier.size(18.dp),
+                                )
                             }
                         }
                     }
@@ -326,7 +384,13 @@ fun HomeScreen(
                                 letterSpacing = 0.4.sp,
                             )
                             Text(
-                                text = stringResource(if (activeToday.isWorkingDay) R.string.home_status_working else R.string.home_status_day_off),
+                                text = stringResource(
+                                    if (activeToday.isWorkingDay) {
+                                        R.string.home_status_working
+                                    } else {
+                                        R.string.home_status_day_off
+                                    },
+                                ),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = hero.onSurfaceVariant,
@@ -341,7 +405,12 @@ fun HomeScreen(
                                         .background(hero.surfaceVariant)
                                         .padding(horizontal = 8.dp, vertical = 3.dp),
                                 ) {
-                                    Text(text = "Sisa kemarin: $yesterdayRemaining pkt", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = hero.onSurface)
+                                    Text(
+                                        text = "Sisa kemarin: $yesterdayRemaining pkt",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = hero.onSurface,
+                                    )
                                 }
                             }
                             Row(
@@ -349,7 +418,11 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(text = stringResource(R.string.home_packages_delivered), fontSize = 13.sp, color = hero.onSurfaceVariant)
+                                Text(
+                                    text = stringResource(R.string.home_packages_delivered),
+                                    fontSize = 13.sp,
+                                    color = hero.onSurfaceVariant,
+                                )
                                 Text(text = "Rata-rata bawa", fontSize = 11.sp, color = hero.onSurfaceVariant)
                             }
                             Row(
@@ -357,7 +430,10 @@ fun HomeScreen(
                                 verticalAlignment = Alignment.Bottom,
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
-                                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.Bottom,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
                                     Text(
                                         text = "${activeToday.safeDelivered}",
                                         style = TabularFigures,
@@ -416,11 +492,18 @@ fun HomeScreen(
                                     .background(hero.surfaceVariant)
                                     .padding(horizontal = 8.dp, vertical = 3.dp),
                             ) {
-                                Text(text = dailyPaceText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = hero.onSurface)
+                                Text(
+                                    text = dailyPaceText,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = hero.onSurface,
+                                )
                             }
 
                             Box(
-                                modifier = Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(hero.surfaceVariant),
+                                modifier = Modifier.fillMaxWidth().height(
+                                    10.dp,
+                                ).clip(CircleShape).background(hero.surfaceVariant),
                             ) {
                                 val frac = (sentPct / 100f).coerceIn(0f, 1f)
                                 if (frac > 0f) {
@@ -431,8 +514,19 @@ fun HomeScreen(
                                 }
                             }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(text = stringResource(R.string.home_sent_pct, sentPct), fontSize = 12.sp, color = hero.onSurfaceVariant)
-                                Text(text = stringResource(R.string.home_remaining_packages, activeToday.remainingPackages), fontSize = 12.sp, color = hero.onSurfaceVariant)
+                                Text(
+                                    text = stringResource(R.string.home_sent_pct, sentPct),
+                                    fontSize = 12.sp,
+                                    color = hero.onSurfaceVariant,
+                                )
+                                Text(
+                                    text = stringResource(
+                                        R.string.home_remaining_packages,
+                                        activeToday.remainingPackages,
+                                    ),
+                                    fontSize = 12.sp,
+                                    color = hero.onSurfaceVariant,
+                                )
                             }
                         } else {
                             Text(
@@ -443,7 +537,11 @@ fun HomeScreen(
                                 letterSpacing = (-1.6).sp,
                                 color = hero.onSurface,
                             )
-                            Text(text = stringResource(R.string.home_day_off_body), fontSize = 13.sp, color = hero.onSurfaceVariant)
+                            Text(
+                                text = stringResource(R.string.home_day_off_body),
+                                fontSize = 13.sp,
+                                color = hero.onSurfaceVariant,
+                            )
                         }
 
                         Box(
@@ -452,8 +550,11 @@ fun HomeScreen(
                                 .background(hero.surfaceVariant)
                                 .border(1.dp, hero.outlineVariant, RoundedCornerShape(10.dp))
                                 .clickable {
-                                    if (activeToday.isWorkingDay) pendingPause = true
-                                    else onUpdateTodayLog(activeToday.copy(isWorkingDay = true).sanitized())
+                                    if (activeToday.isWorkingDay) {
+                                        pendingPause = true
+                                    } else {
+                                        onUpdateTodayLog(activeToday.copy(isWorkingDay = true).sanitized())
+                                    }
                                 }
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                         ) {
@@ -470,7 +571,14 @@ fun HomeScreen(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(text = "Pendapatan hari ini", fontSize = 11.sp, color = hero.onSurfaceVariant)
-                                Text(text = todayNet.homeIdr(), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = hero.onSurface, maxLines = 1, modifier = Modifier.basicMarquee())
+                                Text(
+                                    text = todayNet.homeIdr(),
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = hero.onSurface,
+                                    maxLines = 1,
+                                    modifier = Modifier.basicMarquee(),
+                                )
                             }
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(text = "Insight", fontSize = 11.sp, color = hero.onSurfaceVariant)
@@ -486,13 +594,19 @@ fun HomeScreen(
                         }
 
                         if (activeToday.isWorkingDay) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
                                 OutlinedTextField(
                                     value = carriedText,
                                     onValueChange = { value -> carriedText = value.filter { c -> c.isDigit() } },
                                     label = { Text(stringResource(R.string.field_carried)) },
                                     singleLine = true,
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Number,
+                                        imeAction = ImeAction.Done,
+                                    ),
                                     keyboardActions = KeyboardActions(onDone = { commitPackageCounts() }),
                                     shape = RoundedCornerShape(12.dp),
                                     colors = heroFieldColors,
@@ -503,7 +617,10 @@ fun HomeScreen(
                                     onValueChange = { value -> deliveredText = value.filter { c -> c.isDigit() } },
                                     label = { Text(stringResource(R.string.field_delivered)) },
                                     singleLine = true,
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Number,
+                                        imeAction = ImeAction.Done,
+                                    ),
                                     keyboardActions = KeyboardActions(onDone = { commitPackageCounts() }),
                                     shape = RoundedCornerShape(12.dp),
                                     colors = heroFieldColors,
@@ -541,14 +658,24 @@ fun HomeScreen(
                         value = activeToday.safeDelivered.toString(),
                         modifier = Modifier.weight(1f),
                     ) {
-                        Icon(TrackifyIcons.PackageBox, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                        Icon(
+                            TrackifyIcons.PackageBox,
+                            contentDescription = null,
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
                     }
                     MiniStatCard(
                         label = "Sisa paket",
                         value = activeToday.remainingPackages.toString(),
                         modifier = Modifier.weight(1f),
                     ) {
-                        Icon(TrackifyIcons.PackageBox, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                        Icon(
+                            TrackifyIcons.PackageBox,
+                            contentDescription = null,
+                            tint = scheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
                     }
                     MiniStatCard(
                         label = "Progress hari ini",
@@ -572,7 +699,12 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(text = stringResource(R.string.home_pay_period), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                        Text(
+                            text = stringResource(R.string.home_pay_period),
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.onSurface,
+                        )
                         Box(
                             modifier = Modifier
                                 .clip(CircleShape)
@@ -581,31 +713,98 @@ fun HomeScreen(
                                 .clickable(onClick = onOpenRekap)
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                         ) {
-                            Text(text = stringResource(R.string.action_open), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                            Text(
+                                text = stringResource(R.string.action_open),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = scheme.onSurface,
+                            )
                         }
                     }
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Surface(modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp), color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant)) {
-                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(text = stringResource(R.string.home_period_1), fontSize = 12.sp, color = scheme.onSurfaceVariant)
-                                Text(text = gajian1.homeIdr(), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 1, modifier = Modifier.basicMarquee())
-                                Text(text = stringResource(R.string.home_payday_15), fontSize = 11.sp, color = scheme.onSurfaceVariant)
+                        Surface(
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(18.dp),
+                            color = scheme.surface,
+                            border = BorderStroke(1.dp, scheme.outlineVariant),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.home_period_1),
+                                    fontSize = 12.sp,
+                                    color = scheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    text = gajian1.homeIdr(),
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = scheme.onSurface,
+                                    maxLines = 1,
+                                    modifier = Modifier.basicMarquee(),
+                                )
+                                Text(
+                                    text = stringResource(R.string.home_payday_15),
+                                    fontSize = 11.sp,
+                                    color = scheme.onSurfaceVariant,
+                                )
                             }
                         }
-                        Surface(modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp), color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant)) {
-                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(text = stringResource(R.string.home_period_2), fontSize = 12.sp, color = scheme.onSurfaceVariant)
-                                Text(text = gajian2.homeIdr(), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 1, modifier = Modifier.basicMarquee())
-                                Text(text = stringResource(R.string.home_payday_end), fontSize = 11.sp, color = scheme.onSurfaceVariant)
+                        Surface(
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(18.dp),
+                            color = scheme.surface,
+                            border = BorderStroke(1.dp, scheme.outlineVariant),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.home_period_2),
+                                    fontSize = 12.sp,
+                                    color = scheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    text = gajian2.homeIdr(),
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = scheme.onSurface,
+                                    maxLines = 1,
+                                    modifier = Modifier.basicMarquee(),
+                                )
+                                Text(
+                                    text = stringResource(R.string.home_payday_end),
+                                    fontSize = 11.sp,
+                                    color = scheme.onSurfaceVariant,
+                                )
                             }
                         }
                     }
 
-                    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant)) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = scheme.surface,
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
+                    ) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text(text = periodLabel.replaceFirstChar { it.titlecase(homeIdLocale) }, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = periodLabel.replaceFirstChar {
+                                        it.titlecase(homeIdLocale)
+                                    },
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = scheme.onSurface,
+                                )
                                 Text(
                                     text = "${periodIncome.homeIdr()} / ${periodTargetAmount.homeIdr()}",
                                     fontSize = 12.sp,
@@ -614,10 +813,18 @@ fun HomeScreen(
                                     textAlign = TextAlign.End,
                                 )
                             }
-                            Box(modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(scheme.surfaceVariant)) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().height(
+                                    8.dp,
+                                ).clip(CircleShape).background(scheme.surfaceVariant),
+                            ) {
                                 val tFrac = (targetPct / 100f).coerceIn(0f, 1f)
                                 if (tFrac > 0f) {
-                                    Box(modifier = Modifier.fillMaxWidth(tFrac).fillMaxHeight().clip(CircleShape).background(scheme.onSurface))
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth(
+                                            tFrac,
+                                        ).fillMaxHeight().clip(CircleShape).background(scheme.onSurface),
+                                    )
                                 }
                             }
                         }
@@ -638,21 +845,46 @@ fun HomeScreen(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         QuickAccessCard(
                             modifier = Modifier.weight(1f),
-                            icon = { Icon(TrackifyIcons.MapPin, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(18.dp)) },
+                            icon = {
+                                Icon(
+                                    TrackifyIcons.MapPin,
+                                    contentDescription = null,
+                                    tint = scheme.onSurface,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            },
                             title = "Lokasi",
                             subtitle = "${savedLocations.size} tersimpan",
                             onClick = onOpenLocations,
                         )
                         QuickAccessCard(
                             modifier = Modifier.weight(1f),
-                            icon = { Icon(TrackifyIcons.PageText, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(18.dp)) },
+                            icon = {
+                                Icon(
+                                    TrackifyIcons.PageText,
+                                    contentDescription = null,
+                                    tint = scheme.onSurface,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            },
                             title = "Catatan",
-                            subtitle = if (pinnedNotes.isNotEmpty()) "${pinnedNotes.size} disematkan" else "${notes.size} catatan",
+                            subtitle = if (pinnedNotes.isNotEmpty()) {
+                                "${pinnedNotes.size} disematkan"
+                            } else {
+                                "${notes.size} catatan"
+                            },
                             onClick = onOpenNotes,
                         )
                         QuickAccessCard(
                             modifier = Modifier.weight(1f),
-                            icon = { Icon(TrackifyIcons.ChartBar, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(18.dp)) },
+                            icon = {
+                                Icon(
+                                    TrackifyIcons.ChartBar,
+                                    contentDescription = null,
+                                    tint = scheme.onSurface,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            },
                             title = "Rekap",
                             subtitle = "$targetPct% target",
                             onClick = onOpenRekap,
@@ -660,35 +892,90 @@ fun HomeScreen(
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(
-                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(scheme.surfaceVariant).clickable { quickNoteTemplate = "Kendala Kirim" to "Alamat tidak ditemukan / penerima tidak ada di tempat." }.padding(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier.weight(
+                                1f,
+                            ).clip(RoundedCornerShape(10.dp)).background(scheme.surfaceVariant).clickable {
+                                quickNoteTemplate =
+                                    "Kendala Kirim" to "Alamat tidak ditemukan / penerima tidak ada di tempat."
+                            }.padding(horizontal = 12.dp, vertical = 10.dp),
                             contentAlignment = Alignment.Center,
-                        ) { Text("Kendala Kirim", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = scheme.onSurface) }
+                        ) {
+                            Text(
+                                "Kendala Kirim",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = scheme.onSurface,
+                            )
+                        }
                         Box(
-                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(scheme.surfaceVariant).clickable { quickNoteTemplate = "Titipan Paket" to "Titip di satpam / tetangga sebelah." }.padding(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier.weight(
+                                1f,
+                            ).clip(RoundedCornerShape(10.dp)).background(scheme.surfaceVariant).clickable {
+                                quickNoteTemplate =
+                                    "Titipan Paket" to "Titip di satpam / tetangga sebelah."
+                            }.padding(horizontal = 12.dp, vertical = 10.dp),
                             contentAlignment = Alignment.Center,
-                        ) { Text("Titipan Paket", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = scheme.onSurface) }
+                        ) {
+                            Text(
+                                "Titipan Paket",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = scheme.onSurface,
+                            )
+                        }
                     }
 
-                    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant)) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = scheme.surface,
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
+                    ) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(text = "Simulasi pendapatan", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = scheme.onSurface)
+                            Text(
+                                text = "Simulasi pendapatan",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = scheme.onSurface,
+                            )
                             var simCountText by remember { mutableStateOf("50") }
                             val simCount = simCountText.toIntOrNull() ?: 0
-                            val simIncome = (simCount * activeToday.ratePerPackage.coerceAtLeast(0.0)) + activeToday.bonus
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            val simIncome =
+                                (simCount * activeToday.ratePerPackage.coerceAtLeast(0.0)) + activeToday.bonus
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
                                 OutlinedTextField(
                                     value = simCountText,
                                     onValueChange = { simCountText = it.filter { c -> c.isDigit() } },
                                     label = { Text("Jumlah paket") },
                                     singleLine = true,
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                                    keyboardActions = KeyboardActions(onDone = { keyboardController?.hide(); focusManager.clearFocus() }),
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Number,
+                                        imeAction = ImeAction.Done,
+                                    ),
+                                    keyboardActions = KeyboardActions(onDone = {
+                                        keyboardController?.hide()
+                                        focusManager.clearFocus()
+                                    }),
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier.weight(0.9f),
                                 )
                                 Text(text = "→", fontSize = 16.sp, color = scheme.onSurfaceVariant)
-                                Column(modifier = Modifier.weight(1.1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(text = simIncome.homeIdr(), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 1, modifier = Modifier.basicMarquee())
+                                Column(
+                                    modifier = Modifier.weight(1.1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = simIncome.homeIdr(),
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = scheme.onSurface,
+                                        maxLines = 1,
+                                        modifier = Modifier.basicMarquee(),
+                                    )
                                     Text(text = "Estimasi", fontSize = 11.sp, color = scheme.onSurfaceVariant)
                                 }
                             }
@@ -700,8 +987,17 @@ fun HomeScreen(
             // 7 hari terakhir (chart + ringkasan tren/riwayat)
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = stringResource(R.string.home_this_week), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.home_this_week),
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.onSurface,
+                        )
                         Box(
                             modifier = Modifier
                                 .clip(CircleShape)
@@ -710,36 +1006,75 @@ fun HomeScreen(
                                 .clickable(onClick = onOpenRekap)
                                 .padding(horizontal = 12.dp, vertical = 8.dp),
                         ) {
-                            Text(text = stringResource(R.string.home_view_chart), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                            Text(
+                                text = stringResource(R.string.home_view_chart),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = scheme.onSurface,
+                            )
                         }
                     }
-                    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant)) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = scheme.surface,
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
+                    ) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(text = "${selectedBar.third} paket", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
-                                Text(text = "${selectedBar.second}, ${selectedBar.first.takeLast(5)}", fontSize = 12.sp, color = scheme.onSurfaceVariant)
+                                Text(
+                                    text = "${selectedBar.third} paket",
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = scheme.onSurface,
+                                )
+                                Text(
+                                    text = "${selectedBar.second}, ${selectedBar.first.takeLast(5)}",
+                                    fontSize = 12.sp,
+                                    color = scheme.onSurfaceVariant,
+                                )
                             }
 
-                            Row(modifier = Modifier.fillMaxWidth().height(120.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Bottom) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().height(120.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.Bottom,
+                            ) {
                                 last7Days.forEachIndexed { index, (dStr, _, sentVal) ->
                                     val isToday = dStr == activeToday.date
                                     val isSelected = selectedBarIndex == index
-                                    val frac = if (sentVal > 0) (sentVal.toFloat() / max7).coerceIn(0.10f, 1f) else 0.05f
+                                    val frac = if (sentVal >
+                                        0
+                                    ) {
+                                        (sentVal.toFloat() / max7).coerceIn(0.10f, 1f)
+                                    } else {
+                                        0.05f
+                                    }
                                     Box(
-                                        modifier = Modifier.weight(1f).fillMaxHeight().clickable { selectedBarIndex = index },
+                                        modifier = Modifier.weight(1f).fillMaxHeight().clickable {
+                                            selectedBarIndex =
+                                                index
+                                        },
                                         contentAlignment = Alignment.BottomCenter,
                                     ) {
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth(0.72f)
                                                 .fillMaxHeight(frac)
-                                                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
+                                                .clip(
+                                                    RoundedCornerShape(
+                                                        topStart = 8.dp,
+                                                        topEnd = 8.dp,
+                                                        bottomStart = 4.dp,
+                                                        bottomEnd = 4.dp,
+                                                    ),
+                                                )
                                                 .background(
                                                     when {
                                                         isSelected -> scheme.onSurface
                                                         isToday -> scheme.onSurface.copy(alpha = 0.45f)
                                                         else -> scheme.onSurface.copy(alpha = 0.14f)
-                                                    }
+                                                    },
                                                 ),
                                         )
                                     }
@@ -767,9 +1102,16 @@ fun HomeScreen(
                                 l != null && l.isWorkingDay
                             }
                             val avg7 = if (workDays7 > 0) total7.toFloat() / workDays7 else 0f
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
                                 SmallMeta(label = "Total 7 hari", value = "$total7 pkt", modifier = Modifier.weight(1f))
-                                SmallMeta(label = "Rata-rata", value = String.format(Locale.getDefault(), "%.1f", avg7), modifier = Modifier.weight(1f))
+                                SmallMeta(
+                                    label = "Rata-rata",
+                                    value = String.format(Locale.getDefault(), "%.1f", avg7),
+                                    modifier = Modifier.weight(1f),
+                                )
                                 SmallMeta(label = "Target", value = "$targetPct%", modifier = Modifier.weight(1f))
                             }
                         }
@@ -780,21 +1122,71 @@ fun HomeScreen(
             if (nextLoc != null) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(text = "Lokasi terdekat", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, modifier = Modifier.padding(horizontal = 4.dp))
-                        Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant)) {
-                            Row(modifier = Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(text = nextLoc.customerName.ifBlank { stringResource(R.string.home_customer) }, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 1, modifier = Modifier.basicMarquee())
-                                    Text(text = nextLoc.landmarkNote.ifBlank { "${nextLoc.latitude}, ${nextLoc.longitude}" }, fontSize = 12.sp, color = scheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.basicMarquee())
+                        Text(
+                            text = "Lokasi terdekat",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(16.dp),
+                            color = scheme.surface,
+                            border = BorderStroke(1.dp, scheme.outlineVariant),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(14.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = nextLoc.customerName.ifBlank {
+                                            stringResource(R.string.home_customer)
+                                        },
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = scheme.onSurface,
+                                        maxLines = 1,
+                                        modifier = Modifier.basicMarquee(),
+                                    )
+                                    Text(
+                                        text = nextLoc.landmarkNote.ifBlank {
+                                            "${nextLoc.latitude}, ${nextLoc.longitude}"
+                                        },
+                                        fontSize = 12.sp,
+                                        color = scheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        modifier = Modifier.basicMarquee(),
+                                    )
                                 }
                                 Box(
-                                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(scheme.onSurface).clickable {
+                                    modifier = Modifier.clip(
+                                        RoundedCornerShape(10.dp),
+                                    ).background(scheme.onSurface).clickable {
                                         val query = "${nextLoc.latitude},${nextLoc.longitude}"
-                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${Uri.encode(query)}&travelmode=two-wheeler"))
+                                        val intent =
+                                            Intent(
+                                                Intent.ACTION_VIEW,
+                                                Uri.parse(
+                                                    "https://www.google.com/maps/dir/?api=1&destination=${Uri.encode(
+                                                        query,
+                                                    )}&travelmode=two-wheeler",
+                                                ),
+                                            )
                                         context.startActivity(intent)
                                     }.padding(horizontal = 14.dp, vertical = 10.dp),
                                 ) {
-                                    Text(text = stringResource(R.string.action_navigate), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = scheme.surface)
+                                    Text(
+                                        text = stringResource(R.string.action_navigate),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = scheme.surface,
+                                    )
                                 }
                             }
                         }
@@ -806,19 +1198,57 @@ fun HomeScreen(
             if (pinnedNotes.isNotEmpty()) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(text = "Catatan disematkan", fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, modifier = Modifier.padding(horizontal = 4.dp))
-                        Surface(modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenNotes), shape = RoundedCornerShape(20.dp), color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant)) {
-                            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Catatan disematkan",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenNotes),
+                            shape = RoundedCornerShape(20.dp),
+                            color = scheme.surface,
+                            border = BorderStroke(1.dp, scheme.outlineVariant),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
                                 pinnedNotes.forEachIndexed { idx, note ->
                                     if (idx > 0) HorizontalDivider(thickness = 0.5.dp, color = scheme.outlineVariant)
-                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Text(text = note.title.ifBlank { "Catatan Penting" }, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 1, modifier = Modifier.basicMarquee())
+                                            Text(
+                                                text = note.title.ifBlank {
+                                                    "Catatan Penting"
+                                                },
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = scheme.onSurface,
+                                                maxLines = 1,
+                                                modifier = Modifier.basicMarquee(),
+                                            )
                                             if (note.content.isNotBlank()) {
-                                                Text(text = note.content, fontSize = 12.sp, color = scheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.basicMarquee())
+                                                Text(
+                                                    text = note.content,
+                                                    fontSize = 12.sp,
+                                                    color = scheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    modifier = Modifier.basicMarquee(),
+                                                )
                                             }
                                         }
-                                        Icon(imageVector = TrackifyIcons.ChevronRight, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                                        Icon(
+                                            imageVector = TrackifyIcons.ChevronRight,
+                                            contentDescription = null,
+                                            tint = scheme.onSurfaceVariant,
+                                            modifier = Modifier.size(16.dp),
+                                        )
                                     }
                                 }
                             }
@@ -826,7 +1256,6 @@ fun HomeScreen(
                     }
                 }
             }
-
         }
 
         // Sticky header
@@ -838,12 +1267,24 @@ fun HomeScreen(
                 fade = BlurFade.TOP_DOWN,
             )
             Column(modifier = Modifier.fillMaxWidth().padding(top = statusTop + 8.dp, bottom = 16.dp)) {
-                Row(modifier = Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = "Trackify", fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface, modifier = Modifier.weight(1f))
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Trackify",
+                        fontSize = 34.sp,
+                        lineHeight = 40.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val hasUpdate = latestRelease?.isNewerThan(appVersion) == true
                         if (hasUpdate) {
-                            val bellRotation by androidx.compose.animation.core.rememberInfiniteTransition(label = "bell").animateFloat(
+                            val bellRotation by androidx.compose.animation.core.rememberInfiniteTransition(
+                                label = "bell",
+                            ).animateFloat(
                                 initialValue = -10f,
                                 targetValue = 10f,
                                 animationSpec = androidx.compose.animation.core.infiniteRepeatable(
@@ -862,7 +1303,10 @@ fun HomeScreen(
                                 ),
                                 label = "bellRot",
                             )
-                            TrackifyIconButton(onClick = { showUpdateDialog = true; onCheckUpdate() }, modifier = Modifier.size(38.dp)) {
+                            TrackifyIconButton(onClick = {
+                                showUpdateDialog = true
+                                onCheckUpdate()
+                            }, modifier = Modifier.size(38.dp)) {
                                 Icon(
                                     imageVector = TrackifyIcons.Bell,
                                     contentDescription = stringResource(R.string.home_check_updates),
@@ -872,10 +1316,21 @@ fun HomeScreen(
                             }
                         }
                         Box(
-                            modifier = Modifier.size(38.dp).clip(CircleShape).background(scheme.surface).border(1.dp, scheme.outlineVariant, CircleShape).clickable(onClick = onOpenSettings),
+                            modifier = Modifier.size(
+                                38.dp,
+                            ).clip(
+                                CircleShape,
+                            ).background(
+                                scheme.surface,
+                            ).border(1.dp, scheme.outlineVariant, CircleShape).clickable(onClick = onOpenSettings),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(imageVector = TrackifyIcons.Settings, contentDescription = stringResource(R.string.settings_title), tint = scheme.onSurface, modifier = Modifier.size(18.dp))
+                            Icon(
+                                imageVector = TrackifyIcons.Settings,
+                                contentDescription = stringResource(R.string.settings_title),
+                                tint = scheme.onSurface,
+                                modifier = Modifier.size(18.dp),
+                            )
                         }
                     }
                 }
@@ -904,17 +1359,29 @@ fun HomeScreen(
             confirmButton = {
                 TrackifyTextButton(onClick = {
                     pendingPause = false
-                    onUpdateTodayLog(activeToday.copy(isWorkingDay = false, packagesCarried = 0, packagesDelivered = 0, expense = 0.0).sanitized())
+                    onUpdateTodayLog(
+                        activeToday.copy(
+                            isWorkingDay = false,
+                            packagesCarried = 0,
+                            packagesDelivered = 0,
+                            expense = 0.0,
+                        ).sanitized(),
+                    )
                 }) { Text(stringResource(R.string.action_yes_day_off)) }
             },
-            dismissButton = { TrackifyTextButton(onClick = { pendingPause = false }) { Text(stringResource(R.string.action_cancel)) } },
+            dismissButton = {
+                TrackifyTextButton(onClick = { pendingPause = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
         )
     }
 
     if (showUpdateDialog) {
         androidx.compose.ui.window.Dialog(
             onDismissRequest = { showUpdateDialog = false },
-            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+            properties = androidx.compose.ui.window.DialogProperties(
+                usePlatformDefaultWidth = false,
+                decorFitsSystemWindows = false,
+            ),
         ) {
             Surface(modifier = Modifier.fillMaxSize(), color = scheme.background) {
                 UpdateScreen(
@@ -937,20 +1404,55 @@ fun HomeScreen(
             title = { Text("Catatan cepat") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedTextField(value = noteTitle, onValueChange = { noteTitle = it }, label = { Text("Judul") }, singleLine = true, shape = RoundedCornerShape(12.dp), colors = trackifyFieldColors(), modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = noteContent, onValueChange = { noteContent = it }, label = { Text("Isi catatan") }, shape = RoundedCornerShape(12.dp), colors = trackifyFieldColors(), modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(
+                        value = noteTitle,
+                        onValueChange = {
+                            noteTitle = it
+                        },
+                        label = {
+                            Text("Judul")
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(
+                            12.dp,
+                        ),
+                        colors = trackifyFieldColors(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = noteContent,
+                        onValueChange = {
+                            noteContent = it
+                        },
+                        label = {
+                            Text("Isi catatan")
+                        },
+                        shape = RoundedCornerShape(
+                            12.dp,
+                        ),
+                        colors = trackifyFieldColors(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             },
             confirmButton = {
                 TrackifyTextButton(onClick = {
                     if (noteTitle.isNotBlank()) {
                         onQuickNote(noteTitle.trim(), noteContent.trim())
-                        android.widget.Toast.makeText(context, "Catatan tersimpan", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(
+                            context,
+                            "Catatan tersimpan",
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
                     }
                     quickNoteTemplate = null
                 }) { Text("Simpan") }
             },
-            dismissButton = { TrackifyTextButton(onClick = { quickNoteTemplate = null }) { Text(stringResource(R.string.action_cancel)) } },
+            dismissButton = {
+                TrackifyTextButton(onClick = {
+                    quickNoteTemplate = null
+                }) { Text(stringResource(R.string.action_cancel)) }
+            },
         )
     }
 }
@@ -963,13 +1465,35 @@ private fun MiniStatCard(
     trailing: @Composable () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Surface(modifier = modifier, shape = RoundedCornerShape(16.dp), color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant)) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = scheme.surface,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
+    ) {
         Column(modifier = Modifier.padding(12.dp).height(72.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(text = label, fontSize = 11.sp, color = scheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.weight(1f).basicMarquee())
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = label,
+                    fontSize = 11.sp,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f).basicMarquee(),
+                )
                 Box(modifier = Modifier.padding(start = 6.dp)) { trailing() }
             }
-            Text(text = value, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 1, modifier = Modifier.basicMarquee())
+            Text(
+                text = value,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = scheme.onSurface,
+                maxLines = 1,
+                modifier = Modifier.basicMarquee(),
+            )
         }
     }
 }
@@ -995,19 +1519,28 @@ private fun QuickAccessCard(
                 contentAlignment = Alignment.Center,
             ) { icon() }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(text = title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 1, modifier = Modifier.basicMarquee())
-                Text(text = subtitle, fontSize = 11.sp, color = scheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.basicMarquee())
+                Text(
+                    text = title,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                    modifier = Modifier.basicMarquee(),
+                )
+                Text(
+                    text = subtitle,
+                    fontSize = 11.sp,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.basicMarquee(),
+                )
             }
         }
     }
 }
 
 @Composable
-private fun QuickActionCard(
-    modifier: Modifier = Modifier,
-    title: String,
-    onClick: () -> Unit,
-) {
+private fun QuickActionCard(modifier: Modifier = Modifier, title: String, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Surface(
         modifier = modifier.clickable(onClick = onClick),
@@ -1015,8 +1548,18 @@ private fun QuickActionCard(
         color = scheme.surface,
         border = BorderStroke(1.dp, scheme.outlineVariant),
     ) {
-        Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp), contentAlignment = Alignment.CenterStart) {
-            Text(text = title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 1, modifier = Modifier.basicMarquee())
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                text = title,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = scheme.onSurface,
+                maxLines = 1,
+                modifier = Modifier.basicMarquee(),
+            )
         }
     }
 }
@@ -1042,9 +1585,21 @@ private fun TargetProgressRing(
     val strokeWidthPx = with(density) { strokeWidth.toPx() }
     Canvas(modifier = modifier) {
         val sweepAngle = (progress.coerceIn(0f, 1f)) * 360f
-        drawArc(color = trackColor, startAngle = -90f, sweepAngle = 360f, useCenter = false, style = Stroke(width = strokeWidthPx, cap = StrokeCap.Round))
+        drawArc(
+            color = trackColor,
+            startAngle = -90f,
+            sweepAngle = 360f,
+            useCenter = false,
+            style = Stroke(width = strokeWidthPx, cap = StrokeCap.Round),
+        )
         if (sweepAngle > 0f) {
-            drawArc(color = progressColor, startAngle = -90f, sweepAngle = sweepAngle, useCenter = false, style = Stroke(width = strokeWidthPx, cap = StrokeCap.Round))
+            drawArc(
+                color = progressColor,
+                startAngle = -90f,
+                sweepAngle = sweepAngle,
+                useCenter = false,
+                style = Stroke(width = strokeWidthPx, cap = StrokeCap.Round),
+            )
         }
     }
 }

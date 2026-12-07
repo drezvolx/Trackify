@@ -93,7 +93,11 @@ object ApkInstaller {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 runCatching { context.startActivity(intent) }
-                Toast.makeText(context, "Izinkan instalasi dari aplikasi ini, lalu coba lagi.", Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                    context,
+                    "Izinkan instalasi dari aplikasi ini, lalu coba lagi.",
+                    Toast.LENGTH_LONG,
+                ).show()
                 return
             }
         }

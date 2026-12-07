@@ -50,7 +50,13 @@ fun TrackifyCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val activeBorder = if (borderColor != TrackifyColors.Transparent) borderColor else scheme.outlineVariant.copy(alpha = 0.5f)
+    val activeBorder = if (borderColor !=
+        TrackifyColors.Transparent
+    ) {
+        borderColor
+    } else {
+        scheme.outlineVariant.copy(alpha = 0.5f)
+    }
     val baseModifier = modifier.fillMaxWidth()
     val cardModifier = if (onLongClick != null) {
         baseModifier.combinedClickable(

@@ -7,6 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
@@ -18,11 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
@@ -30,7 +31,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.material3.MaterialTheme
 
 @Stable
 class GlassState {
@@ -50,7 +50,9 @@ fun Modifier.glassRoot(state: GlassState): Modifier = this
             (state.renderNode as? RenderNode ?: RenderNode("GlassRoot")).apply {
                 setPosition(0, 0, width, height)
             }
-        } else null
+        } else {
+            null
+        }
         state.renderNode = node
         onDrawWithContent {
             val drawContextCanvas = drawContext.canvas
@@ -94,9 +96,14 @@ fun BackdropBlur(
 ) {
     var position by remember { mutableStateOf(Offset.Zero) }
     val resolvedTint = if (tint == Color.Unspecified) {
-        if (isSystemInDarkTheme()) Color.Black.copy(alpha = 0.46f)
-        else Color.White.copy(alpha = 0.34f)
-    } else tint
+        if (isSystemInDarkTheme()) {
+            Color.Black.copy(alpha = 0.46f)
+        } else {
+            Color.White.copy(alpha = 0.34f)
+        }
+    } else {
+        tint
+    }
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
         Box(modifier = modifier.clipToBounds().background(resolvedTint))
         return
@@ -112,15 +119,20 @@ fun BackdropBlur(
             .onGloballyPositioned { position = it.positionInWindow() }
             .then(
                 if (fadeBrush != null) {
-                    Modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                    Modifier.graphicsLayer {
+                        compositingStrategy =
+                            androidx.compose.ui.graphics.CompositingStrategy.Offscreen
+                    }
                         .drawWithCache {
                             onDrawWithContent {
                                 drawContent()
                                 drawRect(brush = fadeBrush, blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
                             }
                         }
-                } else Modifier
-            )
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         Canvas(
             modifier = Modifier
@@ -133,7 +145,7 @@ fun BackdropBlur(
                             .asComposeRenderEffect()
                     }
                     clip = true
-                }
+                },
         ) {
             if (state.isRecording) return@Canvas
             val node = state.renderNode as? RenderNode ?: return@Canvas

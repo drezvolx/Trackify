@@ -139,40 +139,54 @@ class AppPreferences(context: Context) {
     /** Update notification cooldown + dedupe (no DB schema change). */
     var lastUpdateCheckAt: Long
         get() = prefs.getLong(KEY_LAST_UPDATE_CHECK_AT, 0L).coerceAtLeast(0L)
-        set(value) { prefs.edit().putLong(KEY_LAST_UPDATE_CHECK_AT, value.coerceAtLeast(0L)).apply() }
+        set(value) {
+            prefs.edit().putLong(KEY_LAST_UPDATE_CHECK_AT, value.coerceAtLeast(0L)).apply()
+        }
 
     var lastNotifiedUpdateTag: String
         get() = prefs.getString(KEY_LAST_NOTIFIED_UPDATE_TAG, "") ?: ""
-        set(value) { prefs.edit().putString(KEY_LAST_NOTIFIED_UPDATE_TAG, value).apply() }
+        set(value) {
+            prefs.edit().putString(KEY_LAST_NOTIFIED_UPDATE_TAG, value).apply()
+        }
 
     var updateNotificationsEnabled: Boolean
         get() = prefs.getBoolean(KEY_UPDATE_NOTIF_ENABLED, true)
-        set(value) { prefs.edit().putBoolean(KEY_UPDATE_NOTIF_ENABLED, value).apply() }
+        set(value) {
+            prefs.edit().putBoolean(KEY_UPDATE_NOTIF_ENABLED, value).apply()
+        }
 
     var autoBackupEnabled: Boolean
         get() = prefs.getBoolean(KEY_AUTO_BACKUP_ENABLED, true)
-        set(value) { prefs.edit().putBoolean(KEY_AUTO_BACKUP_ENABLED, value).apply() }
+        set(value) {
+            prefs.edit().putBoolean(KEY_AUTO_BACKUP_ENABLED, value).apply()
+        }
 
     var lastAutoBackupAt: Long
         get() = prefs.getLong(KEY_LAST_AUTO_BACKUP_AT, 0L)
-        set(value) { prefs.edit().putLong(KEY_LAST_AUTO_BACKUP_AT, value).apply() }
+        set(value) {
+            prefs.edit().putLong(KEY_LAST_AUTO_BACKUP_AT, value).apply()
+        }
 
     var lastAutoBackupStatus: String
         get() = prefs.getString(KEY_LAST_AUTO_BACKUP_STATUS, "") ?: ""
-        set(value) { prefs.edit().putString(KEY_LAST_AUTO_BACKUP_STATUS, value).apply() }
+        set(value) {
+            prefs.edit().putString(KEY_LAST_AUTO_BACKUP_STATUS, value).apply()
+        }
 
     // (Onboarding) > Show for first launch and after app updates.
     var onboardingDone: Boolean
         get() = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
-        set(value) { prefs.edit().putBoolean(KEY_ONBOARDING_DONE, value).apply() }
+        set(value) {
+            prefs.edit().putBoolean(KEY_ONBOARDING_DONE, value).apply()
+        }
 
     var onboardingSeenVersion: String
         get() = prefs.getString(KEY_ONBOARDING_SEEN_VERSION, "") ?: ""
-        set(value) { prefs.edit().putString(KEY_ONBOARDING_SEEN_VERSION, value).apply() }
+        set(value) {
+            prefs.edit().putString(KEY_ONBOARDING_SEEN_VERSION, value).apply()
+        }
 
-    fun shouldShowOnboarding(currentVersion: String): Boolean {
-        return !onboardingDone
-    }
+    fun shouldShowOnboarding(currentVersion: String): Boolean = !onboardingDone
 
     fun markOnboardingSeen(currentVersion: String) {
         prefs.edit()

@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.blankpages.trackify.data.MAX_PHOTOS_PER_NOTE
 import com.blankpages.trackify.data.TrackifyRepository
+import com.blankpages.trackify.data.local.AppPreferences
 import com.blankpages.trackify.data.notification.DailyReminderScheduler
 import com.blankpages.trackify.domain.BackupPayload
 import com.blankpages.trackify.domain.CourierNote
@@ -20,7 +21,6 @@ import com.blankpages.trackify.domain.TrackifyEngine
 import com.blankpages.trackify.domain.WageMode
 import com.blankpages.trackify.domain.WagePeriod
 import com.blankpages.trackify.domain.toWageSummary
-import com.blankpages.trackify.data.local.AppPreferences
 import com.blankpages.trackify.update.ReleaseInfo
 import com.blankpages.trackify.update.ReleaseUpdateChecker
 import com.blankpages.trackify.update.UpdateNotificationHelper
@@ -433,7 +433,10 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
             val locPhotos = repository.dumpLocations().mapNotNull { it.photoPath.takeIf { p -> p.isNotBlank() } }
             val notePhotos = repository.dumpNotePhotos().map { it.path }
             val active = (locPhotos + notePhotos).toSet()
-            val deleted = com.blankpages.trackify.ui.locations.LocationPhotoStore.cleanUnusedPhotos(getApplication(), active)
+            val deleted = com.blankpages.trackify.ui.locations.LocationPhotoStore.cleanUnusedPhotos(
+                getApplication(),
+                active,
+            )
             withContext(Dispatchers.Main) {
                 onDone(deleted)
             }
@@ -644,6 +647,7 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
             )
             val encoded = when (val res = TrackifyEngine.encodeBackup(LocalDate.now().toString(), payload)) {
                 is EngineResult.Ok -> res.value
+
                 is EngineResult.Err -> {
                     prefs.lastAutoBackupStatus = "Gagal: encode backup"
                     return@launch
@@ -688,7 +692,10 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
             val values = android.content.ContentValues().apply {
                 put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName)
                 put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/json")
-                put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/TrackifyBackup")
+                put(
+                    android.provider.MediaStore.Downloads.RELATIVE_PATH,
+                    android.os.Environment.DIRECTORY_DOWNLOADS + "/TrackifyBackup",
+                )
                 put(android.provider.MediaStore.Downloads.IS_PENDING, 1)
             }
             val uri = resolver.insert(collection, values) ?: return@runCatching false
@@ -707,10 +714,17 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
             resolver.update(uri, values, null, null)
             wrote
         } else {
-            val dir = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "TrackifyBackup")
+            val dir = java.io.File(
+                android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS),
+                "TrackifyBackup",
+            )
             if (!dir.exists()) dir.mkdirs()
             val file = java.io.File(dir, fileName)
-            java.io.FileOutputStream(file, false).use { out -> out.write(bytes); out.flush(); out.fd.sync() }
+            java.io.FileOutputStream(file, false).use { out ->
+                out.write(bytes)
+                out.flush()
+                out.fd.sync()
+            }
             true
         }
     }.getOrDefault(false)

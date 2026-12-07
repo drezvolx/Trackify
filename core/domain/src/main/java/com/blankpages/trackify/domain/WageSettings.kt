@@ -30,6 +30,7 @@ object WageCalculator {
         if (!clean.isWorkingDay) return 0.0
         return when (mode) {
             WageMode.PER_PACKAGE -> clean.netIncome
+
             WageMode.FLAT_DAILY ->
                 flatDailyAmount.coerceAtLeast(0.0) +
                     clean.bonus.coerceAtLeast(0.0) -
@@ -78,6 +79,7 @@ object WageCalculator {
                 mode,
                 flatDailyAmount,
             )
+
             WagePeriod.WEEKLY -> (0L..6L).sumOf { offset ->
                 val date = today.minusDays(offset)
                 netIncomeOf(
@@ -86,6 +88,7 @@ object WageCalculator {
                     flatDailyAmount,
                 )
             }
+
             WagePeriod.MONTHLY -> logs.sumOf { netIncomeOf(it, mode, flatDailyAmount) }
         }
     }

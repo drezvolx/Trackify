@@ -34,11 +34,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/**
+/*
  * Small presentational primitives shared by every screen.
- *
- * These own layout and token usage only. They never calculate income, progress, or
- * period splits; callers pass the already-computed values in.
+ * Layout and tokens only; no business logic.
  */
 
 /** One value with its label, used in summary rows and stat grids. */
@@ -215,12 +213,7 @@ fun TrackifyFilterChipRow(
 
 /** Single filter chip. Selected state is high-contrast ink; unselected is a raised pill. */
 @Composable
-fun TrackifyFilterChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun TrackifyFilterChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
@@ -368,7 +361,10 @@ fun TrackifySheetHeader(
 
 /** Horizontal hairline used between rows inside a grouped section. */
 @Composable
-fun TrackifyDivider(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)) {
+fun TrackifyDivider(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+) {
     Spacer(
         modifier = modifier
             .fillMaxWidth()
@@ -431,7 +427,9 @@ fun TrackifyProgressRing(
 fun TrackifyScreenLayout(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues,
-    verticalArrangement: androidx.compose.foundation.layout.Arrangement.Vertical = Arrangement.spacedBy(TrackifySpacing.SectionGap),
+    verticalArrangement: androidx.compose.foundation.layout.Arrangement.Vertical = Arrangement.spacedBy(
+        TrackifySpacing.SectionGap,
+    ),
     content: androidx.compose.foundation.lazy.LazyListScope.() -> Unit,
 ) {
     Box(

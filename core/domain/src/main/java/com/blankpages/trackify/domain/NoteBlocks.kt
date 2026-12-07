@@ -17,8 +17,15 @@ object NoteBlocks {
         if (rust is JSONArray) {
             return List(rust.length()) { i ->
                 val o = rust.getJSONObject(i)
-                val type = runCatching { NoteBlock.Type.valueOf(o.optString("type")) }.getOrDefault(NoteBlock.Type.PARAGRAPH)
-                NoteBlock(type = type, text = o.optString("text"), lineIndex = o.optInt("lineIndex", i), checked = o.optBoolean("checked", false))
+                val type = runCatching {
+                    NoteBlock.Type.valueOf(o.optString("type"))
+                }.getOrDefault(NoteBlock.Type.PARAGRAPH)
+                NoteBlock(
+                    type = type,
+                    text = o.optString("text"),
+                    lineIndex = o.optInt("lineIndex", i),
+                    checked = o.optBoolean("checked", false),
+                )
             }
         }
         if (content.isBlank()) return emptyList()
@@ -38,7 +45,12 @@ object NoteBlocks {
     fun serialize(blocks: List<NoteBlock>): String {
         val arr = JSONArray()
         blocks.forEach { block ->
-            arr.put(JSONObject().put("type", block.type.name).put("text", block.text).put("lineIndex", block.lineIndex).put("checked", block.checked))
+            arr.put(
+                JSONObject().put(
+                    "type",
+                    block.type.name,
+                ).put("text", block.text).put("lineIndex", block.lineIndex).put("checked", block.checked),
+            )
         }
         val rust = TrackifyRustBridge.evalValue("note_serialize", JSONObject().put("blocks", arr))
         if (rust is String) return rust

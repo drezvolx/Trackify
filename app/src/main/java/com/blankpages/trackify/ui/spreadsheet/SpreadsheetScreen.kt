@@ -7,15 +7,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -29,6 +21,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,8 +30,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,6 +53,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -66,10 +63,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -96,7 +96,6 @@ import com.blankpages.trackify.ui.theme.BackdropBlur
 import com.blankpages.trackify.ui.theme.BlurFade
 import com.blankpages.trackify.ui.theme.GlassState
 import com.blankpages.trackify.ui.theme.LocalGlassState
-import com.blankpages.trackify.ui.theme.glassRoot
 import com.blankpages.trackify.ui.theme.LocalPinnedBottomPadding
 import com.blankpages.trackify.ui.theme.ScreenTitle
 import com.blankpages.trackify.ui.theme.TrackifyButton
@@ -107,6 +106,7 @@ import com.blankpages.trackify.ui.theme.TrackifyIconButton
 import com.blankpages.trackify.ui.theme.TrackifyIcons
 import com.blankpages.trackify.ui.theme.TrackifyTextButton
 import com.blankpages.trackify.ui.theme.TrackifyTopBar
+import com.blankpages.trackify.ui.theme.glassRoot
 import com.blankpages.trackify.ui.theme.trackifyFieldColors
 import com.blankpages.trackify.ui.wagePeriodLabel
 import java.text.NumberFormat
@@ -325,194 +325,193 @@ fun SpreadsheetScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(scheme.surfaceVariant),
-                    horizontalArrangement = Arrangement.spacedBy(0.dp),
-                ) {
-                    val subTabs = listOf(
-                        stringResource(R.string.summary_tab_summary),
-                        stringResource(R.string.summary_tab_chart),
-                    )
-                    subTabs.forEachIndexed { idx, tabTitle ->
-                        val active = subTab == idx
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (active) scheme.onSurface else TrackifyColors.Transparent)
-                                .clickable { subTab = idx }
-                                .padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = tabTitle,
-                                fontSize = 13.sp,
-                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                                color = if (active) scheme.surface else scheme.onSurfaceVariant,
-                            )
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(scheme.surfaceVariant),
+                        horizontalArrangement = Arrangement.spacedBy(0.dp),
+                    ) {
+                        val subTabs = listOf(
+                            stringResource(R.string.summary_tab_summary),
+                            stringResource(R.string.summary_tab_chart),
+                        )
+                        subTabs.forEachIndexed { idx, tabTitle ->
+                            val active = subTab == idx
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (active) scheme.onSurface else TrackifyColors.Transparent)
+                                    .clickable { subTab = idx }
+                                    .padding(vertical = 10.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = tabTitle,
+                                    fontSize = 13.sp,
+                                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (active) scheme.surface else scheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 }
-
             }
-        }
 
-        if (subTab == 0) {
-            item {
-                val firstDay = selectedMonth.atDay(1)
-                val daysInMonth = selectedMonth.lengthOfMonth()
-                val leadingBlanks = ((firstDay.dayOfWeek.value + 6) % 7)
-                val totalCells = leadingBlanks + daysInMonth
-                val rowsCount = (totalCells + 6) / 7
-                val todayStr = LocalDate.now().toString()
+            if (subTab == 0) {
+                item {
+                    val firstDay = selectedMonth.atDay(1)
+                    val daysInMonth = selectedMonth.lengthOfMonth()
+                    val leadingBlanks = ((firstDay.dayOfWeek.value + 6) % 7)
+                    val totalCells = leadingBlanks + daysInMonth
+                    val rowsCount = (totalCells + 6) / 7
+                    val todayStr = LocalDate.now().toString()
 
-                SheetCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            SheetCircleIconButton(onClick = { onShiftMonth(-1L) }) {
-                                Icon(
-                                    imageVector = TrackifyIcons.ChevronLeft,
-                                    contentDescription = stringResource(R.string.summary_month_prev),
-                                    tint = scheme.onSurface,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-
-                            Text(
-                                text = monthLabel,
-                                fontSize = 18.sp,
-                                lineHeight = 24.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = scheme.onSurface,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.weight(1f),
-                            )
-
-                            SheetCircleIconButton(onClick = { onShiftMonth(1L) }) {
-                                Icon(
-                                    imageVector = TrackifyIcons.ChevronRight,
-                                    contentDescription = stringResource(R.string.summary_month_next),
-                                    tint = scheme.onSurface,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SheetCard {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 4.dp),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                val dow = listOf(
-                                    stringResource(R.string.summary_dow_mon),
-                                    stringResource(R.string.summary_dow_tue),
-                                    stringResource(R.string.summary_dow_wed),
-                                    stringResource(R.string.summary_dow_thu),
-                                    stringResource(R.string.summary_dow_fri),
-                                    stringResource(R.string.summary_dow_sat),
-                                    stringResource(R.string.summary_dow_sun),
+                                SheetCircleIconButton(onClick = { onShiftMonth(-1L) }) {
+                                    Icon(
+                                        imageVector = TrackifyIcons.ChevronLeft,
+                                        contentDescription = stringResource(R.string.summary_month_prev),
+                                        tint = scheme.onSurface,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+
+                                Text(
+                                    text = monthLabel,
+                                    fontSize = 18.sp,
+                                    lineHeight = 24.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = scheme.onSurface,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.weight(1f),
                                 )
-                                dow.forEach { dowLabel ->
-                                    Text(
-                                        text = dowLabel,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = scheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.weight(1f),
+
+                                SheetCircleIconButton(onClick = { onShiftMonth(1L) }) {
+                                    Icon(
+                                        imageVector = TrackifyIcons.ChevronRight,
+                                        contentDescription = stringResource(R.string.summary_month_next),
+                                        tint = scheme.onSurface,
+                                        modifier = Modifier.size(20.dp),
                                     )
                                 }
                             }
 
-                            for (r in 0 until rowsCount) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(bottom = 4.dp),
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
-                                    for (c in 0 until 7) {
-                                        val idx = r * 7 + c
-                                        val dayNum = idx - leadingBlanks + 1
-                                        if (dayNum < 1 || dayNum > daysInMonth) {
-                                            Spacer(modifier = Modifier.weight(1f).aspectRatio(1f))
-                                        } else {
-                                            val dateStr = selectedMonth.atDay(dayNum).toString()
-                                            val logItem = logsByDate[dateStr]
-                                            val isToday = dateStr == todayStr
-                                            val isOffDay = logItem != null && !logItem.isWorkingDay
+                                    val dow = listOf(
+                                        stringResource(R.string.summary_dow_mon),
+                                        stringResource(R.string.summary_dow_tue),
+                                        stringResource(R.string.summary_dow_wed),
+                                        stringResource(R.string.summary_dow_thu),
+                                        stringResource(R.string.summary_dow_fri),
+                                        stringResource(R.string.summary_dow_sat),
+                                        stringResource(R.string.summary_dow_sun),
+                                    )
+                                    dow.forEach { dowLabel ->
+                                        Text(
+                                            text = dowLabel,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = scheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                }
 
-                                            val cellBg = when {
-                                                isToday -> scheme.onSurface
-                                                isOffDay -> TrackifyColors.Transparent
-                                                else -> scheme.surfaceVariant
-                                            }
-                                            val cellFg = if (isToday) scheme.surface else scheme.onSurface
-                                            val subFg = if (isToday) {
-                                                scheme.surface.copy(
-                                                    alpha = 0.72f,
-                                                )
+                                for (r in 0 until rowsCount) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        for (c in 0 until 7) {
+                                            val idx = r * 7 + c
+                                            val dayNum = idx - leadingBlanks + 1
+                                            if (dayNum < 1 || dayNum > daysInMonth) {
+                                                Spacer(modifier = Modifier.weight(1f).aspectRatio(1f))
                                             } else {
-                                                scheme.onSurfaceVariant
-                                            }
+                                                val dateStr = selectedMonth.atDay(dayNum).toString()
+                                                val logItem = logsByDate[dateStr]
+                                                val isToday = dateStr == todayStr
+                                                val isOffDay = logItem != null && !logItem.isWorkingDay
 
-                                            Box(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .aspectRatio(1f)
-                                                    .clip(RoundedCornerShape(11.dp))
-                                                    .background(cellBg)
-                                                    .then(
-                                                        if (isOffDay && !isToday) {
-                                                            Modifier.border(
-                                                                1.dp,
-                                                                scheme.outlineVariant,
-                                                                RoundedCornerShape(11.dp),
-                                                            )
-                                                        } else {
-                                                            Modifier
-                                                        },
+                                                val cellBg = when {
+                                                    isToday -> scheme.onSurface
+                                                    isOffDay -> TrackifyColors.Transparent
+                                                    else -> scheme.surfaceVariant
+                                                }
+                                                val cellFg = if (isToday) scheme.surface else scheme.onSurface
+                                                val subFg = if (isToday) {
+                                                    scheme.surface.copy(
+                                                        alpha = 0.72f,
                                                     )
-                                                    .clickable {
-                                                        editingLog =
-                                                            logItem
-                                                                ?: DailyLog(
-                                                                    date = dateStr,
-                                                                    ratePerPackage = defaultRate,
+                                                } else {
+                                                    scheme.onSurfaceVariant
+                                                }
+
+                                                Box(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .aspectRatio(1f)
+                                                        .clip(RoundedCornerShape(11.dp))
+                                                        .background(cellBg)
+                                                        .then(
+                                                            if (isOffDay && !isToday) {
+                                                                Modifier.border(
+                                                                    1.dp,
+                                                                    scheme.outlineVariant,
+                                                                    RoundedCornerShape(11.dp),
                                                                 )
-                                                    },
-                                                contentAlignment = Alignment.Center,
-                                            ) {
-                                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                    Text(
-                                                        dayNum.toString(),
-                                                        fontSize = 13.sp,
-                                                        lineHeight = 16.sp,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        color = cellFg,
-                                                    )
-                                                    Text(
-                                                        text = when {
-                                                            logItem == null -> " "
-                                                            logItem.isWorkingDay -> "${logItem.safeDelivered}"
-                                                            else -> stringResource(R.string.summary_day_off_short)
+                                                            } else {
+                                                                Modifier
+                                                            },
+                                                        )
+                                                        .clickable {
+                                                            editingLog =
+                                                                logItem
+                                                                    ?: DailyLog(
+                                                                        date = dateStr,
+                                                                        ratePerPackage = defaultRate,
+                                                                    )
                                                         },
-                                                        fontSize = 10.sp,
-                                                        lineHeight = 12.sp,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        color = subFg,
-                                                        maxLines = 1,
-                                                    )
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
+                                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                        Text(
+                                                            dayNum.toString(),
+                                                            fontSize = 13.sp,
+                                                            lineHeight = 16.sp,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            color = cellFg,
+                                                        )
+                                                        Text(
+                                                            text = when {
+                                                                logItem == null -> " "
+                                                                logItem.isWorkingDay -> "${logItem.safeDelivered}"
+                                                                else -> stringResource(R.string.summary_day_off_short)
+                                                            },
+                                                            fontSize = 10.sp,
+                                                            lineHeight = 12.sp,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            color = subFg,
+                                                            maxLines = 1,
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
@@ -522,84 +521,386 @@ fun SpreadsheetScreen(
                         }
                     }
                 }
-            }
 
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = "Ringkasan",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = scheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                    )
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            SheetCard {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text("${summary.totalWorkingDays}", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
-                                    Text(stringResource(R.string.summary_working_days), fontSize = 12.sp, color = scheme.onSurface)
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            text = "Ringkasan",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(modifier = Modifier.weight(1f)) {
+                                SheetCard {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(
+                                            "${summary.totalWorkingDays}",
+                                            fontSize = 20.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = scheme.onSurface,
+                                        )
+                                        Text(
+                                            stringResource(R.string.summary_working_days),
+                                            fontSize = 12.sp,
+                                            color = scheme.onSurface,
+                                        )
+                                    }
                                 }
                             }
-                        }
-                        Box(modifier = Modifier.weight(1f)) {
-                            SheetCard {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text("${summary.totalDelivered}", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
-                                    Text(stringResource(R.string.summary_delivered), fontSize = 12.sp, color = scheme.onSurface)
+                            Box(modifier = Modifier.weight(1f)) {
+                                SheetCard {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(
+                                            "${summary.totalDelivered}",
+                                            fontSize = 20.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = scheme.onSurface,
+                                        )
+                                        Text(
+                                            stringResource(R.string.summary_delivered),
+                                            fontSize = 12.sp,
+                                            color = scheme.onSurface,
+                                        )
+                                    }
                                 }
                             }
-                        }
-                        Box(modifier = Modifier.weight(1f)) {
-                            SheetCard {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text("%.1f".format(appLocale, avgPerWorkDay), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
-                                    Text(stringResource(R.string.summary_avg_per_day), fontSize = 12.sp, color = scheme.onSurface, maxLines = 1, modifier = Modifier.basicMarquee())
+                            Box(modifier = Modifier.weight(1f)) {
+                                SheetCard {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(
+                                            "%.1f".format(appLocale, avgPerWorkDay),
+                                            fontSize = 20.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = scheme.onSurface,
+                                        )
+                                        Text(
+                                            stringResource(R.string.summary_avg_per_day),
+                                            fontSize = 12.sp,
+                                            color = scheme.onSurface,
+                                            maxLines = 1,
+                                            modifier = Modifier.basicMarquee(),
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = "Pendapatan",
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = scheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                    )
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            text = "Pendapatan",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
 
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(modifier = Modifier.weight(1f)) {
-                            SheetCard {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(text = stringResource(R.string.summary_period_1), fontSize = 12.sp, color = scheme.onSurfaceVariant)
-                                    Text(text = gajian1.formatIdr(), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 1, modifier = Modifier.basicMarquee())
-                                    Text(text = stringResource(R.string.summary_p1_label, breakdown.p1Delivered), fontSize = 11.sp, color = scheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.basicMarquee())
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(modifier = Modifier.weight(1f)) {
+                                SheetCard {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(
+                                            text = stringResource(R.string.summary_period_1),
+                                            fontSize = 12.sp,
+                                            color = scheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = gajian1.formatIdr(),
+                                            fontSize = 18.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = scheme.onSurface,
+                                            maxLines = 1,
+                                            modifier = Modifier.basicMarquee(),
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.summary_p1_label, breakdown.p1Delivered),
+                                            fontSize = 11.sp,
+                                            color = scheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            modifier = Modifier.basicMarquee(),
+                                        )
+                                    }
+                                }
+                            }
+                            Box(modifier = Modifier.weight(1f)) {
+                                SheetCard {
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(
+                                            text = stringResource(R.string.summary_period_2),
+                                            fontSize = 12.sp,
+                                            color = scheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = gajian2.formatIdr(),
+                                            fontSize = 18.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = scheme.onSurface,
+                                            maxLines = 1,
+                                            modifier = Modifier.basicMarquee(),
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.summary_p2_label, breakdown.p2Delivered),
+                                            fontSize = 11.sp,
+                                            color = scheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            modifier = Modifier.basicMarquee(),
+                                        )
+                                    }
                                 }
                             }
                         }
-                        Box(modifier = Modifier.weight(1f)) {
-                            SheetCard {
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(text = stringResource(R.string.summary_period_2), fontSize = 12.sp, color = scheme.onSurfaceVariant)
-                                    Text(text = gajian2.formatIdr(), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface, maxLines = 1, modifier = Modifier.basicMarquee())
-                                    Text(text = stringResource(R.string.summary_p2_label, breakdown.p2Delivered), fontSize = 11.sp, color = scheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.basicMarquee())
+
+                        SheetCard {
+                            Column {
+                                SummaryRow(
+                                    label = stringResource(R.string.summary_gross),
+                                    value = grossTotal.formatIdr(),
+                                )
+                                HorizontalDivider(thickness = 0.5.dp, color = scheme.outlineVariant)
+                                SummaryRow(
+                                    label = stringResource(R.string.summary_deduction),
+                                    value = expenseTotal.formatIdr(),
+                                )
+                                HorizontalDivider(thickness = 0.5.dp, color = scheme.outlineVariant)
+                                SummaryRow(
+                                    label = stringResource(R.string.summary_net),
+                                    value = summary.totalNetIncome.formatIdr(),
+                                    emphasized = true,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "Target periode",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = scheme.onSurface,
+                            )
+                            SheetPillAction(text = stringResource(R.string.summary_pill_set), onClick = {
+                                showTargetSheet =
+                                    true
+                            })
+                        }
+
+                        SheetCard {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                val pctInt = (targetPct * 100).roundToInt()
+                                val remainingTarget = (periodTargetAmount - periodIncome).coerceAtLeast(0.0)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = wagePeriodLabel(wagePeriod).replaceFirstChar {
+                                            it.titlecase(appLocale)
+                                        },
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = scheme.onSurface,
+                                    )
+                                    Text(
+                                        text = "${periodIncome.formatIdr()} / ${periodTargetAmount.formatIdr()}",
+                                        fontSize = 12.sp,
+                                        color = scheme.onSurfaceVariant,
+                                        textAlign = TextAlign.End,
+                                    )
+                                }
+                                SheetProgressBar(progress = targetPct, gradient = false)
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.summary_pct_reached, pctInt),
+                                        fontSize = 12.sp,
+                                        color = scheme.onSurfaceVariant,
+                                    )
+                                    if (remainingTarget > 0.0) {
+                                        Text(
+                                            text = "Sisa ${remainingTarget.formatIdr()}",
+                                            fontSize = 12.sp,
+                                            color = scheme.onSurfaceVariant,
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
+                }
+            } else {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            text = stringResource(R.string.summary_chart_title),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
 
-                    SheetCard {
-                        Column {
-                            SummaryRow(label = stringResource(R.string.summary_gross), value = grossTotal.formatIdr())
-                            HorizontalDivider(thickness = 0.5.dp, color = scheme.outlineVariant)
-                            SummaryRow(label = stringResource(R.string.summary_deduction), value = expenseTotal.formatIdr())
-                            HorizontalDivider(thickness = 0.5.dp, color = scheme.outlineVariant)
-                            SummaryRow(label = stringResource(R.string.summary_net), value = summary.totalNetIncome.formatIdr(), emphasized = true)
+                        SheetCard {
+                            val workingDays = remember(monthlyLogs) {
+                                monthlyLogs.map { it.sanitized() }.filter { it.isWorkingDay }
+                            }
+                            if (workingDays.isEmpty()) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 24.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(
+                                        stringResource(R.string.summary_chart_empty),
+                                        fontSize = 13.sp,
+                                        color = scheme.onSurfaceVariant,
+                                    )
+                                }
+                            } else {
+                                val maxDelivered = workingDays.maxOf { it.safeDelivered }.coerceAtLeast(1)
+                                val peakDay = chartSummary.bestDay
+                                val daysCount = selectedMonth.lengthOfMonth()
+
+                                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.summary_delivered),
+                                            fontSize = 13.sp,
+                                            color = scheme.onSurfaceVariant,
+                                        )
+                                        Text(
+                                            text = "${summary.totalDelivered}",
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = scheme.onSurface,
+                                        )
+                                    }
+
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(120.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                            verticalAlignment = Alignment.Bottom,
+                                        ) {
+                                            for (d in 1..daysCount) {
+                                                val dateStr = selectedMonth.atDay(d).toString()
+                                                val log = logsByDate[dateStr]
+                                                val sentVal = if (log != null &&
+                                                    log.isWorkingDay
+                                                ) {
+                                                    log.safeDelivered
+                                                } else {
+                                                    0
+                                                }
+                                                val ratio = (sentVal.toFloat() / maxDelivered).coerceIn(0f, 1f)
+                                                val isPeak =
+                                                    peakDay != null && peakDay.dateStr == dateStr && sentVal > 0
+
+                                                Box(
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .fillMaxHeight(),
+                                                    contentAlignment = Alignment.BottomCenter,
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .fillMaxHeight(
+                                                                if (sentVal > 0) ratio.coerceAtLeast(0.06f) else 0.03f,
+                                                            )
+                                                            .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                                                            .background(
+                                                                when {
+                                                                    isPeak -> scheme.onSurface
+                                                                    sentVal > 0 -> scheme.onSurface.copy(alpha = 0.35f)
+                                                                    else -> scheme.outlineVariant.copy(alpha = 0.45f)
+                                                                },
+                                                            ),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                        ) {
+                                            Text("1", fontSize = 10.sp, color = scheme.onSurfaceVariant)
+                                            Text("15", fontSize = 10.sp, color = scheme.onSurfaceVariant)
+                                            Text("$daysCount", fontSize = 10.sp, color = scheme.onSurfaceVariant)
+                                        }
+                                    }
+
+                                    HorizontalDivider(thickness = 0.5.dp, color = scheme.outlineVariant)
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.summary_avg_per_day),
+                                                fontSize = 12.sp,
+                                                color = scheme.onSurfaceVariant,
+                                            )
+                                            Text(
+                                                text = stringResource(R.string.summary_avg_value, avgPerWorkDay),
+                                                fontSize = 16.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = scheme.onSurface,
+                                            )
+                                        }
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.summary_peak_day),
+                                                fontSize = 12.sp,
+                                                color = scheme.onSurfaceVariant,
+                                            )
+                                            Text(
+                                                text = if (peakDay != null) {
+                                                    stringResource(
+                                                        R.string.summary_peak_value,
+                                                        peakDay.dateStr.takeLast(2).toIntOrNull() ?: 1,
+                                                        peakDay.delivered,
+                                                    )
+                                                } else {
+                                                    "-"
+                                                },
+                                                fontSize = 16.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = scheme.onSurface,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -615,588 +916,473 @@ fun SpreadsheetScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Target periode",
+                            stringResource(R.string.summary_history),
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = scheme.onSurface,
                         )
-                        SheetPillAction(text = stringResource(R.string.summary_pill_set), onClick = { showTargetSheet = true })
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SheetPillAction(
+                                text = stringResource(R.string.summary_pill_copy),
+                                onClick = {
+                                    val report = TrackifyEngine.formatMonthlyWhatsappReport(
+                                        monthLabel = monthLabel,
+                                        logs = monthlyLogs,
+                                        summary = summary,
+                                        breakdown = breakdown,
+                                    )
+                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    cm.setPrimaryClip(
+                                        ClipData.newPlainText(
+                                            context.getString(R.string.summary_report_clip_label),
+                                            report,
+                                        ),
+                                    )
+                                    Toast.makeText(
+                                        context,
+                                        context.getString(R.string.summary_report_copied),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                },
+                            )
+                            SheetPillAction(
+                                text = stringResource(R.string.summary_pill_csv),
+                                onClick = { csvExporter.launch("Trackify_$selectedMonth.csv") },
+                            )
+                        }
                     }
 
                     SheetCard {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            val pctInt = (targetPct * 100).roundToInt()
-                            val remainingTarget = (periodTargetAmount - periodIncome).coerceAtLeast(0.0)
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text(text = wagePeriodLabel(wagePeriod).replaceFirstChar { it.titlecase(appLocale) }, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
-                                Text(
-                                    text = "${periodIncome.formatIdr()} / ${periodTargetAmount.formatIdr()}",
-                                    fontSize = 12.sp,
-                                    color = scheme.onSurfaceVariant,
-                                    textAlign = TextAlign.End,
-                                )
-                            }
-                            SheetProgressBar(progress = targetPct, gradient = false)
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text(text = stringResource(R.string.summary_pct_reached, pctInt), fontSize = 12.sp, color = scheme.onSurfaceVariant)
-                                if (remainingTarget > 0.0) {
-                                    Text(text = "Sisa ${remainingTarget.formatIdr()}", fontSize = 12.sp, color = scheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        } else {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = stringResource(R.string.summary_chart_title),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = scheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                    )
-
-                    SheetCard {
-                        val workingDays = remember(monthlyLogs) {
-                            monthlyLogs.map { it.sanitized() }.filter { it.isWorkingDay }
-                        }
-                        if (workingDays.isEmpty()) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 24.dp),
-                                contentAlignment = Alignment.Center,
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Text(
-                                    stringResource(R.string.summary_chart_empty),
-                                    fontSize = 13.sp,
-                                    color = scheme.onSurfaceVariant,
-                                )
-                            }
-                        } else {
-                            val maxDelivered = workingDays.maxOf { it.safeDelivered }.coerceAtLeast(1)
-                            val peakDay = chartSummary.bestDay
-                            val daysCount = selectedMonth.lengthOfMonth()
-
-                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(40.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(scheme.surface)
+                                        .border(1.dp, scheme.outlineVariant, RoundedCornerShape(12.dp))
+                                        .padding(horizontal = 12.dp),
+                                    contentAlignment = Alignment.CenterStart,
+                                ) {
+                                    if (searchQuery.isEmpty()) {
+                                        Text(
+                                            text = stringResource(R.string.summary_search_hint),
+                                            fontSize = 13.sp,
+                                            color = scheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                    BasicTextField(
+                                        value = searchQuery,
+                                        onValueChange = {
+                                            searchQuery = it
+                                            if (it.isNotBlank()) showSearch = true
+                                        },
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(
+                                            imeAction = androidx.compose.ui.text.input.ImeAction.Search,
+                                        ),
+                                        keyboardActions = KeyboardActions(onSearch = {
+                                            keyboardController?.hide()
+                                            focusManager.clearFocus()
+                                        }, onDone = {
+                                            keyboardController?.hide()
+                                            focusManager.clearFocus()
+                                        }),
+                                        textStyle = MaterialTheme.typography.bodySmall.copy(
+                                            fontSize = 13.sp,
+                                            color = scheme.onSurface,
+                                        ),
+                                        cursorBrush = SolidColor(scheme.onSurface),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(scheme.surfaceVariant)
+                                        .border(1.dp, scheme.outlineVariant, RoundedCornerShape(12.dp))
+                                        .clickable { sortDesc = !sortDesc },
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
-                                        text = stringResource(R.string.summary_delivered),
-                                        fontSize = 13.sp,
-                                        color = scheme.onSurfaceVariant,
-                                    )
-                                    Text(
-                                        text = "${summary.totalDelivered}",
+                                        text = if (sortDesc) "↓" else "↑",
                                         fontSize = 16.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = scheme.onSurface,
                                     )
                                 }
-
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(120.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                        verticalAlignment = Alignment.Bottom,
-                                    ) {
-                                        for (d in 1..daysCount) {
-                                            val dateStr = selectedMonth.atDay(d).toString()
-                                            val log = logsByDate[dateStr]
-                                            val sentVal = if (log != null && log.isWorkingDay) log.safeDelivered else 0
-                                            val ratio = (sentVal.toFloat() / maxDelivered).coerceIn(0f, 1f)
-                                            val isPeak = peakDay != null && peakDay.dateStr == dateStr && sentVal > 0
-
-                                            Box(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .fillMaxHeight(),
-                                                contentAlignment = Alignment.BottomCenter,
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .fillMaxHeight(
-                                                            if (sentVal > 0) ratio.coerceAtLeast(0.06f) else 0.03f
-                                                        )
-                                                        .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                                                        .background(
-                                                            when {
-                                                                isPeak -> scheme.onSurface
-                                                                sentVal > 0 -> scheme.onSurface.copy(alpha = 0.35f)
-                                                                else -> scheme.outlineVariant.copy(alpha = 0.45f)
-                                                            }
-                                                        ),
-                                                )
-                                            }
-                                        }
-                                    }
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                    ) {
-                                        Text("1", fontSize = 10.sp, color = scheme.onSurfaceVariant)
-                                        Text("15", fontSize = 10.sp, color = scheme.onSurfaceVariant)
-                                        Text("$daysCount", fontSize = 10.sp, color = scheme.onSurfaceVariant)
-                                    }
-                                }
-
-                                HorizontalDivider(thickness = 0.5.dp, color = scheme.outlineVariant)
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(text = stringResource(R.string.summary_avg_per_day), fontSize = 12.sp, color = scheme.onSurfaceVariant)
-                                        Text(
-                                            text = stringResource(R.string.summary_avg_value, avgPerWorkDay),
-                                            fontSize = 16.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = scheme.onSurface,
-                                        )
-                                    }
-                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(text = stringResource(R.string.summary_peak_day), fontSize = 12.sp, color = scheme.onSurfaceVariant)
-                                        Text(
-                                            text = if (peakDay != null) {
-                                                stringResource(
-                                                    R.string.summary_peak_value,
-                                                    peakDay.dateStr.takeLast(2).toIntOrNull() ?: 1,
-                                                    peakDay.delivered,
-                                                )
-                                            } else {
-                                                "-"
-                                            },
-                                            fontSize = 16.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = scheme.onSurface,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        stringResource(R.string.summary_history),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = scheme.onSurface,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SheetPillAction(
-                            text = stringResource(R.string.summary_pill_copy),
-                            onClick = {
-                                val report = TrackifyEngine.formatMonthlyWhatsappReport(
-                                    monthLabel = monthLabel,
-                                    logs = monthlyLogs,
-                                    summary = summary,
-                                    breakdown = breakdown,
-                                )
-                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                cm.setPrimaryClip(
-                                    ClipData.newPlainText(
-                                        context.getString(R.string.summary_report_clip_label),
-                                        report,
-                                    ),
-                                )
-                                Toast.makeText(
-                                    context,
-                                    context.getString(R.string.summary_report_copied),
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                            },
-                        )
-                        SheetPillAction(
-                            text = stringResource(R.string.summary_pill_csv),
-                            onClick = { csvExporter.launch("Trackify_$selectedMonth.csv") },
-                        )
-                    }
-                }
-
-                SheetCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(40.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(scheme.surface)
-                                    .border(1.dp, scheme.outlineVariant, RoundedCornerShape(12.dp))
-                                    .padding(horizontal = 12.dp),
-                                contentAlignment = Alignment.CenterStart,
-                            ) {
-                                if (searchQuery.isEmpty()) {
-                                    Text(
-                                        text = stringResource(R.string.summary_search_hint),
-                                        fontSize = 13.sp,
-                                        color = scheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                    )
-                                }
-                                BasicTextField(
-                                    value = searchQuery,
-                                    onValueChange = { searchQuery = it; if (it.isNotBlank()) showSearch = true },
-                                    singleLine = true,
-                                    keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
-                                    keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide(); focusManager.clearFocus() }, onDone = { keyboardController?.hide(); focusManager.clearFocus() }),
-                                    textStyle = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, color = scheme.onSurface),
-                                    cursorBrush = SolidColor(scheme.onSurface),
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(scheme.surfaceVariant)
-                                    .border(1.dp, scheme.outlineVariant, RoundedCornerShape(12.dp))
-                                    .clickable { sortDesc = !sortDesc },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = if (sortDesc) "↓" else "↑",
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = scheme.onSurface,
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(if (viewMode == 1) scheme.onSurface else scheme.surfaceVariant)
-                                    .border(1.dp, scheme.outlineVariant, RoundedCornerShape(12.dp))
-                                    .clickable { viewMode = if (viewMode == 0) 1 else 0 },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = TrackifyIcons.ChartBar,
-                                    contentDescription = null,
-                                    tint = if (viewMode == 1) scheme.surface else scheme.onSurface,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            val filters = listOf(
-                                stringResource(R.string.summary_filter_all),
-                                stringResource(R.string.summary_filter_on),
-                                stringResource(R.string.summary_filter_off),
-                                stringResource(R.string.summary_filter_remaining),
-                            )
-                            filters.forEachIndexed { idx, chipLabel ->
-                                val active = filterMode == idx
                                 Box(
                                     modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(if (active) scheme.onSurface else scheme.surfaceVariant)
-                                        .clickable { filterMode = idx }
-                                        .padding(vertical = 8.dp),
+                                        .size(40.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(if (viewMode == 1) scheme.onSurface else scheme.surfaceVariant)
+                                        .border(1.dp, scheme.outlineVariant, RoundedCornerShape(12.dp))
+                                        .clickable { viewMode = if (viewMode == 0) 1 else 0 },
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Text(
-                                        chipLabel,
-                                        fontSize = 12.sp,
-                                        lineHeight = 16.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = if (active) scheme.surface else scheme.onSurface,
-                                        maxLines = 1,
+                                    Icon(
+                                        imageVector = TrackifyIcons.ChartBar,
+                                        contentDescription = null,
+                                        tint = if (viewMode == 1) scheme.surface else scheme.onSurface,
+                                        modifier = Modifier.size(18.dp),
                                     )
                                 }
                             }
-                        }
 
-                        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
-
-                        if (monthlyLogs.isEmpty()) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 16.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                Text(
-                                    text = stringResource(R.string.summary_empty_month, monthLabel),
-                                    fontSize = 13.sp,
-                                    color = scheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
+                                val filters = listOf(
+                                    stringResource(R.string.summary_filter_all),
+                                    stringResource(R.string.summary_filter_on),
+                                    stringResource(R.string.summary_filter_off),
+                                    stringResource(R.string.summary_filter_remaining),
                                 )
-                                TrackifyButton(
-                                    onClick = {
-                                        val d1 = selectedMonth.atDay(1).toString()
-                                        editingLog = logsByDate[d1] ?: DailyLog(date = d1, ratePerPackage = defaultRate)
-                                    },
-                                    shape = RoundedCornerShape(12.dp),
+                                filters.forEachIndexed { idx, chipLabel ->
+                                    val active = filterMode == idx
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(if (active) scheme.onSurface else scheme.surfaceVariant)
+                                            .clickable { filterMode = idx }
+                                            .padding(vertical = 8.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            chipLabel,
+                                            fontSize = 12.sp,
+                                            lineHeight = 16.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = if (active) scheme.surface else scheme.onSurface,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
+                            }
+
+                            HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+
+                            if (monthlyLogs.isEmpty()) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 16.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
                                     Text(
-                                        stringResource(R.string.summary_add_log),
+                                        text = stringResource(R.string.summary_empty_month, monthLabel),
                                         fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold,
+                                        color = scheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center,
+                                    )
+                                    TrackifyButton(
+                                        onClick = {
+                                            val d1 = selectedMonth.atDay(1).toString()
+                                            editingLog =
+                                                logsByDate[d1] ?: DailyLog(date = d1, ratePerPackage = defaultRate)
+                                        },
+                                        shape = RoundedCornerShape(12.dp),
+                                    ) {
+                                        Text(
+                                            stringResource(R.string.summary_add_log),
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                    }
+                                }
+                            } else if (filteredLogs.isEmpty()) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 16.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Text(
+                                        stringResource(R.string.summary_no_match),
+                                        fontSize = 13.sp,
+                                        color = scheme.onSurfaceVariant,
+                                    )
+                                    SheetPillAction(
+                                        text = stringResource(R.string.summary_reset_filter),
+                                        onClick = {
+                                            filterMode = 0
+                                            searchQuery = ""
+                                        },
                                     )
                                 }
-                            }
-                        } else if (filteredLogs.isEmpty()) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 16.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                Text(
-                                    stringResource(R.string.summary_no_match),
-                                    fontSize = 13.sp,
-                                    color = scheme.onSurfaceVariant,
-                                )
-                                SheetPillAction(
-                                    text = stringResource(R.string.summary_reset_filter),
-                                    onClick = {
-                                        filterMode = 0
-                                        searchQuery = ""
-                                    },
-                                )
-                            }
-                        } else if (viewMode == 0) {
-                            Column {
-                                filteredLogs.forEachIndexed { idx, item ->
-                                    if (idx > 0) HorizontalDivider(thickness = 0.5.dp, color = scheme.outlineVariant)
-                                    val dayNum = item.date.takeLast(2).toIntOrNull() ?: 1
-                                    val dt = selectedMonth.atDay(dayNum.coerceIn(1, selectedMonth.lengthOfMonth()))
-                                    val rowTitle = "${dt.format(shortDayFmt(appLocale)).replaceFirstChar { it.titlecase(appLocale) }}, ${dt.dayOfMonth} ${dt.format(shortMonthFmt(appLocale))}"
-                                    val subtitle = if (item.isWorkingDay) {
-                                        val remPart = if (item.remainingPackages > 0) stringResource(R.string.summary_remaining_suffix, item.remainingPackages) else ""
-                                        stringResource(R.string.summary_packages_of, item.safeDelivered, item.safeCarried) + remPart
-                                    } else {
-                                        stringResource(R.string.summary_no_packages)
+                            } else if (viewMode == 0) {
+                                Column {
+                                    filteredLogs.forEachIndexed { idx, item ->
+                                        if (idx >
+                                            0
+                                        ) {
+                                            HorizontalDivider(thickness = 0.5.dp, color = scheme.outlineVariant)
+                                        }
+                                        val dayNum = item.date.takeLast(2).toIntOrNull() ?: 1
+                                        val dt = selectedMonth.atDay(dayNum.coerceIn(1, selectedMonth.lengthOfMonth()))
+                                        val rowTitle = "${dt.format(shortDayFmt(appLocale)).replaceFirstChar {
+                                            it.titlecase(appLocale)
+                                        }}, ${dt.dayOfMonth} ${dt.format(shortMonthFmt(appLocale))}"
+                                        val subtitle = if (item.isWorkingDay) {
+                                            val remPart = if (item.remainingPackages >
+                                                0
+                                            ) {
+                                                stringResource(
+                                                    R.string.summary_remaining_suffix,
+                                                    item.remainingPackages,
+                                                )
+                                            } else {
+                                                ""
+                                            }
+                                            stringResource(
+                                                R.string.summary_packages_of,
+                                                item.safeDelivered,
+                                                item.safeCarried,
+                                            ) +
+                                                remPart
+                                        } else {
+                                            stringResource(R.string.summary_no_packages)
+                                        }
+
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable { editingLog = item }
+                                                .padding(vertical = 12.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                                            ) {
+                                                Text(
+                                                    rowTitle,
+                                                    fontSize = 15.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = scheme.onSurface,
+                                                )
+                                                Text(
+                                                    subtitle,
+                                                    fontSize = 12.sp,
+                                                    color = scheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    modifier = Modifier.basicMarquee(),
+                                                )
+                                            }
+                                            Column(
+                                                horizontalAlignment = Alignment.End,
+                                                verticalArrangement = Arrangement.spacedBy(2.dp),
+                                            ) {
+                                                Text(
+                                                    text = WageCalculator.netIncomeOf(
+                                                        item,
+                                                        wageMode,
+                                                        flatDailyAmount,
+                                                    ).formatIdr(),
+                                                    fontSize = 14.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = scheme.onSurface,
+                                                )
+                                                Text(
+                                                    text = stringResource(
+                                                        if (item.isWorkingDay) {
+                                                            R.string.summary_working
+                                                        } else {
+                                                            R.string.summary_off
+                                                        },
+                                                    ),
+                                                    fontSize = 11.sp,
+                                                    color = scheme.onSurfaceVariant,
+                                                )
+                                            }
+                                            Icon(
+                                                imageVector = TrackifyIcons.ChevronRight,
+                                                contentDescription = null,
+                                                tint = scheme.onSurfaceVariant,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            } else {
+                                val totC = filteredLogs.sumOf { if (it.isWorkingDay) it.safeCarried else 0 }
+                                val totS = filteredLogs.sumOf { if (it.isWorkingDay) it.safeDelivered else 0 }
+                                val totR = filteredLogs.sumOf { if (it.isWorkingDay) it.remainingPackages else 0 }
+                                val totE = filteredLogs.sumOf { if (it.isWorkingDay) it.expense else 0.0 }
+                                val totN = filteredLogs.sumOf {
+                                    WageCalculator.netIncomeOf(it, wageMode, flatDailyAmount)
+                                }
+
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Row(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                                        Text(
+                                            stringResource(R.string.summary_col_date),
+                                            fontSize = 12.sp,
+                                            color = scheme.onSurfaceVariant,
+                                            modifier = Modifier.weight(0.9f),
+                                        )
+                                        Text(
+                                            stringResource(R.string.summary_col_carried),
+                                            fontSize = 12.sp,
+                                            color = scheme.onSurfaceVariant,
+                                            textAlign = TextAlign.End,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Text(
+                                            stringResource(R.string.summary_col_delivered),
+                                            fontSize = 12.sp,
+                                            color = scheme.onSurfaceVariant,
+                                            textAlign = TextAlign.End,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Text(
+                                            stringResource(R.string.summary_col_remaining),
+                                            fontSize = 12.sp,
+                                            color = scheme.onSurfaceVariant,
+                                            textAlign = TextAlign.End,
+                                            modifier = Modifier.weight(0.9f),
+                                        )
+                                        Text(
+                                            stringResource(R.string.summary_col_deduction),
+                                            fontSize = 12.sp,
+                                            color = scheme.onSurfaceVariant,
+                                            textAlign = TextAlign.End,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Text(
+                                            stringResource(R.string.summary_col_net),
+                                            fontSize = 12.sp,
+                                            color = scheme.onSurfaceVariant,
+                                            textAlign = TextAlign.End,
+                                            modifier = Modifier.weight(1.1f),
+                                        )
                                     }
 
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable { editingLog = item }
-                                            .padding(vertical = 12.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                            Text(rowTitle, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
-                                            Text(subtitle, fontSize = 12.sp, color = scheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.basicMarquee())
-                                        }
-                                        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    filteredLogs.forEach { item ->
+                                        val dNum = item.date.takeLast(2).toIntOrNull() ?: 1
+                                        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable { editingLog = item }
+                                                .padding(vertical = 8.dp),
+                                        ) {
                                             Text(
-                                                text = WageCalculator.netIncomeOf(item, wageMode, flatDailyAmount).formatIdr(),
-                                                fontSize = 14.sp,
-                                                fontWeight = FontWeight.SemiBold,
+                                                "$dNum",
+                                                fontSize = 12.sp,
                                                 color = scheme.onSurface,
+                                                modifier = Modifier.weight(0.9f),
                                             )
                                             Text(
-                                                text = stringResource(if (item.isWorkingDay) R.string.summary_working else R.string.summary_off),
-                                                fontSize = 11.sp,
-                                                color = scheme.onSurfaceVariant,
+                                                "${item.safeCarried}",
+                                                fontSize = 12.sp,
+                                                color = scheme.onSurface,
+                                                textAlign = TextAlign.End,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            Text(
+                                                "${item.safeDelivered}",
+                                                fontSize = 12.sp,
+                                                color = scheme.onSurface,
+                                                textAlign = TextAlign.End,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            Text(
+                                                "${item.remainingPackages}",
+                                                fontSize = 12.sp,
+                                                color = scheme.onSurface,
+                                                textAlign = TextAlign.End,
+                                                modifier = Modifier.weight(0.9f),
+                                            )
+                                            Text(
+                                                item.expense.formatCompactK(),
+                                                fontSize = 12.sp,
+                                                color = scheme.onSurface,
+                                                textAlign = TextAlign.End,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            Text(
+                                                WageCalculator.netIncomeOf(
+                                                    item,
+                                                    wageMode,
+                                                    flatDailyAmount,
+                                                ).formatCompactK(),
+                                                fontSize = 12.sp,
+                                                color = scheme.onSurface,
+                                                textAlign = TextAlign.End,
+                                                modifier = Modifier.weight(1.1f),
                                             )
                                         }
-                                        Icon(imageVector = TrackifyIcons.ChevronRight, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                                     }
-                                }
-                            }
-                        } else {
-                            val totC = filteredLogs.sumOf { if (it.isWorkingDay) it.safeCarried else 0 }
-                            val totS = filteredLogs.sumOf { if (it.isWorkingDay) it.safeDelivered else 0 }
-                            val totR = filteredLogs.sumOf { if (it.isWorkingDay) it.remainingPackages else 0 }
-                            val totE = filteredLogs.sumOf { if (it.isWorkingDay) it.expense else 0.0 }
-                            val totN = filteredLogs.sumOf { WageCalculator.netIncomeOf(it, wageMode, flatDailyAmount) }
 
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                Row(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                                    Text(
-                                        stringResource(R.string.summary_col_date),
-                                        fontSize = 12.sp,
-                                        color = scheme.onSurfaceVariant,
-                                        modifier = Modifier.weight(0.9f),
-                                    )
-                                    Text(
-                                        stringResource(R.string.summary_col_carried),
-                                        fontSize = 12.sp,
-                                        color = scheme.onSurfaceVariant,
-                                        textAlign = TextAlign.End,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Text(
-                                        stringResource(R.string.summary_col_delivered),
-                                        fontSize = 12.sp,
-                                        color = scheme.onSurfaceVariant,
-                                        textAlign = TextAlign.End,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Text(
-                                        stringResource(R.string.summary_col_remaining),
-                                        fontSize = 12.sp,
-                                        color = scheme.onSurfaceVariant,
-                                        textAlign = TextAlign.End,
-                                        modifier = Modifier.weight(0.9f),
-                                    )
-                                    Text(
-                                        stringResource(R.string.summary_col_deduction),
-                                        fontSize = 12.sp,
-                                        color = scheme.onSurfaceVariant,
-                                        textAlign = TextAlign.End,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Text(
-                                        stringResource(R.string.summary_col_net),
-                                        fontSize = 12.sp,
-                                        color = scheme.onSurfaceVariant,
-                                        textAlign = TextAlign.End,
-                                        modifier = Modifier.weight(1.1f),
-                                    )
-                                }
-
-                                filteredLogs.forEach { item ->
-                                    val dNum = item.date.takeLast(2).toIntOrNull() ?: 1
-                                    HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable { editingLog = item }
-                                            .padding(vertical = 8.dp),
-                                    ) {
+                                    HorizontalDivider(thickness = 2.dp, color = scheme.onSurface)
+                                    Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                                         Text(
-                                            "$dNum",
+                                            stringResource(R.string.summary_total_label),
                                             fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
                                             color = scheme.onSurface,
                                             modifier = Modifier.weight(0.9f),
                                         )
                                         Text(
-                                            "${item.safeCarried}",
+                                            "$totC",
                                             fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
                                             color = scheme.onSurface,
                                             textAlign = TextAlign.End,
                                             modifier = Modifier.weight(1f),
                                         )
                                         Text(
-                                            "${item.safeDelivered}",
+                                            "$totS",
                                             fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
                                             color = scheme.onSurface,
                                             textAlign = TextAlign.End,
                                             modifier = Modifier.weight(1f),
                                         )
                                         Text(
-                                            "${item.remainingPackages}",
+                                            "$totR",
                                             fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
                                             color = scheme.onSurface,
                                             textAlign = TextAlign.End,
                                             modifier = Modifier.weight(0.9f),
                                         )
                                         Text(
-                                            item.expense.formatCompactK(),
+                                            totE.formatCompactK(),
                                             fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
                                             color = scheme.onSurface,
                                             textAlign = TextAlign.End,
                                             modifier = Modifier.weight(1f),
                                         )
                                         Text(
-                                            WageCalculator.netIncomeOf(
-                                                item,
-                                                wageMode,
-                                                flatDailyAmount,
-                                            ).formatCompactK(),
+                                            totN.formatCompactK(),
                                             fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
                                             color = scheme.onSurface,
                                             textAlign = TextAlign.End,
                                             modifier = Modifier.weight(1.1f),
                                         )
                                     }
                                 }
-
-                                HorizontalDivider(thickness = 2.dp, color = scheme.onSurface)
-                                Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                                    Text(
-                                        stringResource(R.string.summary_total_label),
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = scheme.onSurface,
-                                        modifier = Modifier.weight(0.9f),
-                                    )
-                                    Text(
-                                        "$totC",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = scheme.onSurface,
-                                        textAlign = TextAlign.End,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Text(
-                                        "$totS",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = scheme.onSurface,
-                                        textAlign = TextAlign.End,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Text(
-                                        "$totR",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = scheme.onSurface,
-                                        textAlign = TextAlign.End,
-                                        modifier = Modifier.weight(0.9f),
-                                    )
-                                    Text(
-                                        totE.formatCompactK(),
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = scheme.onSurface,
-                                        textAlign = TextAlign.End,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Text(
-                                        totN.formatCompactK(),
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = scheme.onSurface,
-                                        textAlign = TextAlign.End,
-                                        modifier = Modifier.weight(1.1f),
-                                    )
-                                }
                             }
                         }
                     }
                 }
             }
-        }
-    
         }
 
         BackdropBlur(
@@ -1297,7 +1483,10 @@ fun SpreadsheetScreen(
                         onValueChange = { draftTargetText = it.filter { c -> c.isDigit() } },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Done,
+                        ),
                         keyboardActions = KeyboardActions(
                             onDone = {
                                 val parsed = draftTargetText.toDoubleOrNull() ?: 0.0
