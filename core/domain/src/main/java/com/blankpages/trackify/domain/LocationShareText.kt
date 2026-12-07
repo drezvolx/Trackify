@@ -1,8 +1,9 @@
 package com.blankpages.trackify.domain
 
+import com.blankpages.trackify.core.bridge.TrackifyRustBridge
 import java.util.Locale
+import org.json.JSONObject
 
-/** Labels for the shared location text. Kept separate so the domain stays Android-free. */
 data class LocationShareLabels(
     val recipient: String = "Recipient",
     val detail: String = "Detail/Landmark",
@@ -10,17 +11,7 @@ data class LocationShareLabels(
     val footer: String = "by Trackify.",
 )
 
-/** Shared location text. Pure JVM so the layout can be tested without Android. */
 object LocationShareText {
-    /**
-     * Final layout:
-     * ```
-     * Recipient : ...
-     * Detail/Landmark : ...
-     * Maps : ...
-     * by Trackify.
-     * ```
-     */
     fun build(
         customerName: String,
         landmarkNote: String,
@@ -28,6 +19,19 @@ object LocationShareText {
         longitude: Double,
         labels: LocationShareLabels = LocationShareLabels(),
     ): String {
+        val rust = TrackifyRustBridge.evalValue(
+            "location_share_text",
+            JSONObject()
+                .put("customerName", customerName)
+                .put("landmarkNote", landmarkNote)
+                .put("latitude", latitude)
+                .put("longitude", longitude)
+                .put("recipient", labels.recipient)
+                .put("detail", labels.detail)
+                .put("maps", labels.maps)
+                .put("footer", labels.footer),
+        )
+        if (rust is String) return rust
         val mapsUrl = String.format(
             Locale.US,
             "https://www.google.com/maps/search/?api=1&query=%.6f,%.6f",

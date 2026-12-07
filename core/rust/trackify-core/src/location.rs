@@ -133,6 +133,59 @@ pub fn levenshtein_similarity(a: &str, b: &str) -> f64 {
     (1.0 - (dist / max_len)).max(0.0)
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct LocationLike {
+    pub id: i64,
+    pub customer_name: String,
+    pub landmark_note: String,
+    pub latitude: f64,
+    pub longitude: f64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FilteredLocation {
+    pub index: usize,
+    pub distance_meters: Option<f64>,
+}
+
+pub fn filter_locations(
+    items: &[LocationLike],
+    query: &str,
+    current_lat: Option<f64>,
+    current_lon: Option<f64>,
+    favorite_ids: &[i64],
+) -> Vec<FilteredLocation> {
+    let q = query.trim().to_lowercase();
+    let has_coords = current_lat.is_some() && current_lon.is_some();
+    let fav: std::collections::HashSet<i64> = favorite_ids.iter().copied().collect();
+    let mut out: Vec<FilteredLocation> = Vec::new();
+    for (idx, loc) in items.iter().enumerate() {
+        if !q.is_empty() {
+            let name = loc.customer_name.to_lowercase();
+            let note = loc.landmark_note.to_lowercase();
+            if !name.contains(&q) && !note.contains(&q) { continue; }
+        }
+        let dist = if has_coords {
+            Some(distance_meters(current_lat.unwrap(), current_lon.unwrap(), loc.latitude, loc.longitude))
+        } else { None };
+        out.push(FilteredLocation { index: idx, distance_meters: dist });
+    }
+    if out.len() > 1 && (has_coords || !fav.is_empty()) {
+        out.sort_by(|a, b| {
+            let a_fav = fav.contains(&items[a.index].id);
+            let b_fav = fav.contains(&items[b.index].id);
+            if a_fav != b_fav { return if a_fav { std::cmp::Ordering::Less } else { std::cmp::Ordering::Greater }; }
+            if has_coords {
+                let ad = a.distance_meters.unwrap_or(f64::MAX);
+                let bd = b.distance_meters.unwrap_or(f64::MAX);
+                return ad.partial_cmp(&bd).unwrap_or(std::cmp::Ordering::Equal);
+            }
+            std::cmp::Ordering::Equal
+        });
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

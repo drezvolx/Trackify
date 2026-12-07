@@ -20,8 +20,10 @@ import com.blankpages.trackify.domain.TrackifyEngine
 import com.blankpages.trackify.domain.WageMode
 import com.blankpages.trackify.domain.WagePeriod
 import com.blankpages.trackify.domain.toWageSummary
+import com.blankpages.trackify.data.local.AppPreferences
 import com.blankpages.trackify.update.ReleaseInfo
 import com.blankpages.trackify.update.ReleaseUpdateChecker
+import com.blankpages.trackify.update.UpdateNotificationHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.YearMonth
@@ -48,6 +50,9 @@ data class AppSettings(
     val defaultBonus: Double = 0.0,
     val targetAmount: Double = 3_600_000.0,
     val dailyReminderEnabled: Boolean = true,
+    val updateNotificationsEnabled: Boolean = true,
+    val autoBackupEnabled: Boolean = true,
+    val autoBackupStatus: String = "",
     val wageMode: WageMode = WageMode.PER_PACKAGE,
     val flatDailyAmount: Double = 2_500.0,
     val wagePeriod: WagePeriod = WagePeriod.MONTHLY,
@@ -56,6 +61,7 @@ data class AppSettings(
     val lastBackupTimestamp: Long = 0L,
     val courierName: String = "",
     val logisticsProvider: String = "",
+    val onboardingDone: Boolean = false,
 )
 
 @Immutable
@@ -88,19 +94,31 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
     AndroidViewModel(app) {
 
     private fun readSettings() = repository.readSettings().let { saved ->
+        val prefs = AppPreferences(getApplication())
+        val existingUser = prefs.onboardingDone ||
+            saved.courierName.isNotBlank() ||
+            saved.logisticsProvider.isNotBlank() ||
+            saved.lastBackupTimestamp > 0L
+        if (existingUser && !prefs.onboardingDone) {
+            prefs.onboardingDone = true
+        }
         AppSettings(
             themeMode = saved.themeMode,
             defaultBonus = saved.defaultBonus,
             targetAmount = saved.targetAmount,
             dailyReminderEnabled = saved.dailyReminderEnabled,
-            wageMode = saved.wageMode,
+            updateNotificationsEnabled = prefs.updateNotificationsEnabled,
+            autoBackupEnabled = prefs.autoBackupEnabled,
+            autoBackupStatus = prefs.lastAutoBackupStatus,
+            wageMode = WageMode.PER_PACKAGE,
             flatDailyAmount = saved.flatDailyAmount,
-            wagePeriod = saved.wagePeriod,
+            wagePeriod = WagePeriod.MONTHLY,
             paydayDate = saved.paydayDate,
             reminderTime = saved.reminderTime,
             lastBackupTimestamp = saved.lastBackupTimestamp,
             courierName = saved.courierName,
             logisticsProvider = saved.logisticsProvider,
+            onboardingDone = !prefs.shouldShowOnboarding(""),
         )
     }
 
@@ -109,9 +127,17 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
     private val initialDefaultRate = repository.defaultRate
 
     init {
-        // Alarm > Schedule off-main so binder calls do not block the first frame.
+        // (Startup) > Defer non-critical work off main thread.
         viewModelScope.launch(Dispatchers.Default) {
             DailyReminderScheduler.schedule(app, initialSettings.dailyReminderEnabled)
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            kotlinx.coroutines.delay(1500)
+            checkForUpdateIfDue()
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            kotlinx.coroutines.delay(3000)
+            runAutoBackupIfNeeded()
         }
     }
 
@@ -270,6 +296,31 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
         }
     }
 
+    /** Auto check on app open with cooldown; notifies once per new release tag. */
+    fun checkForUpdateIfDue() {
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            val prefs = AppPreferences(app)
+            if (!prefs.updateNotificationsEnabled) return@launch
+            val now = System.currentTimeMillis()
+            val cooldownMs = 24L * 60L * 60L * 1000L
+            if (now - prefs.lastUpdateCheckAt < cooldownMs) return@launch
+
+            val release = withContext(Dispatchers.IO) { ReleaseUpdateChecker.fetchLatest() } ?: return@launch
+            prefs.lastUpdateCheckAt = now
+            latestReleaseFlow.value = release
+
+            val installedVersion = runCatching {
+                @Suppress("DEPRECATION")
+                app.packageManager.getPackageInfo(app.packageName, 0).versionName
+            }.getOrNull()
+            if (release.isNewerThan(installedVersion) && release.tag != prefs.lastNotifiedUpdateTag) {
+                UpdateNotificationHelper.notifyIfNewRelease(app, release, installedVersion)
+                prefs.lastNotifiedUpdateTag = release.tag
+            }
+        }
+    }
+
     fun shiftMonth(deltaMonths: Long) {
         selectedMonthFlow.value = selectedMonthFlow.value.plusMonths(deltaMonths)
     }
@@ -297,6 +348,20 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
         settingsFlow.value = settingsFlow.value.copy(dailyReminderEnabled = enabled)
         viewModelScope.launch(Dispatchers.Default) {
             DailyReminderScheduler.schedule(getApplication(), enabled)
+        }
+    }
+
+    fun setUpdateNotificationsEnabled(enabled: Boolean) {
+        settingsFlow.value = settingsFlow.value.copy(updateNotificationsEnabled = enabled)
+        viewModelScope.launch(Dispatchers.IO) {
+            AppPreferences(getApplication()).updateNotificationsEnabled = enabled
+        }
+    }
+
+    fun setAutoBackupEnabled(enabled: Boolean) {
+        settingsFlow.value = settingsFlow.value.copy(autoBackupEnabled = enabled)
+        viewModelScope.launch(Dispatchers.IO) {
+            AppPreferences(getApplication()).autoBackupEnabled = enabled
         }
     }
 
@@ -335,6 +400,32 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
             courierName = name,
             logisticsProvider = provider,
         )
+    }
+
+    fun completeOnboarding(
+        courierName: String,
+        logisticsProvider: String,
+        ratePerPackage: Double,
+        targetAmount: Double,
+        dailyReminderEnabled: Boolean,
+    ) {
+        viewModelScope.launch {
+            repository.setCourierProfile(courierName, logisticsProvider)
+            repository.setDefaultRate(ratePerPackage)
+            repository.setTargetAmount(targetAmount)
+            repository.setDailyReminder(dailyReminderEnabled)
+            val prefs = AppPreferences(getApplication())
+            prefs.onboardingDone = true
+            defaultRateFlow.value = ratePerPackage
+            settingsFlow.value = settingsFlow.value.copy(
+                courierName = courierName,
+                logisticsProvider = logisticsProvider,
+                targetAmount = targetAmount,
+                dailyReminderEnabled = dailyReminderEnabled,
+                onboardingDone = true,
+            )
+            DailyReminderScheduler.schedule(getApplication(), dailyReminderEnabled)
+        }
     }
 
     fun clearUnusedPhotoCache(onDone: (Int) -> Unit = {}) {
@@ -455,9 +546,23 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
 
     /** Called from Dispatchers.IO; UI callbacks are still delivered on the main dispatcher. */
     private fun writeText(uri: Uri, text: String): Boolean = runCatching {
-        getApplication<Application>().contentResolver.openOutputStream(uri)?.use { out ->
-            out.write(text.toByteArray(Charsets.UTF_8))
-        } != null
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        val resolver = getApplication<Application>().contentResolver
+        val pfd = resolver.openFileDescriptor(uri, "w")
+        if (pfd != null) {
+            pfd.use { fd ->
+                java.io.FileOutputStream(fd.fileDescriptor).use { out ->
+                    out.write(bytes)
+                    out.flush()
+                    out.fd.sync()
+                    out.channel.truncate(bytes.size.toLong())
+                }
+            }
+            true
+        } else {
+            resolver.openOutputStream(uri, "w")?.use { out -> out.write(bytes) } ?: return@runCatching false
+            true
+        }
     }.getOrDefault(false)
 
     fun exportBackup(uri: Uri, onResult: (DataTaskResult) -> Unit) {
@@ -521,6 +626,94 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
             onResult(result)
         }
     }
+
+    fun runAutoBackupIfNeeded() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val prefs = AppPreferences(getApplication())
+            if (!prefs.autoBackupEnabled) return@launch
+            val now = System.currentTimeMillis()
+            val dayMs = 24L * 60L * 60L * 1000L
+            if (now - prefs.lastAutoBackupAt < dayMs) return@launch
+
+            val payload = BackupPayload(
+                logs = repository.dumpLogs(),
+                locations = repository.dumpLocations(),
+                notes = repository.dumpNotes(),
+                notePhotos = repository.dumpNotePhotos(),
+                settings = repository.readBackupSettings(),
+            )
+            val encoded = when (val res = TrackifyEngine.encodeBackup(LocalDate.now().toString(), payload)) {
+                is EngineResult.Ok -> res.value
+                is EngineResult.Err -> {
+                    prefs.lastAutoBackupStatus = "Gagal: encode backup"
+                    return@launch
+                }
+            }
+
+            val ok = writeAutoBackupFile(getApplication(), encoded)
+            if (ok) {
+                prefs.lastAutoBackupAt = now
+                prefs.lastAutoBackupStatus = "Berhasil"
+                repository.setLastBackupTimestamp(now)
+                settingsFlow.value = settingsFlow.value.copy(lastBackupTimestamp = now, autoBackupStatus = "Berhasil")
+            } else {
+                prefs.lastAutoBackupStatus = "Gagal menyimpan file"
+                settingsFlow.value = settingsFlow.value.copy(autoBackupStatus = "Gagal menyimpan file")
+            }
+        }
+    }
+
+    private fun writeAutoBackupFile(context: android.content.Context, content: String): Boolean = runCatching {
+        val fileName = "trackify-auto-backup-${java.time.LocalDate.now()}.json"
+        val bytes = content.toByteArray(Charsets.UTF_8)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            val resolver = context.contentResolver
+            val collection = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI
+            // (Backup) > Remove stale same-name entries to avoid append/truncate issues.
+            resolver.query(
+                collection,
+                arrayOf(android.provider.MediaStore.Downloads._ID),
+                "${android.provider.MediaStore.Downloads.DISPLAY_NAME}=? AND ${android.provider.MediaStore.Downloads.RELATIVE_PATH}=?",
+                arrayOf(fileName, android.os.Environment.DIRECTORY_DOWNLOADS + "/TrackifyBackup/"),
+                null,
+            )?.use { c ->
+                val idCol = c.getColumnIndex(android.provider.MediaStore.Downloads._ID)
+                while (c.moveToNext()) {
+                    val id = c.getLong(idCol)
+                    val oldUri = android.content.ContentUris.withAppendedId(collection, id)
+                    runCatching { resolver.delete(oldUri, null, null) }
+                }
+            }
+
+            val values = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName)
+                put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/json")
+                put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/TrackifyBackup")
+                put(android.provider.MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val uri = resolver.insert(collection, values) ?: return@runCatching false
+            val wrote = runCatching {
+                resolver.openFileDescriptor(uri, "w")?.use { pfd ->
+                    java.io.FileOutputStream(pfd.fileDescriptor).use { out ->
+                        out.write(bytes)
+                        out.flush()
+                        out.fd.sync()
+                    }
+                }
+                true
+            }.getOrDefault(false)
+            values.clear()
+            values.put(android.provider.MediaStore.Downloads.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+            wrote
+        } else {
+            val dir = java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "TrackifyBackup")
+            if (!dir.exists()) dir.mkdirs()
+            val file = java.io.File(dir, fileName)
+            java.io.FileOutputStream(file, false).use { out -> out.write(bytes); out.flush(); out.fd.sync() }
+            true
+        }
+    }.getOrDefault(false)
 
     fun resetAllData(onResult: (DataTaskResult) -> Unit = {}) {
         viewModelScope.launch {

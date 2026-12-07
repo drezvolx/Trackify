@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.TextSelectionColors
@@ -29,8 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-
-private val TrackifyCardCorner = 22.dp
 
 /**
  * Standard Trackify Bento Card.
@@ -74,7 +73,7 @@ fun TrackifyCard(
     if (onClick != null && onLongClick == null) {
         Surface(
             onClick = onClick,
-            shape = RoundedCornerShape(TrackifyCardCorner),
+            shape = TrackifyShapes.Card,
             color = scheme.surface,
             border = BorderStroke(1.dp, activeBorder),
             modifier = cardModifier,
@@ -82,7 +81,7 @@ fun TrackifyCard(
         )
     } else {
         Surface(
-            shape = RoundedCornerShape(TrackifyCardCorner),
+            shape = TrackifyShapes.Card,
             color = scheme.surface,
             border = BorderStroke(1.dp, activeBorder),
             modifier = cardModifier,
@@ -91,27 +90,41 @@ fun TrackifyCard(
     }
 }
 
-/** iOS-style grouped section header. Title only, no subtitle. */
+/** iOS-style grouped section header. Title with an optional trailing action. */
 @Composable
-fun TrackifySection(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun TrackifySection(
+    title: String,
+    modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = title,
-            modifier = Modifier.padding(start = 4.dp),
-            style = MaterialTheme.typography.labelMedium,
-            color = scheme.onSurfaceVariant,
-        )
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TrackifySpacing.Small)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                color = scheme.onSurfaceVariant,
+            )
+            action?.invoke()
+        }
         content()
     }
 }
 
-/** iOS-style row. */
+/** iOS-style row with an optional leading slot, subtitle, and trailing content. */
 @Composable
 fun TrackifyRow(
     modifier: Modifier = Modifier,
     title: String,
     subtitle: String? = null,
+    leading: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -123,6 +136,14 @@ fun TrackifyRow(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (leading != null) {
+            Box(
+                modifier = Modifier.padding(end = TrackifySpacing.Medium),
+                contentAlignment = Alignment.Center,
+            ) {
+                leading()
+            }
+        }
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface)
             if (!subtitle.isNullOrBlank()) {
@@ -156,7 +177,7 @@ fun TrackifySegmentedControl(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(TrackifyRadii.Control))
             .background(scheme.surfaceVariant)
             .padding(2.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -166,7 +187,8 @@ fun TrackifySegmentedControl(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
+                    .heightIn(min = 40.dp)
+                    .clip(RoundedCornerShape(TrackifyRadii.Small))
                     .background(if (selected) scheme.surface else TrackifyColors.Transparent)
                     .combinedClickable(onClick = { onSelect(index) }, onLongClick = null)
                     .padding(vertical = 8.dp, horizontal = 4.dp),
@@ -232,7 +254,7 @@ fun TrackifyDialog(
     text: @Composable () -> Unit,
     confirmButton: @Composable () -> Unit,
     dismissButton: (@Composable () -> Unit)? = null,
-    shape: Shape = RoundedCornerShape(TrackifyCardCorner),
+    shape: Shape = TrackifyShapes.Card,
     properties: DialogProperties = DialogProperties(),
 ) {
     val scheme = MaterialTheme.colorScheme

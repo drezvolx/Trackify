@@ -24,7 +24,7 @@
 
 ## 2. Navigation & Core Features
 
-Main navigation uses 4 tabs (`TrackifyTab`), hosted via `FrostedBottomBar` in `MainActivity.kt`:
+Main navigation uses 4 tabs (`TrackifyTab`), hosted via `FrostedBottomBar` in `MainActivity.kt`.
 
 ```
 HOME → SUMMARY → LOCATIONS → NOTES

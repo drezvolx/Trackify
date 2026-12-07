@@ -36,7 +36,7 @@ jobs:
           echo "369ad2b789f95a011f807e1fcb690ccef80bd7cd014fd139e73ae82dcc0baeab  ktlint.jar" | sha256sum -c -
           java -jar ktlint.jar '**/*.kt' '**/*.kts' '!backup*/**' '!trackify_fix/**' '!**/build/**'
 
-      # Style > Contract > Ikon Coolicons round dan gaya idiomatic tidak boleh regresi.
+      # Style > Contract > Coolicons round icons and idiomatic style must not regress.
       - name: Contract grep
         shell: bash
         run: |
@@ -44,7 +44,7 @@ jobs:
             exit 1
           fi
 
-      # Tema > Satu sumber warna: colors.xml + facade TrackifyColors.kt.
+      # Theme > Single color source: colors.xml + TrackifyColors.kt facade.
       - name: Theme color guard
         shell: bash
         run: |
@@ -64,7 +64,7 @@ jobs:
               if (pos == 0) next
               hex = substr($0, pos + 1, 8)
               if (length(hex) != 8 || hex !~ /^[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]$/) {
-                print "Token warna wajib 8 digit AARRGGBB: " $0
+                print "Color token must be 8-digit AARRGGBB: " $0
                 bad = 1
                 next
               }
@@ -74,7 +74,7 @@ jobs:
               lo = r; if (g < lo) lo = g; if (b < lo) lo = b
               hi = r; if (g > hi) hi = g; if (b > hi) hi = b
               if (hi - lo > 6) {
-                print "Warna bukan monokrom netral: #" hex " (spread " hi - lo ")"
+                print "Color is not neutral monochrome: #" hex " (spread " hi - lo ")"
                 bad = 1
               }
             }

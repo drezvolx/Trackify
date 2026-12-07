@@ -1,4 +1,4 @@
-package com.blankpages.trackify.ui.locations
+﻿package com.blankpages.trackify.ui.locations
 
 import android.Manifest
 import android.app.Activity
@@ -12,6 +12,14 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -46,6 +54,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.carousel.HorizontalCenteredHeroCarousel
+import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -53,10 +63,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -80,6 +93,11 @@ import com.blankpages.trackify.domain.MapUrlParser
 import com.blankpages.trackify.domain.SavedLocation
 import com.blankpages.trackify.domain.TrackifyEngine
 import com.blankpages.trackify.performance.rememberAdaptiveListState
+import com.blankpages.trackify.ui.theme.BackdropBlur
+import com.blankpages.trackify.ui.theme.BlurFade
+import com.blankpages.trackify.ui.theme.GlassState
+import com.blankpages.trackify.ui.theme.LocalGlassState
+import com.blankpages.trackify.ui.theme.glassRoot
 import com.blankpages.trackify.ui.theme.LocalPinnedBottomPadding
 import com.blankpages.trackify.ui.theme.ScreenTitle
 import com.blankpages.trackify.ui.theme.TrackifyButton
@@ -106,6 +124,7 @@ private fun SavedLocation.displaySubtitle(): String = landmarkNote.trim().ifBlan
     String.format(Locale.US, "%.5f, %.5f", latitude, longitude)
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun LocationsScreen(
     locations: List<SavedLocation>,
@@ -115,9 +134,17 @@ fun LocationsScreen(
     onToggleFavorite: (Int) -> Unit = {},
 ) {
     val context = LocalContext.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     val scheme = MaterialTheme.colorScheme
     val perf = DevicePerformance.config(context)
     val adaptive = rememberAdaptiveListState()
+
+    val scrolled by remember(adaptive.listState) {
+        derivedStateOf { adaptive.listState.firstVisibleItemIndex > 0 || adaptive.listState.firstVisibleItemScrollOffset > 8 }
+    }
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val glassState = remember { GlassState() }
 
     var query by rememberSaveable { mutableStateOf("") }
     var currentLat by remember { mutableStateOf<Double?>(null) }
@@ -256,134 +283,54 @@ fun LocationsScreen(
         showEditor = true
     }
 
-    LazyColumn(
-        state = adaptive.listState,
-        modifier = Modifier
-            .fillMaxSize()
-            .background(TrackifyGradients.background()),
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = LocalPinnedBottomPadding.current.calculateTopPadding(),
-            bottom = LocalPinnedBottomPadding.current.calculateBottomPadding(),
-        ),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item(key = "loc_header") {
-            TrackifyTopBar(
-                title = stringResource(R.string.tab_locations),
-                actions = {
-                    TrackifyIconButton(
-                        onClick = { refreshLocation() },
-                        modifier = Modifier.size(36.dp),
-                    ) {
-                        Icon(
-                            imageVector = TrackifyIcons.Gps,
-                            contentDescription = stringResource(R.string.location_refresh_gps),
-                            tint = scheme.onBackground,
-                            modifier = Modifier.size(17.dp),
-                        )
-                    }
-                    TrackifyButton(
-                        onClick = { openEditor(null) },
-                        shape = RoundedCornerShape(11.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        modifier = Modifier.height(36.dp),
-                    ) {
-                        Icon(
-                            TrackifyIcons.Plus,
-                            contentDescription = null,
-                            tint = scheme.onSurface,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            stringResource(R.string.action_add),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                },
-            )
-        }
+    val title = stringResource(R.string.tab_locations)
+    Box(modifier = Modifier.fillMaxSize().background(TrackifyGradients.background())) {
+        LazyColumn(
+            state = adaptive.listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .glassRoot(glassState)
+                .then(if (showEditor || selectedDetailId != null || showPermissionRationale) Modifier.blur(10.dp) else Modifier),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = statusTop + 64.dp,
+                bottom = LocalPinnedBottomPadding.current.calculateBottomPadding(),
+            ),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
 
         item(key = "loc_filters") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TrackifyCard(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    when {
-                        !permissionGranted -> Text(
-                            text = stringResource(R.string.location_permission_hint),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = scheme.onSurfaceVariant,
-                        )
-
-                        !gpsEnabled -> {
-                            Text(
-                                text = stringResource(R.string.location_gps_off),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = scheme.onSurfaceVariant,
-                            )
-                            TrackifyTextButton(
-                                onClick = { DeviceLocationSource.openGpsSettings(context) },
-                                contentPadding = PaddingValues(0.dp),
-                            ) {
-                                Text(
-                                    stringResource(R.string.location_enable_gps),
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
-                            }
-                        }
-
-                        currentLat == null || currentLon == null -> Text(
-                            text = stringResource(R.string.location_finding),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = scheme.onSurfaceVariant,
-                        )
-
-                        else -> {
-                            Text(
-                                text = stringResource(
-                                    R.string.location_live,
-                                    "%.5f".format(currentLat),
-                                    "%.5f".format(currentLon),
-                                ),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = scheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            val accuracyText = lastAccuracy?.roundToInt()?.let {
-                                stringResource(R.string.location_accuracy, it)
-                            }
-                            val ageText = lastFixTime?.let {
-                                stringResource(
-                                    R.string.location_fix_age,
-                                    (System.currentTimeMillis() - it) / 1000L,
-                                )
-                            }
-                            Text(
-                                text = listOfNotNull(accuracyText, ageText)
-                                    .ifEmpty { listOf(stringResource(R.string.location_waiting_fix)) }
-                                    .joinToString(" \u2022 "),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = scheme.onSurfaceVariant,
-                            )
-                        }
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = { Text(stringResource(R.string.location_search_hint), fontSize = 13.sp, color = scheme.onSurfaceVariant) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                        keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide(); focusManager.clearFocus() }, onDone = { keyboardController?.hide(); focusManager.clearFocus() }),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = trackifyFieldColors(),
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        textStyle = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(scheme.surfaceVariant)
+                            .border(1.dp, scheme.outlineVariant, CircleShape)
+                            .clickable { openEditor(null) }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(text = stringResource(R.string.action_add), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
                     }
                 }
-
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text(stringResource(R.string.location_search_hint)) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = trackifyFieldColors(),
-                    modifier = Modifier.fillMaxWidth(),
-                )
             }
         }
 
@@ -468,218 +415,287 @@ fun LocationsScreen(
             }
 
             else -> {
-                item(key = "loc_nearby") {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    if (currentLat != null && currentLon != null) {
-                                        R.string.location_nearest
-                                    } else {
-                                        R.string.location_saved
-                                    },
-                                ),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = scheme.onBackground,
-                            )
-                            Text(
-                                text = stringResource(R.string.location_places, filtered.size),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = scheme.onSurfaceVariant,
-                            )
+                item(key = "loc_hero_carousel") {
+                    val carouselItems = filtered
+                    val currentItems by rememberUpdatedState(carouselItems)
+                    val carouselState = rememberCarouselState { currentItems.size }
+                    val itemIds = remember(carouselItems) { carouselItems.map { it.first.id } }
+                    LaunchedEffect(carouselState, itemIds) {
+                        if (carouselState.currentItem >= currentItems.size) {
+                            carouselState.scrollToItem(0)
                         }
+                        while (true) {
+                            delay(5000)
+                            val size = currentItems.size
+                            if (size > 1 && !carouselState.isScrollInProgress) {
+                                val nextIndex = (carouselState.currentItem + 1) % size
+                                carouselState.animateScrollToItem(nextIndex)
+                            }
+                        }
+                    }
 
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(filtered, key = { it.first.id }) { entry ->
-                                val itemTitle = entry.first.displayTitle()
-                                LocationNearbyCard(
-                                    entry = entry,
-                                    isFavorite = entry.first.id in favoriteLocationIds,
-                                    deferDecode = adaptive.deferDecode,
-                                    onNavigate = { openMapNavigation(context, entry.first, itemTitle) },
-                                    onDetail = { selectedDetailId = entry.first.id },
-                                    onShare = { LocationSharing.share(context, entry.first) },
-                                    onToggleFavorite = { onToggleFavorite(entry.first.id) },
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            text = "Sorotan",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = scheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
+                        HorizontalCenteredHeroCarousel(
+                            state = carouselState,
+                            maxItemWidth = 320.dp,
+                            itemSpacing = 8.dp,
+                            contentPadding = PaddingValues(horizontal = 0.dp),
+                            modifier = Modifier.fillMaxWidth().height(320.dp),
+                        ) { index ->
+                            val entry = currentItems.getOrNull(index) ?: return@HorizontalCenteredHeroCarousel
+                            val loc = entry.first
+                            val locTitle = loc.displayTitle()
+                            val locPhoto = rememberDecodedPhoto(loc.photoPath, perf, defer = adaptive.deferDecode)
+                            val distanceText = entry.second?.let { TrackifyEngine.formatDistance(it) } ?: loc.displaySubtitle()
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .maskClip(MaterialTheme.shapes.extraLarge)
+                                    .maskBorder(
+                                        BorderStroke(1.dp, scheme.outlineVariant),
+                                        MaterialTheme.shapes.extraLarge,
+                                    )
+                                    .clickable { selectedDetailId = loc.id },
+                            ) {
+                                if (locPhoto != null) {
+                                    Image(
+                                        bitmap = locPhoto,
+                                        contentDescription = locTitle,
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Crop,
+                                    )
+                                } else {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize().background(scheme.surfaceVariant),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = TrackifyIcons.MapPin,
+                                            contentDescription = null,
+                                            tint = scheme.onSurfaceVariant,
+                                            modifier = Modifier.size(40.dp),
+                                        )
+                                    }
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                                                colors = listOf(
+                                                    androidx.compose.ui.graphics.Color.Transparent,
+                                                    androidx.compose.ui.graphics.Color.Transparent,
+                                                    androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.72f),
+                                                )
+                                            )
+                                        ),
                                 )
+
+                                Column(
+                                    modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = locTitle,
+                                        fontSize = 20.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = androidx.compose.ui.graphics.Color.White,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = distanceText,
+                                        fontSize = 13.sp,
+                                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.82f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
                     }
                 }
 
                 item(key = "loc_all") {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
                                 text = stringResource(R.string.location_all),
-                                style = MaterialTheme.typography.titleSmall,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = scheme.onBackground,
+                                color = scheme.onSurface,
                             )
                             Text(
                                 text = stringResource(R.string.location_places, filtered.size),
-                                style = MaterialTheme.typography.labelSmall,
+                                fontSize = 12.sp,
                                 color = scheme.onSurfaceVariant,
                             )
                         }
 
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = scheme.surface,
-                            border = BorderStroke(1.dp, scheme.outlineVariant),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                filtered.forEachIndexed { index, entry ->
-                                    if (index > 0) {
-                                        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
-                                    }
-                                    val loc = entry.first
-                                    val locTitle = loc.displayTitle()
-                                    val initialCode = locTitle.take(
-                                        1,
-                                    ).uppercase(Locale.forLanguageTag("id-ID"))
-                                    Row(
+                        filtered.forEach { entry ->
+                            androidx.compose.runtime.key(entry.first.id) {
+                            val loc = entry.first
+                            val locTitle = loc.displayTitle()
+                            val initialCode = locTitle.take(1).uppercase(Locale.forLanguageTag("id-ID"))
+                            val thumb = rememberDecodedPhoto(loc.photoPath, perf, defer = adaptive.deferDecode)
+                            val isFav = loc.id in favoriteLocationIds
+                            val distanceLabel = entry.second?.let { meters ->
+                                val cLat = currentLat
+                                val cLon = currentLon
+                                val isArrived = if (cLat != null && cLon != null) {
+                                    TrackifyEngine.isGeofenceArrived(cLat, cLon, loc.latitude, loc.longitude, 50.0)
+                                } else {
+                                    meters < 50.0
+                                }
+                                if (isArrived) "Tiba (<50m)" else TrackifyEngine.formatDistance(meters)
+                            }
+
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = scheme.surface,
+                                border = BorderStroke(1.dp, scheme.outlineVariant),
+                                modifier = Modifier.fillMaxWidth().clickable { selectedDetailId = loc.id },
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Box(
                                         modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable { selectedDetailId = loc.id }
-                                            .padding(vertical = 12.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
+                                            .size(56.dp)
+                                            .clip(RoundedCornerShape(14.dp))
+                                            .background(scheme.surfaceVariant),
+                                        contentAlignment = Alignment.Center,
                                     ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(48.dp)
-                                                .clip(RoundedCornerShape(14.dp))
-                                                .background(scheme.surfaceVariant),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
+                                        if (thumb != null) {
+                                            Image(
+                                                bitmap = thumb,
+                                                contentDescription = locTitle,
+                                                modifier = Modifier.fillMaxSize(),
+                                                contentScale = ContentScale.Crop,
+                                            )
+                                        } else {
                                             Text(
                                                 text = initialCode,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = scheme.onSurface,
-                                            )
-                                        }
-
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = loc.displayTitle(),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = scheme.onSurface,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                            Text(
-                                                text = loc.displaySubtitle(),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                fontFamily = FontFamily.Monospace,
-                                                color = scheme.onSurfaceVariant,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        }
-
-                                        entry.second?.let { meters ->
-                                            val cLat = currentLat
-                                            val cLon = currentLon
-                                            val isArrived = if (cLat != null && cLon != null) {
-                                                TrackifyEngine.isGeofenceArrived(
-                                                    cLat,
-                                                    cLon,
-                                                    loc.latitude,
-                                                    loc.longitude,
-                                                    50.0,
-                                                )
-                                            } else {
-                                                meters < 50.0
-                                            }
-                                            Surface(
-                                                shape = RoundedCornerShape(8.dp),
-                                                color = if (isArrived) {
-                                                    scheme.onSurface
-                                                } else {
-                                                    scheme.surfaceVariant.copy(
-                                                        alpha = 0.65f,
-                                                    )
-                                                },
-                                            ) {
-                                                Text(
-                                                    text = if (isArrived) {
-                                                        "Tiba (<50m)"
-                                                    } else {
-                                                        TrackifyEngine.formatDistance(
-                                                            meters,
-                                                        )
-                                                    },
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = if (isArrived) {
-                                                        scheme.surface
-                                                    } else {
-                                                        scheme.onSurface
-                                                    },
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                                )
-                                            }
-                                        }
-
-                                        TrackifyIconButton(
-                                            onClick = { onToggleFavorite(loc.id) },
-                                            modifier = Modifier.size(32.dp),
-                                        ) {
-                                            val isFav = loc.id in favoriteLocationIds
-                                            Icon(
-                                                imageVector = if (isFav) {
-                                                    TrackifyIcons.StarFilled
-                                                } else {
-                                                    TrackifyIcons.StarOutlined
-                                                },
-                                                contentDescription = stringResource(
-                                                    if (isFav) {
-                                                        R.string.location_favorite_unpin
-                                                    } else {
-                                                        R.string.location_favorite_pin
-                                                    },
-                                                ),
-                                                tint = if (isFav) scheme.primary else scheme.onSurfaceVariant,
-                                                modifier = Modifier.size(16.dp),
-                                            )
-                                        }
-
-                                        Box(
-                                            modifier = Modifier
-                                                .size(36.dp)
-                                                .clip(CircleShape)
-                                                .background(scheme.surfaceVariant)
-                                                .border(1.dp, scheme.outlineVariant, CircleShape)
-                                                .clickable { openMapNavigation(context, loc, locTitle) },
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Text(
-                                                text = "\u2197",
-                                                fontSize = 15.sp,
+                                                fontSize = 16.sp,
                                                 fontWeight = FontWeight.Bold,
                                                 color = scheme.onSurface,
                                             )
                                         }
                                     }
+
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = locTitle,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = scheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = listOfNotNull(distanceLabel, loc.displaySubtitle()).joinToString(" · "),
+                                            fontSize = 12.sp,
+                                            color = scheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+
+                                    TrackifyIconButton(
+                                        onClick = { onToggleFavorite(loc.id) },
+                                        modifier = Modifier.size(32.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isFav) TrackifyIcons.StarFilled else TrackifyIcons.StarOutlined,
+                                            contentDescription = stringResource(if (isFav) R.string.location_favorite_unpin else R.string.location_favorite_pin),
+                                            tint = if (isFav) scheme.primary else scheme.onSurfaceVariant,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(scheme.surfaceVariant)
+                                            .border(1.dp, scheme.outlineVariant, CircleShape)
+                                            .clickable { openMapNavigation(context, loc, locTitle) },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = "\u2197",
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = scheme.onSurface,
+                                        )
+                                    }
                                 }
+                            }
                             }
                         }
                     }
                 }
             }
         }
+    
+        }
+
+        BackdropBlur(
+                state = glassState,
+                modifier = Modifier
+                .fillMaxWidth()
+                .height(statusTop + 150.dp),
+            blurRadius = 24f,
+            fade = BlurFade.TOP_DOWN,
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = statusTop + 8.dp, bottom = 16.dp),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(40.dp)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = title,
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface,
+                    maxLines = 1,
+                )
+            }
+        }
+
+        BackdropBlur(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(180.dp),
+            state = glassState,
+            blurRadius = 24f,
+            tint = Color.Transparent,
+            fade = BlurFade.BOTTOM_UP,
+        )
     }
 
     detailEntry?.let { entry ->

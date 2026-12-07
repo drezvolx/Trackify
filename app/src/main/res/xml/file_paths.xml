@@ -6,4 +6,10 @@
     <files-path
         name="note_photos"
         path="note_photos/" />
+    <external-files-path
+        name="apk_updates"
+        path="Download/" />
+    <external-path
+        name="external_downloads"
+        path="Download/" />
 </paths>

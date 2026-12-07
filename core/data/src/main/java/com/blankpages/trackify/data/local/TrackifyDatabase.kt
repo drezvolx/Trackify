@@ -187,9 +187,22 @@ private val MIGRATION_8_9 = object : Migration(8, 9) {
     }
 }
 
+private val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // (DB) > No-op: keep migration path valid.
+    }
+}
+
+private val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("DROP INDEX IF EXISTS `index_courier_notes_linkedLocationId`")
+        db.execSQL("DROP INDEX IF EXISTS `index_daily_logs_isWorkingDay_date`")
+    }
+}
+
 @Database(
     entities = [DailyLog::class, SavedLocation::class, CourierNote::class, NotePhoto::class],
-    version = 9,
+    version = 11,
     exportSchema = false,
 )
 abstract class TrackifyDatabase : RoomDatabase() {
@@ -210,8 +223,7 @@ abstract class TrackifyDatabase : RoomDatabase() {
                     RoomQueryGuard(PerformanceRuntime.governor),
                     Dispatchers.IO.asExecutor(),
                 )
-                .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
-                .fallbackToDestructiveMigration(true)
+                .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                 .build()
                 .also { instance = it }
                 .also { Log.d("TrackifyDatabase", "Database initialized") }

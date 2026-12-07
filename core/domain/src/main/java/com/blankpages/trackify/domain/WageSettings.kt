@@ -1,28 +1,35 @@
 package com.blankpages.trackify.domain
 
+import com.blankpages.trackify.core.bridge.TrackifyRustBridge
 import java.time.LocalDate
+import org.json.JSONArray
+import org.json.JSONObject
 
-/** How income is calculated. Previous default [PER_PACKAGE] is kept. */
 enum class WageMode {
     PER_PACKAGE,
     FLAT_DAILY,
 }
 
-/** Period on Home/Rekap. Only changes labels and aggregation, not the DB schema. */
 enum class WagePeriod {
     DAILY,
     WEEKLY,
     MONTHLY,
 }
 
-/** Pure income calculation — reads no prefs or database. */
 object WageCalculator {
     fun netIncomeOf(log: DailyLog, mode: WageMode, flatDailyAmount: Double): Double {
+        val rust = TrackifyRustBridge.evalValue(
+            "net_income_of",
+            JSONObject()
+                .put("log", log.toRustJson())
+                .put("mode", mode.name)
+                .put("flatDailyAmount", flatDailyAmount),
+        )
+        if (rust is Number) return rust.toDouble()
         val clean = log.sanitized()
         if (!clean.isWorkingDay) return 0.0
         return when (mode) {
             WageMode.PER_PACKAGE -> clean.netIncome
-
             WageMode.FLAT_DAILY ->
                 flatDailyAmount.coerceAtLeast(0.0) +
                     clean.bonus.coerceAtLeast(0.0) -
@@ -31,6 +38,14 @@ object WageCalculator {
     }
 
     fun grossIncomeOf(log: DailyLog, mode: WageMode, flatDailyAmount: Double): Double {
+        val rust = TrackifyRustBridge.evalValue(
+            "gross_income_of",
+            JSONObject()
+                .put("log", log.toRustJson())
+                .put("mode", mode.name)
+                .put("flatDailyAmount", flatDailyAmount),
+        )
+        if (rust is Number) return rust.toDouble()
         val clean = log.sanitized()
         if (!clean.isWorkingDay) return 0.0
         return when (mode) {
@@ -39,7 +54,6 @@ object WageCalculator {
         }
     }
 
-    /** Aggregate for the period selected by the user. */
     fun incomeForPeriod(
         logs: List<DailyLog>,
         today: LocalDate,
@@ -47,6 +61,16 @@ object WageCalculator {
         flatDailyAmount: Double,
         period: WagePeriod,
     ): Double {
+        val rust = TrackifyRustBridge.evalValue(
+            "income_for_period",
+            JSONObject()
+                .put("logs", logs.toRustJsonArray())
+                .put("today", today.toString())
+                .put("mode", mode.name)
+                .put("flatDailyAmount", flatDailyAmount)
+                .put("period", period.name),
+        )
+        if (rust is Number) return rust.toDouble()
         val byDate = logs.associateBy { it.date }
         return when (period) {
             WagePeriod.DAILY -> netIncomeOf(
@@ -54,7 +78,6 @@ object WageCalculator {
                 mode,
                 flatDailyAmount,
             )
-
             WagePeriod.WEEKLY -> (0L..6L).sumOf { offset ->
                 val date = today.minusDays(offset)
                 netIncomeOf(
@@ -63,16 +86,21 @@ object WageCalculator {
                     flatDailyAmount,
                 )
             }
-
             WagePeriod.MONTHLY -> logs.sumOf { netIncomeOf(it, mode, flatDailyAmount) }
         }
     }
 
-    /** Monthly target is split across the Home/Rekap period so progress stays meaningful. */
-    fun targetForPeriod(monthlyTarget: Double, period: WagePeriod): Double = when (period) {
-        WagePeriod.DAILY -> monthlyTarget.coerceAtLeast(0.0) / 30.0
-        WagePeriod.WEEKLY -> monthlyTarget.coerceAtLeast(0.0) / 4.0
-        WagePeriod.MONTHLY -> monthlyTarget.coerceAtLeast(0.0)
+    fun targetForPeriod(monthlyTarget: Double, period: WagePeriod): Double {
+        val rust = TrackifyRustBridge.evalValue(
+            "target_for_period",
+            JSONObject().put("monthlyTarget", monthlyTarget).put("period", period.name),
+        )
+        if (rust is Number) return rust.toDouble()
+        return when (period) {
+            WagePeriod.DAILY -> monthlyTarget.coerceAtLeast(0.0) / 30.0
+            WagePeriod.WEEKLY -> monthlyTarget.coerceAtLeast(0.0) / 4.0
+            WagePeriod.MONTHLY -> monthlyTarget.coerceAtLeast(0.0)
+        }
     }
 
     fun labelOf(period: WagePeriod): String = when (period) {
@@ -82,8 +110,21 @@ object WageCalculator {
     }
 }
 
-/** Summary with the wage mode selected by the user. Top-level so callers only need to import one name. */
 fun List<DailyLog>.toWageSummary(mode: WageMode, flatDailyAmount: Double): MonthlySummary {
+    val rust = TrackifyRustBridge.evalValue(
+        "to_wage_summary",
+        JSONObject()
+            .put("logs", toRustJsonArray())
+            .put("mode", mode.name)
+            .put("flatDailyAmount", flatDailyAmount),
+    )
+    if (rust is JSONObject) {
+        return MonthlySummary(
+            totalWorkingDays = rust.optInt("total_working_days", 0),
+            totalDelivered = rust.optInt("total_delivered", 0),
+            totalNetIncome = rust.optDouble("total_net_income", 0.0),
+        )
+    }
     var workDays = 0
     var delivered = 0
     var income = 0.0
@@ -95,4 +136,20 @@ fun List<DailyLog>.toWageSummary(mode: WageMode, flatDailyAmount: Double): Month
         income += WageCalculator.netIncomeOf(clean, mode, flatDailyAmount)
     }
     return MonthlySummary(workDays, delivered, income)
+}
+
+private fun DailyLog.toRustJson(): JSONObject = JSONObject()
+    .put("date", date)
+    .put("is_working_day", isWorkingDay)
+    .put("packages_carried", packagesCarried)
+    .put("packages_delivered", packagesDelivered)
+    .put("rate_per_package", ratePerPackage)
+    .put("bonus", bonus)
+    .put("expense", expense)
+    .put("notes", notes)
+
+private fun List<DailyLog>.toRustJsonArray(): JSONArray {
+    val arr = JSONArray()
+    for (log in this) arr.put(log.toRustJson())
+    return arr
 }

@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
@@ -79,6 +80,7 @@ import com.blankpages.trackify.ui.home.HomeScreen
 import com.blankpages.trackify.ui.locations.LocationsScreen
 import com.blankpages.trackify.ui.message
 import com.blankpages.trackify.ui.notes.NotesScreen
+import com.blankpages.trackify.ui.onboarding.OnboardingScreen
 import com.blankpages.trackify.ui.settings.SettingsScreen
 import com.blankpages.trackify.ui.spreadsheet.SpreadsheetScreen
 import com.blankpages.trackify.ui.theme.LocalTrackifyDarkTheme
@@ -102,11 +104,22 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.auto(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT,
+            ),
+            navigationBarStyle = SystemBarStyle.auto(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT,
+            ),
+        )
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
+            window.isStatusBarContrastEnforced = false
         }
 
+        com.blankpages.trackify.update.ApkInstaller.resumePendingInstall(applicationContext)
         setContent {
             val state by vm.uiState.collectAsState()
 
@@ -123,6 +136,13 @@ class MainActivity : ComponentActivity() {
 
             // Theme & System bar > Follow the device via SystemBarStyle.auto.
             TrackifyTheme {
+                if (!state.settings.onboardingDone) {
+                    OnboardingScreen(
+                        onFinish = { name, logistics, rate, target, reminder ->
+                            vm.completeOnboarding(name, logistics, rate, target, reminder)
+                        },
+                    )
+                } else {
                 val stateHolder = rememberSaveableStateHolder()
                 val scheme = MaterialTheme.colorScheme
                 val navController = rememberNavController()
@@ -147,9 +167,8 @@ class MainActivity : ComponentActivity() {
                 }
 
                 PinnedBottomScaffold(
-                    containerColor = scheme.background,
-                    // Insets > Honor status bars everywhere; skip bottom inset behind the bar.
-                    contentWindowInsets = WindowInsets.statusBars,
+                    // Insets > Edge-to-edge; screens handle top inset so blur can draw behind status bar.
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     bottomBar = {
                         if (!inSettings) {
                             val isWide = LocalConfiguration.current.screenWidthDp >= 600
@@ -187,11 +206,23 @@ class MainActivity : ComponentActivity() {
                             ),
                     ) {
                         if (inSettings) {
+                            val breakdown = com.blankpages.trackify.domain.TrackifyEngine.computePeriodBreakdown(
+                                state.currentMonthLogs,
+                                state.currentMonthSummary.totalWorkingDays,
+                            )
+                            val period1Amount = breakdown.p1NetIncome * 0.5
+                            val period2Amount = breakdown.p2NetIncome + (breakdown.p1NetIncome * 0.5)
                             SettingsScreen(
                                 defaultRate = state.defaultRate,
                                 defaultBonus = state.settings.defaultBonus,
                                 targetAmount = state.settings.targetAmount,
+                                monthlyIncome = state.currentMonthSummary.totalNetIncome,
+                                period1Amount = period1Amount,
+                                period2Amount = period2Amount,
                                 dailyReminderEnabled = state.settings.dailyReminderEnabled,
+                                updateNotificationsEnabled = state.settings.updateNotificationsEnabled,
+                                autoBackupEnabled = state.settings.autoBackupEnabled,
+                                autoBackupStatus = state.settings.autoBackupStatus,
                                 wageMode = state.settings.wageMode,
                                 flatDailyAmount = state.settings.flatDailyAmount,
                                 wagePeriod = state.settings.wagePeriod,
@@ -206,6 +237,8 @@ class MainActivity : ComponentActivity() {
                                 onUpdateBonus = vm::updateDefaultBonus,
                                 onUpdateTarget = vm::updateTargetAmount,
                                 onToggleReminder = vm::setDailyReminder,
+                                onToggleUpdateNotifications = vm::setUpdateNotificationsEnabled,
+                                onToggleAutoBackup = vm::setAutoBackupEnabled,
                                 onUpdateWageMode = vm::updateWageMode,
                                 onUpdateFlatDailyAmount = vm::updateFlatDailyAmount,
                                 onUpdateWagePeriod = vm::updateWagePeriod,
@@ -247,6 +280,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                }
                 }
             }
         }

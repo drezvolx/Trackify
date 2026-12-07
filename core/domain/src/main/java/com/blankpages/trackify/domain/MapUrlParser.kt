@@ -1,8 +1,9 @@
 package com.blankpages.trackify.domain
 
+import com.blankpages.trackify.core.bridge.TrackifyRustBridge
 import java.net.URLDecoder
+import org.json.JSONObject
 
-/** Extracts coordinates from various Google Maps link formats. Pure JVM, no Android. */
 object MapUrlParser {
     data class Coordinates(val latitude: Double, val longitude: Double)
 
@@ -11,6 +12,12 @@ object MapUrlParser {
     private val queryKeys = listOf("q", "query", "destination", "ll", "center")
 
     fun parse(raw: String): Coordinates? {
+        val rust = TrackifyRustBridge.evalValue("parse_map_url", JSONObject().put("input", raw))
+        if (rust is JSONObject) {
+            val lat = rust.optDouble("latitude", Double.NaN)
+            val lon = rust.optDouble("longitude", Double.NaN)
+            if (!lat.isNaN() && !lon.isNaN()) return Coordinates(lat, lon)
+        }
         val text = raw.trim()
         if (text.isEmpty()) return null
         val decoded = decode(text)

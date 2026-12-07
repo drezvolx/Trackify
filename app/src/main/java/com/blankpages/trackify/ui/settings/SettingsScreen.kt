@@ -1,11 +1,23 @@
-package com.blankpages.trackify.ui.settings
+﻿package com.blankpages.trackify.ui.settings
 
 import android.Manifest
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.lerp
+import com.blankpages.trackify.ui.theme.TrackifyIconButton
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,14 +30,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -48,17 +61,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blankpages.trackify.R
@@ -71,14 +83,25 @@ import com.blankpages.trackify.ui.DataTaskResult
 import com.blankpages.trackify.ui.guide.AppGuideDialog
 import com.blankpages.trackify.ui.locations.LocationPhotoStore
 import com.blankpages.trackify.ui.message
+import com.blankpages.trackify.ui.theme.BackdropBlur
+import com.blankpages.trackify.ui.theme.BlurFade
+import com.blankpages.trackify.ui.theme.GlassState
+import com.blankpages.trackify.ui.theme.LocalGlassState
+import com.blankpages.trackify.ui.theme.glassRoot
 import com.blankpages.trackify.ui.theme.LocalPinnedBottomPadding
-import com.blankpages.trackify.ui.theme.ScreenTitle
 import com.blankpages.trackify.ui.theme.TrackifyButton
 import com.blankpages.trackify.ui.theme.TrackifyCard
+import com.blankpages.trackify.ui.theme.TrackifyChevron
 import com.blankpages.trackify.ui.theme.TrackifyDialog
+import com.blankpages.trackify.ui.theme.TrackifyDivider
 import com.blankpages.trackify.ui.theme.TrackifyGradients
 import com.blankpages.trackify.ui.theme.TrackifyIcons
+import com.blankpages.trackify.ui.theme.TrackifyRow
+import com.blankpages.trackify.ui.theme.TrackifySection
+import com.blankpages.trackify.ui.theme.TrackifySegmentedControl
+import com.blankpages.trackify.ui.theme.TrackifySpacing
 import com.blankpages.trackify.ui.theme.TrackifyTextButton
+import com.blankpages.trackify.ui.theme.TrackifyTopBar
 import com.blankpages.trackify.ui.theme.trackifyFieldColors
 import com.blankpages.trackify.ui.wagePeriodLabel
 import com.blankpages.trackify.update.openExternalUrl
@@ -100,13 +123,27 @@ private fun Double.setIdr(): String {
     return nf.format(this).replace("Rp", "Rp").replace("\u00a0", "")
 }
 
+private const val SETTINGS_OVERVIEW = "overview"
+private const val SETTINGS_PAY = "pay"
+private const val SETTINGS_REMINDERS = "reminders"
+private const val SETTINGS_PROFILE = "profile"
+private const val SETTINGS_DATA = "data"
+private const val SETTINGS_HELP = "help"
+private const val SETTINGS_SUPPORT = "support"
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     defaultRate: Double,
     defaultBonus: Double = 0.0,
     targetAmount: Double = 3_600_000.0,
+    monthlyIncome: Double = 0.0,
+    period1Amount: Double = 0.0,
+    period2Amount: Double = 0.0,
     dailyReminderEnabled: Boolean = true,
+    updateNotificationsEnabled: Boolean = true,
+    autoBackupEnabled: Boolean = true,
+    autoBackupStatus: String = "",
     wageMode: WageMode = WageMode.PER_PACKAGE,
     flatDailyAmount: Double = 2_500.0,
     wagePeriod: WagePeriod = WagePeriod.MONTHLY,
@@ -119,6 +156,8 @@ fun SettingsScreen(
     onUpdateBonus: (Double) -> Unit = {},
     onUpdateTarget: (Double) -> Unit = {},
     onToggleReminder: (Boolean) -> Unit = {},
+    onToggleUpdateNotifications: (Boolean) -> Unit = {},
+    onToggleAutoBackup: (Boolean) -> Unit = {},
     onUpdateWageMode: (WageMode) -> Unit = {},
     onUpdateFlatDailyAmount: (Double) -> Unit = {},
     onUpdateWagePeriod: (WagePeriod) -> Unit = {},
@@ -137,15 +176,26 @@ fun SettingsScreen(
     val context = LocalContext.current
     val periodLabel = wagePeriodLabel(wagePeriod)
 
+    LaunchedEffect(wageMode, wagePeriod) {
+        if (wageMode != WageMode.PER_PACKAGE) onUpdateWageMode(WageMode.PER_PACKAGE)
+        if (wagePeriod != WagePeriod.MONTHLY) onUpdateWagePeriod(WagePeriod.MONTHLY)
+    }
+
+    var page by rememberSaveable { mutableStateOf(SETTINGS_OVERVIEW) }
     var rateVal by rememberSaveable(defaultRate) { mutableDoubleStateOf(defaultRate) }
     var bonusVal by rememberSaveable(defaultBonus) { mutableDoubleStateOf(defaultBonus) }
     var targetVal by rememberSaveable(targetAmount) { mutableDoubleStateOf(targetAmount) }
+    var rateInputText by rememberSaveable(defaultRate) { mutableStateOf(defaultRate.toLong().toString()) }
+    var bonusInputText by rememberSaveable(defaultBonus) { mutableStateOf(defaultBonus.toLong().toString()) }
+    var targetInputText by rememberSaveable(targetAmount) { mutableStateOf(targetAmount.toLong().toString()) }
     var flatText by rememberSaveable(flatDailyAmount) { mutableStateOf(flatDailyAmount.toLong().toString()) }
     var paydayText by rememberSaveable(paydayDate) { mutableStateOf(paydayDate.toString()) }
     var remVal by rememberSaveable(dailyReminderEnabled) { mutableStateOf(dailyReminderEnabled) }
+    var updateNotifVal by rememberSaveable(updateNotificationsEnabled) { mutableStateOf(updateNotificationsEnabled) }
     var courierNameText by rememberSaveable(courierName) { mutableStateOf(courierName) }
     var logisticsText by rememberSaveable(logisticsProvider) { mutableStateOf(logisticsProvider) }
-    var photoStorageSize by remember { mutableStateOf(LocationPhotoStore.getStorageSize(context)) }
+    var photoSizeText by remember { mutableStateOf("...") }
+    var cachedCount by remember { mutableIntStateOf(LocationPhotoStore.cachedCount()) }
     var showGuide by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
     var showRestoreConfirm by remember { mutableStateOf(false) }
@@ -153,6 +203,13 @@ fun SettingsScreen(
     var showTimePicker by remember { mutableStateOf(false) }
     var csvMonthText by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
     val csvMonth = runCatching { YearMonth.parse(csvMonthText) }.getOrDefault(YearMonth.now())
+
+    LaunchedEffect(Unit) {
+        photoSizeText = withContext(Dispatchers.IO) {
+            LocationPhotoStore.getStorageSize(context)
+        }
+        cachedCount = LocationPhotoStore.cachedCount()
+    }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -196,281 +253,421 @@ fun SettingsScreen(
 
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
+    val notSet = stringResource(R.string.settings_overview_not_set)
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(TrackifyGradients.background()),
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = LocalPinnedBottomPadding.current.calculateTopPadding(),
-            bottom = LocalPinnedBottomPadding.current.calculateBottomPadding(),
-        ),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
-        item {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
+    val pageTitle = when (page) {
+        SETTINGS_PAY -> stringResource(R.string.settings_pay_scheme)
+        SETTINGS_REMINDERS -> stringResource(R.string.settings_reminder_section)
+        SETTINGS_PROFILE -> stringResource(R.string.settings_section_profile)
+        SETTINGS_DATA -> stringResource(R.string.settings_data)
+        SETTINGS_HELP -> stringResource(R.string.settings_section_help)
+        SETTINGS_SUPPORT -> stringResource(R.string.settings_support)
+        else -> stringResource(R.string.settings_title)
+    }
+    val backAction: () -> Unit = if (page == SETTINGS_OVERVIEW) {
+        onBack
+    } else {
+        { page = SETTINGS_OVERVIEW }
+    }
+
+    BackHandler(enabled = page != SETTINGS_OVERVIEW) {
+        page = SETTINGS_OVERVIEW
+    }
+    val listState = rememberLazyListState()
+    LaunchedEffect(page) {
+        listState.scrollToItem(0)
+    }
+
+    val scrolled by remember(listState) {
+        derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 8 }
+    }
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val glassState = remember { GlassState() }
+
+    Box(modifier = Modifier.fillMaxSize().background(TrackifyGradients.background())) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = TrackifySpacing.MaxContentWidth)
+                    .glassRoot(glassState),
+                contentPadding = PaddingValues(
+                    start = TrackifySpacing.ScreenHorizontal,
+                    end = TrackifySpacing.ScreenHorizontal,
+                    top = statusTop + 76.dp,
+                    bottom = LocalPinnedBottomPadding.current.calculateBottomPadding(),
+                ),
+                verticalArrangement = Arrangement.spacedBy(TrackifySpacing.SectionGap),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(scheme.surface)
-                        .border(1.dp, scheme.outlineVariant, CircleShape)
-                        .clickable(onClick = onBack),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = TrackifyIcons.ChevronLeft,
-                        contentDescription = stringResource(R.string.action_back),
-                        tint = scheme.onSurface,
-                    )
-                }
-                ScreenTitle(text = stringResource(R.string.settings_title))
-            }
-        }
 
-        // Section > Pay scheme
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    stringResource(R.string.settings_pay_scheme),
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = scheme.onBackground,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
+        if (page == SETTINGS_OVERVIEW) {
+            item {
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
                     color = scheme.surface,
                     border = BorderStroke(1.dp, scheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth().clickable { page = SETTINGS_PROFILE },
                 ) {
-                    Column(
+                    Row(
                         modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        var rateInputText by rememberSaveable(defaultRate) { mutableStateOf(defaultRate.toLong().toString()) }
-                        var bonusInputText by rememberSaveable(defaultBonus) { mutableStateOf(defaultBonus.toLong().toString()) }
-                        var targetInputText by rememberSaveable(targetAmount) { mutableStateOf(targetAmount.toLong().toString()) }
-
-                        SettingInputRow(
-                            title = stringResource(R.string.settings_rate_title),
-                            subtitle = stringResource(R.string.settings_rate_subtitle),
-                            value = rateInputText,
-                            onValueChange = {
-                                rateInputText = it.filter { c -> c.isDigit() }
-                                val parsed = rateInputText.toDoubleOrNull() ?: 0.0
-                                rateVal = parsed
-                                onUpdateRate(parsed)
-                            },
-                            onCommit = {
-                                val parsed = rateInputText.toDoubleOrNull() ?: 0.0
-                                onUpdateRate(parsed)
-                            },
-                        )
-                        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
-                        SettingInputRow(
-                            title = stringResource(R.string.settings_bonus_title),
-                            subtitle = stringResource(R.string.settings_bonus_subtitle),
-                            value = bonusInputText,
-                            onValueChange = {
-                                bonusInputText = it.filter { c -> c.isDigit() }
-                                val parsed = bonusInputText.toDoubleOrNull() ?: 0.0
-                                bonusVal = parsed
-                                onUpdateBonus(parsed)
-                            },
-                            onCommit = {
-                                val parsed = bonusInputText.toDoubleOrNull() ?: 0.0
-                                onUpdateBonus(parsed)
-                            },
-                        )
-                        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
-                        SettingInputRow(
-                            title = stringResource(R.string.settings_target_title),
-                            subtitle = stringResource(R.string.settings_target_subtitle),
-                            value = targetInputText,
-                            onValueChange = {
-                                targetInputText = it.filter { c -> c.isDigit() }
-                                val parsed = targetInputText.toDoubleOrNull() ?: 0.0
-                                targetVal = parsed
-                                onUpdateTarget(parsed)
-                            },
-                            onCommit = {
-                                val parsed = targetInputText.toDoubleOrNull() ?: 0.0
-                                onUpdateTarget(parsed)
-                            },
-                        )
-                        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
-                        Text(
-                            text = stringResource(R.string.settings_income_mode),
-                            fontSize = 12.sp,
-                            color = scheme.onSurfaceVariant,
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(
-                                WageMode.PER_PACKAGE to R.string.wage_mode_per_package,
-                                WageMode.FLAT_DAILY to R.string.wage_mode_flat_daily,
-                            ).forEach { (mode, labelRes) ->
-                                val selected = wageMode == mode
-                                TrackifyButton(
-                                    onClick = { onUpdateWageMode(mode) },
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Text(
-                                        stringResource(labelRes),
-                                        fontSize = 11.sp,
-                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                        color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
-                        if (wageMode == WageMode.FLAT_DAILY) {
-                            OutlinedTextField(
-                                value = flatText,
-                                onValueChange = { value ->
-                                    flatText = value.filter { it.isDigit() }
-                                    flatText.toDoubleOrNull()?.let(onUpdateFlatDailyAmount)
-                                },
-                                label = { Text(stringResource(R.string.settings_flat_amount)) },
-                                prefix = { Text("Rp ") },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(
-                                    keyboardType = KeyboardType.Number,
-                                    imeAction = ImeAction.Done,
-                                ),
-                                keyboardActions = KeyboardActions(onDone = {
-                                    keyboardController?.hide()
-                                    focusManager.clearFocus()
-                                }),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = trackifyFieldColors(),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                        Text(
-                            text = stringResource(R.string.settings_pay_period),
-                            fontSize = 12.sp,
-                            color = scheme.onSurfaceVariant,
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            WagePeriod.entries.forEach { period ->
-                                val selected = wagePeriod == period
-                                TrackifyButton(
-                                    onClick = { onUpdateWagePeriod(period) },
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    Text(
-                                        wagePeriodLabel(period),
-                                        fontSize = 12.sp,
-                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                        color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
-                        if (wagePeriod == WagePeriod.MONTHLY) {
-                            OutlinedTextField(
-                                value = paydayText,
-                                onValueChange = { value ->
-                                    val digits = value.filter { it.isDigit() }.take(2)
-                                    paydayText = digits
-                                    digits.toIntOrNull()?.coerceIn(1, 31)?.let(onUpdatePaydayDate)
-                                },
-                                label = { Text(stringResource(R.string.settings_payday)) },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = trackifyFieldColors(),
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                        Text(
-                            text = stringResource(
-                                R.string.settings_period_info,
-                                periodLabel,
-                                WageCalculator.targetForPeriod(targetVal, wagePeriod).setIdr(),
-                                paydayDate,
-                            ),
-                            fontSize = 11.sp,
-                            color = scheme.onSurfaceVariant,
-                        )
-                        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+                        Box(
+                            modifier = Modifier
+                                .size(52.dp)
+                                .clip(CircleShape)
+                                .background(scheme.surfaceVariant),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Column {
-                                Text(
-                                    stringResource(R.string.settings_split_title),
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = scheme.onSurface,
-                                )
-                                Text(
-                                    stringResource(R.string.settings_split_subtitle),
-                                    fontSize = 12.sp,
-                                    color = scheme.onSurfaceVariant,
-                                )
-                            }
                             Text(
-                                stringResource(R.string.settings_split_badge),
-                                fontSize = 12.sp,
+                                text = courierNameText.trim().take(1).ifBlank { "T" }.uppercase(),
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = scheme.onSurface,
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = courierNameText.ifBlank { stringResource(R.string.settings_section_profile) },
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.SemiBold,
+                                color = scheme.onSurface,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = logisticsText.ifBlank { notSet },
+                                fontSize = 12.sp,
                                 color = scheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                        }
+                        TrackifyChevron()
+                    }
+                }
+            }
+
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "UMUM",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = scheme.surface,
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column {
+                            SettingsMenuRow(
+                                icon = TrackifyIcons.Wallet,
+                                title = stringResource(R.string.settings_pay_scheme),
+                                subtitle = "${rateVal.setIdr()} · ${targetVal.setIdr()}",
+                                onClick = { page = SETTINGS_PAY },
+                            )
+                            TrackifyDivider()
+                            SettingsMenuRow(
+                                icon = TrackifyIcons.Bell,
+                                title = stringResource(R.string.settings_reminder_section),
+                                subtitle = if (remVal) {
+                                    stringResource(R.string.settings_overview_reminders_on, reminderTime.label)
+                                } else {
+                                    stringResource(R.string.settings_overview_reminders_off)
+                                },
+                                onClick = { page = SETTINGS_REMINDERS },
                             )
                         }
                     }
                 }
             }
-        }
 
-        // Section > Reminders & data
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    stringResource(R.string.settings_reminder_section),
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = scheme.onBackground,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "DATA",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = scheme.surface,
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column {
+                            SettingsMenuRow(
+                                icon = TrackifyIcons.Backup,
+                                title = stringResource(R.string.settings_data),
+                                subtitle = stringResource(R.string.settings_overview_data_subtitle),
+                                onClick = { page = SETTINGS_DATA },
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "LAINNYA",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = scheme.surface,
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column {
+                            SettingsMenuRow(
+                                icon = TrackifyIcons.Info,
+                                title = stringResource(R.string.settings_app_guide),
+                                subtitle = stringResource(R.string.guide_slide1_title),
+                                onClick = { page = SETTINGS_HELP },
+                            )
+                            TrackifyDivider()
+                            SettingsMenuRow(
+                                icon = TrackifyIcons.Link,
+                                title = stringResource(R.string.settings_support),
+                                subtitle = stringResource(R.string.settings_support_subtitle),
+                                onClick = { page = SETTINGS_SUPPORT },
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                val context = LocalContext.current
+                val appIcon = remember(context) { runCatching { context.packageManager.getApplicationIcon(context.packageName).toBitmap().asImageBitmap() }.getOrNull() }
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
                     color = scheme.surface,
                     border = BorderStroke(1.dp, scheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                            if (appIcon != null) {
+                                Image(bitmap = appIcon, contentDescription = null, modifier = Modifier.size(48.dp))
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Trackify", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                            Text("Versi $appVersion", fontSize = 13.sp, color = scheme.onSurfaceVariant)
+                        }
+                        Text("Aplikasi", fontSize = 12.sp, color = scheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+
+        if (page == SETTINGS_PAY) {
+            item {
+                val estPayout = monthlyIncome.coerceAtLeast(0.0)
+                val pct = if (targetVal > 0.0) (monthlyIncome / targetVal).coerceIn(0.0, 1.0) else 0.0
+                val gaji1 = period1Amount.coerceAtLeast(0.0)
+                val gaji2 = period2Amount.coerceAtLeast(0.0)
+
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text(text = "SKEMA GAJI", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = scheme.surface,
+                        border = BorderStroke(1.dp, scheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(20.dp),
+                            horizontalArrangement = Arrangement.spacedBy(18.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(modifier = Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+                                androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+                                    val stroke = 9.dp.toPx()
+                                    val pad = stroke / 2f
+                                    val arcSize = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke)
+                                    drawArc(
+                                        color = scheme.surfaceVariant,
+                                        startAngle = -90f,
+                                        sweepAngle = 360f,
+                                        useCenter = false,
+                                        topLeft = androidx.compose.ui.geometry.Offset(pad, pad),
+                                        size = arcSize,
+                                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                                    )
+                                    drawArc(
+                                        color = scheme.onSurface,
+                                        startAngle = -90f,
+                                        sweepAngle = 360f * pct.toFloat(),
+                                        useCenter = false,
+                                        topLeft = androidx.compose.ui.geometry.Offset(pad, pad),
+                                        size = arcSize,
+                                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+                                    )
+                                }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(text = "${(pct * 100).toInt()}%", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+                                    Text(text = "target", fontSize = 10.sp, color = scheme.onSurfaceVariant)
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(text = "Target bulanan", fontSize = 13.sp, color = scheme.onSurfaceVariant)
+                                Text(text = if (targetVal > 0) targetVal.setIdr() else "Belum diatur", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface, maxLines = 1)
+                                Text(
+                                    text = when {
+                                        targetVal <= 0.0 && rateVal <= 0.0 -> "Isi tarif dan target untuk melihat estimasi."
+                                        targetVal <= 0.0 -> "Isi target bulanan supaya progres lebih jelas."
+                                        rateVal <= 0.0 -> "Isi tarif per paket untuk hitung estimasi paket."
+                                        else -> "Sekitar ${kotlin.math.ceil(targetVal / rateVal).toInt()} paket/bulan (sebelum bonus)."
+                                    },
+                                    fontSize = 13.sp,
+                                    color = scheme.onSurfaceVariant,
+                                    lineHeight = 18.sp,
+                                )
+                            }
+                        }
+                    }
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Surface(shape = RoundedCornerShape(16.dp), color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant), modifier = Modifier.weight(1f)) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Gajian 1", fontSize = 13.sp, color = scheme.onSurfaceVariant)
+                                Text(gaji1.setIdr(), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface, maxLines = 1)
+                                Text("Periode 1–15", fontSize = 12.sp, color = scheme.onSurfaceVariant)
+                            }
+                        }
+                        Surface(shape = RoundedCornerShape(16.dp), color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant), modifier = Modifier.weight(1f)) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Gajian 2", fontSize = 13.sp, color = scheme.onSurfaceVariant)
+                                Text(gaji2.setIdr(), fontSize = 18.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface, maxLines = 1)
+                                Text("Periode 16–akhir", fontSize = 12.sp, color = scheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    Text(
+                        "Pembagian gajian ditampilkan rata dari target bulanan sebagai acuan. Hitungan aktual tetap mengikuti paket yang kamu catat.",
+                        fontSize = 13.sp,
+                        color = scheme.onSurfaceVariant,
+                        lineHeight = 18.sp,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("PENDAPATAN", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                        TrackifyCard(contentPadding = PaddingValues(0.dp)) {
+                            Column {
+                                SettingInputRow(
+                                    title = stringResource(R.string.settings_rate_title),
+                                    subtitle = stringResource(R.string.settings_rate_subtitle),
+                                    value = rateInputText,
+                                    onValueChange = {
+                                        rateInputText = it.filter { c -> c.isDigit() }
+                                        val parsed = rateInputText.toDoubleOrNull() ?: 0.0
+                                        rateVal = parsed
+                                        onUpdateRate(parsed)
+                                    },
+                                    onCommit = {
+                                        val parsed = rateInputText.toDoubleOrNull() ?: 0.0
+                                        onUpdateRate(parsed)
+                                    },
+                                )
+                                TrackifyDivider()
+                                SettingInputRow(
+                                    title = stringResource(R.string.settings_bonus_title),
+                                    subtitle = stringResource(R.string.settings_bonus_subtitle),
+                                    value = bonusInputText,
+                                    onValueChange = {
+                                        bonusInputText = it.filter { c -> c.isDigit() }
+                                        val parsed = bonusInputText.toDoubleOrNull() ?: 0.0
+                                        bonusVal = parsed
+                                        onUpdateBonus(parsed)
+                                    },
+                                    onCommit = {
+                                        val parsed = bonusInputText.toDoubleOrNull() ?: 0.0
+                                        onUpdateBonus(parsed)
+                                    },
+                                )
+                                TrackifyDivider()
+                                SettingInputRow(
+                                    title = stringResource(R.string.settings_target_title),
+                                    subtitle = stringResource(R.string.settings_target_subtitle),
+                                    value = targetInputText,
+                                    onValueChange = {
+                                        targetInputText = it.filter { c -> c.isDigit() }
+                                        val parsed = targetInputText.toDoubleOrNull() ?: 0.0
+                                        targetVal = parsed
+                                        onUpdateTarget(parsed)
+                                    },
+                                    onCommit = {
+                                        val parsed = targetInputText.toDoubleOrNull() ?: 0.0
+                                        onUpdateTarget(parsed)
+                                    },
+                                )
+                            }
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("ATURAN BERJALAN", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                        TrackifyCard(contentPadding = PaddingValues(0.dp)) {
+                            Column {
+                                SettingsInfoRow(title = "Mode pendapatan", subtitle = "Tarif per paket", value = "Aktif")
+                                TrackifyDivider()
+                                SettingsOverviewRow(title = "Periode gaji", subtitle = "Bulanan (1–15 & 16–akhir bulan)", value = "Aktif", onClick = {})
+                                TrackifyDivider()
+                                SettingsInfoRow(title = stringResource(R.string.settings_split_title), subtitle = stringResource(R.string.settings_split_subtitle), value = stringResource(R.string.settings_split_badge))
+                            }
+                        }
+                        Text("Info saja. Hitungan tetap mengikuti paket yang kamu catat.", fontSize = 13.sp, color = scheme.onSurfaceVariant, lineHeight = 18.sp, modifier = Modifier.padding(horizontal = 4.dp))
+                    }
+                }
+            }
+        }
+
+        if (page == SETTINGS_REMINDERS) {
+            item {
+                Text(text = "PENGINGAT", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+            }
+            item {
+                TrackifyCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 stringResource(R.string.settings_reminder_title),
-                                fontSize = 15.sp,
+                                style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
                                 color = scheme.onSurface,
                             )
                             Text(
                                 stringResource(R.string.settings_reminder_time, reminderTime.label),
-                                fontSize = 12.sp,
+                                style = MaterialTheme.typography.labelSmall,
                                 color = scheme.onSurfaceVariant,
                             )
                             TrackifyButton(
                                 onClick = { showTimePicker = true },
                                 shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.padding(top = 8.dp),
+                                modifier = Modifier.padding(top = TrackifySpacing.Small),
                             ) {
                                 Text(stringResource(R.string.settings_set_time), fontSize = 12.sp)
                             }
@@ -489,339 +686,9 @@ fun SettingsScreen(
                     }
                 }
             }
-        }
 
-        // Section > Courier Operational Profile
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    stringResource(R.string.settings_section_profile),
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = scheme.onBackground,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
+            item {
                 TrackifyCard {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        OutlinedTextField(
-                            value = courierNameText,
-                            onValueChange = {
-                                courierNameText = it
-                                onUpdateCourierProfile(it, logisticsText)
-                            },
-                            label = { Text(stringResource(R.string.settings_courier_name)) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = trackifyFieldColors(),
-                        )
-                        OutlinedTextField(
-                            value = logisticsText,
-                            onValueChange = {
-                                logisticsText = it
-                                onUpdateCourierProfile(courierNameText, it)
-                            },
-                            label = { Text(stringResource(R.string.settings_logistics_provider)) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = trackifyFieldColors(),
-                        )
-                    }
-                }
-            }
-        }
-
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    stringResource(R.string.settings_data),
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = scheme.onBackground,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    color = scheme.surface,
-                    border = BorderStroke(1.dp, scheme.outlineVariant),
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                stringResource(R.string.settings_csv_month),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = scheme.onSurface,
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .clickable { csvMonthText = csvMonth.minusMonths(1).toString() }
-                                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                                ) {
-                                    Text("\u2039", fontSize = 18.sp, color = scheme.onSurfaceVariant)
-                                }
-                                Text(
-                                    csvMonth.format(settingsMonthFmt),
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = scheme.onSurface,
-                                    modifier = Modifier.padding(horizontal = 8.dp),
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .clickable { csvMonthText = csvMonth.plusMonths(1).toString() }
-                                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                                ) {
-                                    Text("\u203A", fontSize = 18.sp, color = scheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column {
-                                Text(
-                                    stringResource(R.string.settings_export_csv),
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = scheme.onSurface,
-                                )
-                                Text(
-                                    stringResource(
-                                        R.string.settings_export_month,
-                                        csvMonth.format(settingsMonthFmt),
-                                    ),
-                                    fontSize = 12.sp,
-                                    color = scheme.onSurfaceVariant,
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(scheme.surfaceVariant)
-                                    .border(1.dp, scheme.outlineVariant, CircleShape)
-                                    .clickable { csvLauncher.launch("Trackify_Rekap.csv") }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                            ) {
-                                Text(
-                                    stringResource(R.string.action_export),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = scheme.onSurface,
-                                )
-                            }
-                        }
-                        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
-                        val uiLocale = LocalConfiguration.current.locales.get(0) ?: Locale.getDefault()
-                        val backupStatusText = remember(lastBackupTimestamp, uiLocale) {
-                            if (lastBackupTimestamp <= 0L) {
-                                context.getString(R.string.settings_last_backup_never)
-                            } else {
-                                val fmt = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", uiLocale)
-                                Instant.ofEpochMilli(lastBackupTimestamp)
-                                    .atZone(ZoneId.systemDefault())
-                                    .format(fmt)
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    stringResource(R.string.settings_backup_title),
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = scheme.onSurface,
-                                )
-                                Text(
-                                    stringResource(R.string.settings_backup_subtitle),
-                                    fontSize = 12.sp,
-                                    color = scheme.onSurfaceVariant,
-                                )
-                                Text(
-                                    stringResource(R.string.settings_last_backup, backupStatusText),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = scheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(top = 2.dp),
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(scheme.surfaceVariant)
-                                    .border(1.dp, scheme.outlineVariant, CircleShape)
-                                    .clickable { backupLauncher.launch("Trackify_Backup.json") }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                            ) {
-                                Text(
-                                    stringResource(R.string.action_backup),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = scheme.onSurface,
-                                )
-                            }
-                        }
-                        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
-                        var photoSizeText by remember { mutableStateOf("...") }
-                        var cachedCount by remember { mutableIntStateOf(LocationPhotoStore.cachedCount()) }
-                        LaunchedEffect(Unit) {
-                            photoSizeText = withContext(Dispatchers.IO) {
-                                LocationPhotoStore.getStorageSize(context)
-                            }
-                            cachedCount = LocationPhotoStore.cachedCount()
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.settings_storage_title),
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = scheme.onSurface,
-                                )
-                                Text(
-                                    text = stringResource(
-                                        R.string.settings_storage_subtitle,
-                                        photoSizeText,
-                                        cachedCount,
-                                    ),
-                                    fontSize = 12.sp,
-                                    color = scheme.onSurfaceVariant,
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(scheme.surfaceVariant)
-                                    .border(1.dp, scheme.outlineVariant, CircleShape)
-                                    .clickable {
-                                        onClearPhotoCache { count ->
-                                            photoStorageSize = LocationPhotoStore.getStorageSize(context)
-                                            cachedCount = LocationPhotoStore.cachedCount()
-                                            Toast.makeText(
-                                                context,
-                                                context.getString(R.string.settings_cache_cleared),
-                                                Toast.LENGTH_SHORT,
-                                            ).show()
-                                        }
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.settings_clear_cache),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = scheme.onSurface,
-                                )
-                            }
-                        }
-                        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column {
-                                Text(
-                                    stringResource(R.string.settings_restore_title),
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = scheme.onSurface,
-                                )
-                                Text(
-                                    stringResource(R.string.settings_restore_subtitle),
-                                    fontSize = 12.sp,
-                                    color = scheme.onSurfaceVariant,
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(scheme.surfaceVariant)
-                                    .border(1.dp, scheme.outlineVariant, CircleShape)
-                                    .clickable { showRestoreConfirm = true }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                            ) {
-                                Text(
-                                    stringResource(R.string.action_restore),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = scheme.onSurface,
-                                )
-                            }
-                        }
-                        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column {
-                                Text(
-                                    stringResource(R.string.settings_reset_title),
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = scheme.error,
-                                )
-                                Text(
-                                    stringResource(R.string.settings_reset_subtitle),
-                                    fontSize = 12.sp,
-                                    color = scheme.onSurfaceVariant,
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(scheme.error.copy(alpha = 0.12f))
-                                    .border(1.dp, scheme.outlineVariant, CircleShape)
-                                    .clickable { showResetConfirm = true }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                            ) {
-                                Text(
-                                    stringResource(R.string.action_delete),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = scheme.error,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Section > Help & Guide
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    stringResource(R.string.settings_section_help),
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = scheme.onBackground,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-                TrackifyCard(onClick = { showGuide = true }) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -829,33 +696,300 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                stringResource(R.string.settings_app_guide),
-                                fontSize = 15.sp,
+                                stringResource(R.string.settings_update_notif_title),
+                                style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
                                 color = scheme.onSurface,
                             )
                             Text(
-                                stringResource(R.string.guide_slide1_title),
-                                fontSize = 12.sp,
+                                stringResource(R.string.settings_update_notif_subtitle),
+                                style = MaterialTheme.typography.labelSmall,
                                 color = scheme.onSurfaceVariant,
                             )
                         }
-                        Text("\u203A", fontSize = 20.sp, color = scheme.onSurfaceVariant)
+                        Switch(
+                            checked = updateNotifVal,
+                            onCheckedChange = { enabled ->
+                                if (enabled && !DailyReminderScheduler.hasNotificationPermission(context)) {
+                                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                                updateNotifVal = enabled
+                                onToggleUpdateNotifications(enabled)
+                            },
+                        )
+                    }
+                }
+                }
+        }
+
+        if (page == SETTINGS_PROFILE) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(text = "PROFIL", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                    TrackifyCard(contentPadding = PaddingValues(20.dp)) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(84.dp)
+                                .clip(CircleShape)
+                                .background(scheme.surfaceVariant)
+                                .border(1.dp, scheme.outlineVariant, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            val initials = courierNameText.trim().split(Regex("\\s+")).filter { it.isNotBlank() }.take(2).map { it.first().uppercaseChar() }.joinToString("").ifBlank { "?" }
+                            Text(text = initials, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(text = courierNameText.ifBlank { stringResource(R.string.settings_courier_name) }, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+                            Text(text = logisticsText.ifBlank { stringResource(R.string.settings_logistics_provider) }, fontSize = 13.sp, color = scheme.onSurfaceVariant)
+                        }
+                    }
+                    }
+                }
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(text = "INFO KURIR", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                    TrackifyCard {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(TrackifySpacing.Medium),
+                        ) {
+                            OutlinedTextField(
+                                value = courierNameText,
+                                onValueChange = {
+                                    courierNameText = it
+                                    onUpdateCourierProfile(it, logisticsText)
+                                },
+                                label = { Text(stringResource(R.string.settings_courier_name)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = trackifyFieldColors(),
+                            )
+                            OutlinedTextField(
+                                value = logisticsText,
+                                onValueChange = {
+                                    logisticsText = it
+                                    onUpdateCourierProfile(courierNameText, it)
+                                },
+                                label = { Text(stringResource(R.string.settings_logistics_provider)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = trackifyFieldColors(),
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Pilih cepat", fontSize = 13.sp, color = scheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
+                                val companies = listOf("Sicepat", "J&T", "JNE", "SPX", "Ninja", "AnterAja")
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    companies.take(3).forEach { c ->
+                                        CompanyPickChip(text = c, selected = logisticsText.equals(c, true), onClick = {
+                                            logisticsText = c
+                                            onUpdateCourierProfile(courierNameText, c)
+                                        })
+                                    }
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    companies.drop(3).forEach { c ->
+                                        CompanyPickChip(text = c, selected = logisticsText.equals(c, true), onClick = {
+                                            logisticsText = c
+                                            onUpdateCourierProfile(courierNameText, c)
+                                        })
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(text = "TAMPILAN DI RINGKASAN", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                    TrackifyCard(contentPadding = PaddingValues(16.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier.size(44.dp).clip(CircleShape).background(scheme.surfaceVariant).border(1.dp, scheme.outlineVariant, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                val initials = courierNameText.trim().split(Regex("\\s+")).filter { it.isNotBlank() }.take(2).map { it.first().uppercaseChar() }.joinToString("").ifBlank { "?" }
+                                Text(text = initials, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(text = courierNameText.ifBlank { stringResource(R.string.settings_courier_name) }, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                                Text(text = logisticsText.ifBlank { stringResource(R.string.settings_logistics_provider) }, fontSize = 12.sp, color = scheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                    Text(
+                        text = "Nama dan perusahaan dipakai di ringkasan dan tampilan profil. Perubahan tersimpan otomatis.",
+                        fontSize = 13.sp,
+                        color = scheme.onSurfaceVariant,
+                        lineHeight = 18.sp,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
+            }
+        }
+
+        if (page == SETTINGS_DATA) {
+            item {
+                val uiLocale = LocalConfiguration.current.locales.get(0) ?: Locale.getDefault()
+                val backupStatusText = remember(lastBackupTimestamp, uiLocale) {
+                    if (lastBackupTimestamp <= 0L) {
+                        context.getString(R.string.settings_last_backup_never)
+                    } else {
+                        val fmt = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", uiLocale)
+                        Instant.ofEpochMilli(lastBackupTimestamp)
+                            .atZone(ZoneId.systemDefault())
+                            .format(fmt)
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(text = "DATA", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                    TrackifyCard(contentPadding = PaddingValues(0.dp)) {
+                        Column {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(stringResource(R.string.settings_csv_month), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = scheme.onSurface)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(modifier = Modifier.clip(CircleShape).clickable { csvMonthText = csvMonth.minusMonths(1).toString() }.padding(horizontal = 10.dp, vertical = 4.dp)) {
+                                        Text("\u2039", fontSize = 18.sp, color = scheme.onSurfaceVariant)
+                                    }
+                                    Text(csvMonth.format(settingsMonthFmt), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                                    Box(modifier = Modifier.clip(CircleShape).clickable { csvMonthText = csvMonth.plusMonths(1).toString() }.padding(horizontal = 10.dp, vertical = 4.dp)) {
+                                        Text("\u203A", fontSize = 18.sp, color = scheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                            TrackifyDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.settings_export_csv),
+                                subtitle = stringResource(R.string.settings_export_month, csvMonth.format(settingsMonthFmt)),
+                                actionLabel = stringResource(R.string.action_export),
+                                onClick = { csvLauncher.launch("Trackify_Rekap.csv") },
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                val uiLocale = LocalConfiguration.current.locales.get(0) ?: Locale.getDefault()
+                val backupStatusText = remember(lastBackupTimestamp, uiLocale) {
+                    if (lastBackupTimestamp <= 0L) {
+                        context.getString(R.string.settings_last_backup_never)
+                    } else {
+                        val fmt = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", uiLocale)
+                        Instant.ofEpochMilli(lastBackupTimestamp)
+                            .atZone(ZoneId.systemDefault())
+                            .format(fmt)
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(text = "BACKUP", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                    TrackifyCard(contentPadding = PaddingValues(0.dp)) {
+                        Column {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(text = "Backup otomatis", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = scheme.onSurface)
+                                    val statusLine = if (autoBackupStatus.isNotBlank()) " • Status: $autoBackupStatus" else ""
+                                    Text(text = "Simpan otomatis ke Download/TrackifyBackup (1x sehari).$statusLine", fontSize = 12.sp, color = scheme.onSurfaceVariant, lineHeight = 17.sp)
+                                }
+                                Switch(checked = autoBackupEnabled, onCheckedChange = onToggleAutoBackup)
+                            }
+                            TrackifyDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.settings_backup_title),
+                                subtitle = stringResource(R.string.settings_last_backup, backupStatusText),
+                                actionLabel = stringResource(R.string.action_backup),
+                                onClick = { backupLauncher.launch("Trackify_Backup.json") },
+                            )
+                            TrackifyDivider()
+                            SettingsActionRow(
+                                title = stringResource(R.string.settings_restore_title),
+                                subtitle = stringResource(R.string.settings_restore_subtitle),
+                                actionLabel = stringResource(R.string.action_restore),
+                                onClick = { showRestoreConfirm = true },
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(text = "PENYIMPANAN", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                    TrackifyCard(contentPadding = PaddingValues(0.dp)) {
+                        Column {
+                            SettingsActionRow(
+                                title = stringResource(R.string.settings_storage_title),
+                                subtitle = stringResource(R.string.settings_storage_subtitle, photoSizeText, cachedCount),
+                                actionLabel = stringResource(R.string.settings_clear_cache),
+                                onClick = {
+                                    onClearPhotoCache {
+                                        photoSizeText = LocationPhotoStore.getStorageSize(context)
+                                        cachedCount = LocationPhotoStore.cachedCount()
+                                        Toast.makeText(context, context.getString(R.string.settings_cache_cleared), Toast.LENGTH_SHORT).show()
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(text = "BERBAHAYA", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                    TrackifyCard(contentPadding = PaddingValues(0.dp)) {
+                        Column {
+                            SettingsActionRow(
+                                title = stringResource(R.string.settings_reset_title),
+                                subtitle = stringResource(R.string.settings_reset_subtitle),
+                                actionLabel = stringResource(R.string.action_delete),
+                                onClick = { showResetConfirm = true },
+                                destructive = true,
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // Section > Developer support
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    stringResource(R.string.settings_support),
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = scheme.onBackground,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
+        if (page == SETTINGS_HELP) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(text = "BANTUAN", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+                    TrackifyCard(onClick = { showGuide = true }, contentPadding = PaddingValues(0.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(stringResource(R.string.settings_app_guide), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                                Text(stringResource(R.string.guide_slide1_title), fontSize = 12.sp, color = scheme.onSurfaceVariant)
+                            }
+                            TrackifyChevron()
+                        }
+                    }
+                }
+            }
+        }
+
+        if (page == SETTINGS_SUPPORT) {
+            item {
                 AuthorProfileCard(
                     appVersion = appVersion,
                     onOpenQris = { showQris = true },
@@ -865,6 +999,68 @@ fun SettingsScreen(
             }
         }
     }
+        }
+            BackdropBlur(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(180.dp),
+                state = glassState,
+                blurRadius = 24f,
+                tint = Color.Transparent,
+                fade = BlurFade.BOTTOM_UP,
+            )
+        }
+
+        BackdropBlur(
+                state = glassState,
+                modifier = Modifier
+                .fillMaxWidth()
+                .height(statusTop + 150.dp),
+            blurRadius = 24f,
+            fade = BlurFade.TOP_DOWN,
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = statusTop + 8.dp, bottom = 16.dp),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(40.dp)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(scheme.surfaceVariant)
+                        .border(1.dp, scheme.outlineVariant, CircleShape)
+                        .clickable(onClick = backAction),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = TrackifyIcons.ChevronLeft,
+                        contentDescription = stringResource(R.string.action_back),
+                        tint = scheme.onSurface,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = pageTitle,
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                )
+            }
+        }
+
 
     if (showGuide) {
         AppGuideDialog(onDismiss = { showGuide = false })
@@ -946,12 +1142,12 @@ fun SettingsScreen(
     if (showQris) {
         TrackifyDialog(
             onDismissRequest = { showQris = false },
-            title = { Text(stringResource(R.string.settings_support_title)) },
+            title = { Text("Dukung via QRIS", fontWeight = FontWeight.Bold) },
             text = {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(TrackifySpacing.Medium),
                 ) {
                     QrisPaymentCard()
                 }
@@ -962,6 +1158,177 @@ fun SettingsScreen(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun CompanyPickChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (selected) scheme.onSurface else scheme.surfaceVariant)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = text,
+            fontSize = 13.sp,
+            color = if (selected) scheme.surface else scheme.onSurface,
+            fontWeight = FontWeight.Medium,
+        )
+    }
+}
+
+@Composable
+private fun SettingsMenuRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String? = null,
+    value: String? = null,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(scheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = scheme.onSurface,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = scheme.onSurface,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    fontSize = 12.sp,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (value != null) {
+            Text(text = value, fontSize = 12.sp, color = scheme.onSurfaceVariant)
+        }
+        TrackifyChevron()
+    }
+}
+
+@Composable
+private fun SettingsOverviewRow(
+    title: String,
+    subtitle: String,
+    value: String?,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    TrackifyRow(
+        title = title,
+        subtitle = subtitle,
+        onClick = onClick,
+        trailing = {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(TrackifySpacing.XSmall),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (!value.isNullOrBlank()) {
+                    Text(
+                        text = value,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+                TrackifyChevron()
+            }
+        },
+    )
+}
+
+@Composable
+private fun SettingsInfoRow(
+    title: String,
+    subtitle: String,
+    value: String,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = scheme.onSurface)
+            Text(subtitle, fontSize = 12.sp, color = scheme.onSurfaceVariant, lineHeight = 16.sp)
+        }
+        Text(value, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun SettingsActionRow(
+    title: String,
+    subtitle: String,
+    actionLabel: String,
+    onClick: () -> Unit,
+    destructive: Boolean = false,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (destructive) scheme.error else scheme.onSurface,
+            )
+            Text(
+                text = subtitle,
+                fontSize = 12.sp,
+                color = scheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        TrackifyButton(
+            onClick = onClick,
+            shape = RoundedCornerShape(10.dp),
+            contentColor = if (destructive) scheme.error else scheme.onSurface,
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            Text(
+                text = actionLabel,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
     }
 }
 
@@ -978,19 +1345,31 @@ private fun SettingInputRow(
     val focusManager = LocalFocusManager.current
 
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = scheme.onSurface)
-            Text(subtitle, fontSize = 12.sp, color = scheme.onSurfaceVariant)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                title,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = scheme.onSurface,
+            )
+            Text(
+                subtitle,
+                fontSize = 12.sp,
+                color = scheme.onSurfaceVariant,
+                lineHeight = 16.sp,
+            )
         }
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
             singleLine = true,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(10.dp),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(
                 onDone = {
@@ -999,8 +1378,9 @@ private fun SettingInputRow(
                     focusManager.clearFocus()
                 },
             ),
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = scheme.onSurface),
             colors = trackifyFieldColors(),
-            modifier = Modifier.widthIn(max = 120.dp),
+            modifier = Modifier.width(112.dp),
         )
     }
 }
@@ -1033,167 +1413,138 @@ fun AuthorProfileCard(
     val scheme = MaterialTheme.colorScheme
     val avatarBitmap = rememberNetworkBitmap("https://github.com/drezvolx.png")
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = scheme.surface,
-        border = BorderStroke(1.dp, scheme.outlineVariant),
-    ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        TrackifyCard(contentPadding = PaddingValues(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(Color.Gray),
-                    )
-                    Text(
-                        "Available for Open Source",
-                        fontSize = 12.sp,
-                        color = scheme.onSurfaceVariant,
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = scheme.surfaceVariant,
-                ) {
-                    Text(
-                        "v$appVersion",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = scheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
                     modifier = Modifier
-                        .size(60.dp)
-                        .clip(CircleShape)
-                        .background(scheme.primaryContainer),
+                        .size(56.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(scheme.surfaceVariant),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (avatarBitmap != null) {
                         androidx.compose.foundation.Image(
                             bitmap = avatarBitmap,
-                            contentDescription = "GitHub Avatar",
+                            contentDescription = stringResource(R.string.settings_avatar_desc),
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop,
                         )
                     } else {
-                        Text(
-                            "DX",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = scheme.onPrimaryContainer,
-                        )
+                        Text("DX", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
                     }
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
-                    Text(
-                        "Drezvolx (dre)",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = scheme.onSurface,
-                    )
-                    Text(
-                        "Android Developer & Open Source Creator",
-                        fontSize = 13.sp,
-                        color = scheme.onSurfaceVariant,
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Drezvolx (dre)", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+                    Text("Pengembang Android & pembuat open source", fontSize = 13.sp, color = scheme.onSurfaceVariant, lineHeight = 18.sp)
+                    Text("Terbuka untuk open source", fontSize = 12.sp, color = scheme.onSurfaceVariant)
                 }
             }
+        }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable(onClick = onOpenQris),
-                    shape = RoundedCornerShape(14.dp),
-                    color = scheme.primary,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(vertical = 12.dp, horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            "QRIS Support",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = scheme.onPrimary,
-                        )
-                    }
-                }
-
-                Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .border(1.dp, scheme.outlineVariant, RoundedCornerShape(14.dp))
-                        .clickable(onClick = onOpenGithub),
-                    shape = RoundedCornerShape(14.dp),
-                    color = scheme.surfaceVariant.copy(alpha = 0.6f),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(vertical = 12.dp, horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            "GitHub Profile",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = scheme.onSurface,
-                        )
-                    }
-                }
-            }
-
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .border(1.dp, scheme.outlineVariant, RoundedCornerShape(14.dp))
-                    .clickable(onClick = onOpenDiscord),
-                shape = RoundedCornerShape(14.dp),
-                color = scheme.secondaryContainer.copy(alpha = 0.3f),
-            ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text = "DUKUNGAN QRIS", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+            TrackifyCard(contentPadding = PaddingValues(0.dp)) {
                 Row(
-                    modifier = Modifier.padding(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenQris)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        "Connect on Discord (@drezvolx)",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = scheme.onSecondaryContainer,
-                    )
-                    Text("›", fontSize = 16.sp, color = scheme.onSecondaryContainer)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(scheme.surfaceVariant), contentAlignment = Alignment.Center) {
+                            Icon(TrackifyIcons.Wallet, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(20.dp))
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Dukung via QRIS", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                            Text("Scan dari e-wallet atau m-banking", fontSize = 12.sp, color = scheme.onSurfaceVariant)
+                        }
+                    }
+                    TrackifyChevron()
+                }
+            }
+            Text(
+                text = "Gratis dan terbuka. Dukungan kamu membantu aplikasi ini terus diperbarui dan tetap bebas iklan.",
+                fontSize = 13.sp,
+                color = scheme.onSurfaceVariant,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text = "HUBUNGI", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+            TrackifyCard(contentPadding = PaddingValues(0.dp)) {
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenDiscord).padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(scheme.surfaceVariant), contentAlignment = Alignment.Center) {
+                                Icon(TrackifyIcons.Discord, contentDescription = null, tint = scheme.onSurface, modifier = Modifier.size(20.dp))
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("Terhubung di Discord", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                                Text("@drezvolx", fontSize = 12.sp, color = scheme.onSurfaceVariant)
+                            }
+                        }
+                        TrackifyChevron()
+                    }
+                    TrackifyDivider()
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenGithub).padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(scheme.surfaceVariant), contentAlignment = Alignment.Center) {
+                                if (avatarBitmap != null) {
+                                    androidx.compose.foundation.Image(bitmap = avatarBitmap, contentDescription = stringResource(R.string.settings_avatar_desc), modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                } else {
+                                    Text("GH", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = scheme.onSurface)
+                                }
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text("Profil GitHub", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                                Text("Kode sumber dan proyek lain", fontSize = 12.sp, color = scheme.onSurfaceVariant)
+                            }
+                        }
+                        TrackifyChevron()
+                    }
+                }
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text = "TENTANG", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+            TrackifyCard(contentPadding = PaddingValues(0.dp)) {
+                val context = LocalContext.current
+                val appIcon = remember(context) { runCatching { context.packageManager.getApplicationIcon(context.packageName).toBitmap().asImageBitmap() }.getOrNull() }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                        if (appIcon != null) {
+                            Image(bitmap = appIcon, contentDescription = null, modifier = Modifier.size(44.dp))
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Trackify", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                        Text("Versi $appVersion", fontSize = 13.sp, color = scheme.onSurfaceVariant)
+                    }
                 }
             }
         }
     }
 }
+

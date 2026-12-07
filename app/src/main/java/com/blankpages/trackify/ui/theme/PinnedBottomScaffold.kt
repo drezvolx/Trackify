@@ -1,13 +1,17 @@
 package com.blankpages.trackify.ui.theme
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -35,24 +39,26 @@ import androidx.compose.ui.unit.dp
 val LocalPinnedBottomPadding = compositionLocalOf { PaddingValues() }
 
 /**
- * Mochy-style pinned bottom scaffold.
+ * Pinned bottom scaffold.
  *
  * Single [Scaffold], edge-to-edge content, full-width bottom bar, horizontal system-bar
- * insets, no bottom padding on content, and a measured [bottomBarHeight] exposed through
- * [contentPadding]. `contentPadding.bottom` includes the bar + nav inset; screens can opt in.
+ * insets, and measured bottom-bar height exposed through [contentPadding].
+ * When no bottom bar is rendered (measured height = 0), bottom padding falls back to
+ * navigation-bar inset + a small breathing space so edge-to-edge screens remain proportional.
  */
 @Composable
 fun PinnedBottomScaffold(
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.background,
+    containerColor: Color = Color.Transparent,
     contentWindowInsets: WindowInsets = WindowInsets.statusBars,
     bottomBar: @Composable () -> Unit = {},
-    bottomBarHeight: Dp = 96.dp,
+    bottomBarHeight: Dp = 0.dp,
     content: @Composable (contentPadding: PaddingValues) -> Unit,
 ) {
     var measuredBottomBarHeight by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -71,7 +77,11 @@ fun PinnedBottomScaffold(
             }
         },
     ) { padding ->
-        val effectiveBottom = maxOf(measuredBottomBarHeight, bottomBarHeight)
+        val effectiveBottom = when {
+            measuredBottomBarHeight > 0.dp -> maxOf(measuredBottomBarHeight, bottomBarHeight)
+            bottomBarHeight > 0.dp -> bottomBarHeight
+            else -> navBottom + TrackifySpacing.Large
+        }
         val mergedPadding = PaddingValues(
             start = padding.calculateStartPadding(layoutDirection),
             top = padding.calculateTopPadding(),
@@ -81,6 +91,7 @@ fun PinnedBottomScaffold(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .background(TrackifyGradients.background())
                 .padding(
                     start = padding.calculateStartPadding(layoutDirection),
                     top = 0.dp,
@@ -88,7 +99,9 @@ fun PinnedBottomScaffold(
                 ),
             contentAlignment = Alignment.TopStart,
         ) {
-            CompositionLocalProvider(LocalPinnedBottomPadding provides mergedPadding) {
+            CompositionLocalProvider(
+                LocalPinnedBottomPadding provides mergedPadding,
+            ) {
                 content(mergedPadding)
             }
         }

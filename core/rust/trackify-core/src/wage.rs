@@ -55,15 +55,21 @@ pub struct MonthlySummary {
 }
 
 pub fn gross_income_of(log: &DailyLog, mode: WageMode, flat_daily_amount: f64) -> f64 {
+    let l = log.sanitized();
+    if !l.is_working_day { return 0.0; }
     match mode {
-        WageMode::PerPackage => log.sanitized().gross_income(),
-        WageMode::FlatDaily => if log.sanitized().is_working_day { flat_daily_amount.max(0.0) } else { 0.0 },
+        WageMode::PerPackage => l.gross_income(),
+        WageMode::FlatDaily => flat_daily_amount.max(0.0) + l.bonus.max(0.0),
     }
 }
 
 pub fn net_income_of(log: &DailyLog, mode: WageMode, flat_daily_amount: f64) -> f64 {
     let l = log.sanitized();
-    gross_income_of(&l, mode, flat_daily_amount) + l.bonus.max(0.0) - l.expense.max(0.0)
+    if !l.is_working_day { return 0.0; }
+    match mode {
+        WageMode::PerPackage => l.net_income(),
+        WageMode::FlatDaily => flat_daily_amount.max(0.0) + l.bonus.max(0.0) - l.expense.max(0.0),
+    }
 }
 
 pub fn target_for_period(monthly_target: f64, period: WagePeriod) -> f64 {
@@ -87,7 +93,7 @@ pub fn to_wage_summary(logs: &[DailyLog], mode: WageMode, flat_daily_amount: f64
     s
 }
 
-/// Conservative pure `incomeForPeriod`. Day-of-month split uses `YYYY-MM-DD`.
+/// Mirrors Kotlin WageCalculator.incomeForPeriod.
 pub fn income_for_period(
     logs: &[DailyLog],
     today: (i64, u32, u32),
@@ -95,14 +101,201 @@ pub fn income_for_period(
     flat_daily_amount: f64,
     period: WagePeriod,
 ) -> f64 {
-    let _ = today;
+    let (y, m, d) = today;
+    let today_str = format!("{:04}-{:02}-{:02}", y, m, d);
+    let by_date = |s: &str| logs.iter().find(|l| l.date == s).cloned().unwrap_or_else(|| DailyLog::new(s.to_string()));
     match period {
-        WagePeriod::Daily => logs.iter().filter(|l| l.sanitized().is_working_day)
-            .map(|l| net_income_of(l, mode, flat_daily_amount)).sum::<f64>() / 30.0_f64.max(1.0),
-        WagePeriod::Weekly => logs.iter().filter(|l| l.sanitized().is_working_day)
-            .map(|l| net_income_of(l, mode, flat_daily_amount)).sum::<f64>() / 4.0_f64.max(1.0),
+        WagePeriod::Daily => net_income_of(&by_date(&today_str), mode, flat_daily_amount),
+        WagePeriod::Weekly => {
+            // last 7 days including today
+            let base = days_from_civil(y, m, d);
+            (0i64..7i64).map(|offset| {
+                let (yy,mm,dd) = civil_from_days(base - offset);
+                let ds = format!("{:04}-{:02}-{:02}", yy, mm, dd);
+                net_income_of(&by_date(&ds), mode, flat_daily_amount)
+            }).sum()
+        }
         WagePeriod::Monthly => logs.iter().map(|l| net_income_of(l, mode, flat_daily_amount)).sum(),
     }
+}
+
+fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
+    let y = y - if m <= 2 { 1 } else { 0 };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = (y - era * 400) as u32;
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146097 + doe as i64 - 719468
+}
+fn civil_from_days(z: i64) -> (i64,u32,u32) {
+    let z = z + 719468;
+    let era = if z >= 0 { z } else { z - 146096 } / 146097;
+    let doe = (z - era * 146097) as u32;
+    let yoe = (doe - doe/1460 + doe/36524 - doe/146096) / 365;
+    let y = yoe as i64 + era * 400;
+    let doy = doe - (365*yoe + yoe/4 - yoe/100);
+    let mp = (5*doy + 2)/153;
+    let d = doy - (153*mp+2)/5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = y + if m <= 2 { 1 } else { 0 };
+    (y,m,d)
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct PeriodBreakdown {
+    pub p1_work_days: i64,
+    pub p1_delivered: i64,
+    pub p1_gross_income: f64,
+    pub p1_expense: f64,
+    pub p1_net_income: f64,
+    pub p1_half_payout: f64,
+    pub p1_half_carryover: f64,
+    pub p2_work_days: i64,
+    pub p2_delivered: i64,
+    pub p2_gross_income: f64,
+    pub p2_expense: f64,
+    pub p2_net_income: f64,
+    pub p2_total_payout: f64,
+    pub avg_delivered_per_work_day: f64,
+    pub delivery_efficiency_pct: i64,
+    pub period_diff_packages: i64,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DailyChartBar {
+    pub day: i64,
+    pub date_str: String,
+    pub delivered: i64,
+    pub carried: i64,
+    pub expense: f64,
+    pub net_income: f64,
+    pub is_working_day: bool,
+    pub has_log: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct MonthlyChartSummary {
+    pub bars: Vec<DailyChartBar>,
+    pub max_delivered: i64,
+    pub total_net_income: f64,
+    pub total_expense: f64,
+    pub best_day: Option<DailyChartBar>,
+    pub avg_delivered: f64,
+}
+
+pub fn compute_period_breakdown(logs: &[DailyLog], work_days: i64) -> PeriodBreakdown {
+    if logs.is_empty() { return PeriodBreakdown::default(); }
+    let mut b = PeriodBreakdown::default();
+    let mut total_carried_work: i64 = 0;
+    let mut total_delivered_work: i64 = 0;
+    for raw in logs {
+        let l = raw.sanitized();
+        let day_of_month: i64 = l.date.rsplit('-').next().and_then(|s| s.parse().ok()).unwrap_or(1);
+        let gross = if l.is_working_day { l.gross_income() + l.bonus.max(0.0) } else { 0.0 };
+        let exp = if l.is_working_day { l.expense.max(0.0) } else { 0.0 };
+        let net = if l.is_working_day { l.net_income() } else { 0.0 };
+        if l.is_working_day {
+            total_carried_work += l.safe_carried();
+            total_delivered_work += l.safe_delivered();
+        }
+        if day_of_month <= 15 {
+            if l.is_working_day { b.p1_work_days += 1; }
+            b.p1_delivered += l.safe_delivered();
+            b.p1_gross_income += gross;
+            b.p1_expense += exp;
+            b.p1_net_income += net;
+        } else {
+            if l.is_working_day { b.p2_work_days += 1; }
+            b.p2_delivered += l.safe_delivered();
+            b.p2_gross_income += gross;
+            b.p2_expense += exp;
+            b.p2_net_income += net;
+        }
+    }
+    b.p1_half_payout = b.p1_net_income * 0.5;
+    b.p1_half_carryover = b.p1_net_income - b.p1_half_payout;
+    b.p2_total_payout = b.p1_half_carryover + b.p2_net_income;
+    let total_delivered = b.p1_delivered + b.p2_delivered;
+    b.avg_delivered_per_work_day = if work_days > 0 { total_delivered as f64 / work_days as f64 } else { 0.0 };
+    b.delivery_efficiency_pct = if total_carried_work > 0 {
+        (((total_delivered_work as f64 / total_carried_work as f64) * 100.0).round() as i64).clamp(0, 100)
+    } else { 0 };
+    b.period_diff_packages = b.p2_delivered - b.p1_delivered;
+    b
+}
+
+pub fn build_monthly_chart(year: i32, month: u32, logs: &[DailyLog]) -> MonthlyChartSummary {
+    use std::collections::HashMap;
+    let mut by_date: HashMap<String, DailyLog> = HashMap::new();
+    for l in logs { let s = l.sanitized(); by_date.insert(s.date.clone(), s); }
+    let days_count = days_in_month(year, month);
+    let mut bars: Vec<DailyChartBar> = Vec::with_capacity(days_count as usize);
+    let mut max_dlv: i64 = 0;
+    let mut best: Option<DailyChartBar> = None;
+    let mut work_days: i64 = 0;
+    let mut total_dlv: i64 = 0;
+    for day in 1..=days_count {
+        let date_str = format!("{:04}-{:02}-{:02}", year, month, day);
+        let bar = if let Some(log) = by_date.get(&date_str) {
+            DailyChartBar {
+                day: day as i64,
+                date_str: date_str.clone(),
+                delivered: log.safe_delivered(),
+                carried: log.safe_carried(),
+                expense: if log.is_working_day { log.expense.max(0.0) } else { 0.0 },
+                net_income: if log.is_working_day { log.net_income() } else { 0.0 },
+                is_working_day: log.is_working_day,
+                has_log: true,
+            }
+        } else {
+            DailyChartBar { day: day as i64, date_str: date_str.clone(), delivered: 0, carried: 0, expense: 0.0, net_income: 0.0, is_working_day: false, has_log: false }
+        };
+        if bar.has_log && bar.is_working_day {
+            work_days += 1;
+            total_dlv += bar.delivered;
+            if bar.delivered > max_dlv { max_dlv = bar.delivered; best = Some(bar.clone()); }
+        }
+        bars.push(bar);
+    }
+    let avg = if work_days > 0 { total_dlv as f64 / work_days as f64 } else { 0.0 };
+    MonthlyChartSummary { bars, max_delivered: max_dlv, total_net_income: 0.0, total_expense: 0.0, best_day: best, avg_delivered: avg }
+}
+
+fn days_in_month(year: i32, month: u32) -> u32 {
+    match month {
+        1|3|5|7|8|10|12 => 31,
+        4|6|9|11 => 30,
+        2 => { let y = year as i64; if (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0) { 29 } else { 28 } }
+        _ => 30,
+    }
+}
+
+pub fn format_monthly_whatsapp_report(
+    month_label: &str,
+    total_working_days: i64,
+    total_delivered: i64,
+    total_net_income: f64,
+    b: &PeriodBreakdown,
+    earned_bonus: f64,
+) -> String {
+    let total_gross = b.p1_gross_income + b.p2_gross_income;
+    let total_expense = b.p1_expense + b.p2_expense;
+    let total_net_with_bonus = total_net_income + earned_bonus;
+    let p2_with_bonus = b.p2_total_payout + earned_bonus;
+    let mut out = String::new();
+    out.push_str("*REKAP BULANAN KURIR - TRACKIFY*\n");
+    out.push_str(&format!("Bulan      : {}\n", month_label));
+    out.push_str(&format!("Hari Kerja : {} hari\n", total_working_days));
+    out.push_str(&format!("Terkirim   : {} paket (Avg {:.1}/hr • {}%)\n", total_delivered, b.avg_delivered_per_work_day, b.delivery_efficiency_pct));
+    out.push_str(&format!("Gajian 1 (1-15 ÷ 2) : {} (Full 1-15: {})\n", crate::currency::to_rupiah(b.p1_half_payout), crate::currency::to_rupiah(b.p1_net_income)));
+    out.push_str(&format!("Gajian 2 (16-Akh)   : {} (Sisa P1: {} + P2: {})\n", crate::currency::to_rupiah(p2_with_bonus), crate::currency::to_rupiah(b.p1_half_carryover), crate::currency::to_rupiah(b.p2_net_income)));
+    if earned_bonus > 0.0 {
+        out.push_str(&format!("Bonus Tier : +{}\n", crate::currency::to_rupiah(earned_bonus)));
+    }
+    out.push_str(&format!("Kotor      : {}\n", crate::currency::to_rupiah(total_gross)));
+    out.push_str(&format!("Potongan   : -{}\n", crate::currency::to_rupiah(total_expense)));
+    out.push_str(&format!("Bersih     : {}", crate::currency::to_rupiah(total_net_with_bonus)));
+    out
 }
 
 /// Formats a slice of `DailyLog` entries into a monthly CSV report matching `TrackifyEngine.encodeMonthlyCsv`.
@@ -131,21 +324,11 @@ pub fn to_csv_report(logs: &[DailyLog]) -> String {
         let delivered = l.safe_delivered();
         let remaining = l.remaining_packages();
         let rate = l.rate_per_package.max(0.0) as i64;
-        let bonus = if l.is_working_day { l.bonus.max(0.0) as i64 } else { 0 };
-        let gross = if l.is_working_day {
-            (l.gross_income() + l.bonus.max(0.0)) as i64
-        } else {
-            0
-        };
-        let expense = if l.is_working_day { l.expense.max(0.0) as i64 } else { 0 };
+        let bonus = l.bonus.max(0.0) as i64;
+        let gross = if l.is_working_day { (l.gross_income() + l.bonus.max(0.0)) as i64 } else { 0 };
+        let expense = l.expense.max(0.0) as i64;
         let net = if l.is_working_day { l.net_income() as i64 } else { 0 };
-        let clean_notes = l
-            .notes
-            .replace(',', ";")
-            .replace('\n', " ")
-            .replace('\r', " ")
-            .replace('"', "'");
-        let clean_notes = clean_notes.trim();
+        let clean_notes = l.notes.replace(',', ";").replace('\n', " ").trim().to_string();
 
         sum_carried += carried;
         sum_delivered += delivered;
@@ -223,7 +406,7 @@ mod tests {
         assert_eq!(lines.len(), 4);
         assert!(lines[0].starts_with("Tanggal,Status,Paket_Dibawa"));
         assert_eq!(lines[1], "2026-12-01,MASUK,10,8,2,2500,5000,25000,2000,23000,\"Area A; B C\"");
-        assert_eq!(lines[2], "2026-12-02,LIBUR,0,0,0,2500,0,0,0,0,\"Day off; rest ok\"");
-        assert_eq!(lines[3], "TOTAL_BULAN,-,10,8,2,-,5000,25000,2000,23000,\"\"");
+        assert_eq!(lines[2], "2026-12-02,LIBUR,0,0,0,2500,1000,0,0,0,\"Day off; rest ok\"");
+        assert_eq!(lines[3], "TOTAL_BULAN,-,10,8,2,-,6000,25000,2000,23000,\"\"");
     }
 }

@@ -1,6 +1,9 @@
 package com.blankpages.trackify.domain
 
-/** Lightweight Notion-style note block representation. Content stays a single text field in the DB. */
+import com.blankpages.trackify.core.bridge.TrackifyRustBridge
+import org.json.JSONArray
+import org.json.JSONObject
+
 data class NoteBlock(val type: Type, val text: String, val lineIndex: Int, val checked: Boolean = false) {
     enum class Type { PARAGRAPH, HEADING, BULLET, TASK }
 }
@@ -10,6 +13,14 @@ object NoteBlocks {
     private val uncheckedTask = Regex("^\\[ \\]\\s?(.*)$")
 
     fun parse(content: String): List<NoteBlock> {
+        val rust = TrackifyRustBridge.evalValue("note_parse", JSONObject().put("content", content))
+        if (rust is JSONArray) {
+            return List(rust.length()) { i ->
+                val o = rust.getJSONObject(i)
+                val type = runCatching { NoteBlock.Type.valueOf(o.optString("type")) }.getOrDefault(NoteBlock.Type.PARAGRAPH)
+                NoteBlock(type = type, text = o.optString("text"), lineIndex = o.optInt("lineIndex", i), checked = o.optBoolean("checked", false))
+            }
+        }
         if (content.isBlank()) return emptyList()
         return content.lines().mapIndexed { index, line ->
             val checkedMatch = checkedTask.matchEntire(line)
@@ -24,12 +35,20 @@ object NoteBlocks {
         }
     }
 
-    fun serialize(blocks: List<NoteBlock>): String = blocks.joinToString("\n") { block ->
-        when (block.type) {
-            NoteBlock.Type.HEADING -> "# ${block.text}"
-            NoteBlock.Type.BULLET -> "- ${block.text}"
-            NoteBlock.Type.TASK -> if (block.checked) "[x] ${block.text}" else "[ ] ${block.text}"
-            NoteBlock.Type.PARAGRAPH -> block.text
+    fun serialize(blocks: List<NoteBlock>): String {
+        val arr = JSONArray()
+        blocks.forEach { block ->
+            arr.put(JSONObject().put("type", block.type.name).put("text", block.text).put("lineIndex", block.lineIndex).put("checked", block.checked))
         }
-    }.trimEnd()
+        val rust = TrackifyRustBridge.evalValue("note_serialize", JSONObject().put("blocks", arr))
+        if (rust is String) return rust
+        return blocks.joinToString("\n") { block ->
+            when (block.type) {
+                NoteBlock.Type.HEADING -> "# ${block.text}"
+                NoteBlock.Type.BULLET -> "- ${block.text}"
+                NoteBlock.Type.TASK -> if (block.checked) "[x] ${block.text}" else "[ ] ${block.text}"
+                NoteBlock.Type.PARAGRAPH -> block.text
+            }
+        }.trimEnd()
+    }
 }

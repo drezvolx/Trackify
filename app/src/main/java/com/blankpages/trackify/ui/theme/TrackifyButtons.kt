@@ -13,6 +13,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -83,6 +84,9 @@ fun TrackifyTextButton(
 
 /**
  * Round icon button, borderless. `contentColor` is also provided via `LocalContentColor`.
+ *
+ * The visual circle stays whatever size the caller asks for (38.dp by default), but the
+ * layout reserves a 48.dp touch target so small icons stay comfortably tappable.
  */
 @Composable
 fun TrackifyIconButton(
@@ -96,6 +100,7 @@ fun TrackifyIconButton(
     CompositionLocalProvider(LocalContentColor provides contentColor) {
         Box(
             modifier = modifier
+                .minimumInteractiveComponentSize()
                 .clip(CircleShape)
                 .background(TrackifyColors.Transparent)
                 .clickable(enabled = enabled, onClick = onClick),
