@@ -4,8 +4,11 @@
 
 | Version | Supported |
 | ------- | --------- |
-| 1.2.x   | ✅        |
+| 1.3.x   | Yes       |
+| < 1.3   | No        |
 
 ## Reporting a Vulnerability
 
-Trackify is an offline-first application that stores data (logs, locations, notes) locally on your device via Room Database v8. If you discover a security vulnerability, please report it responsibly by contacting the maintainer directly via GitHub or Discord. Do not open public issues for security vulnerabilities.
+Trackify is an offline-first application. Data (logs, locations, notes, settings) is stored locally on device (Room/SQLite + app preferences).
+
+If you discover a security vulnerability, report it privately to the maintainer via GitHub or Discord. Do not open a public issue for security-sensitive reports.

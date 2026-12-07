@@ -1,32 +1,54 @@
 # Release Process Workflow
 
-Releases are published **after** all phase tasks are completed and CI is green on the latest commit.
+Releases are published after all phase tasks are completed and CI is green on the latest commit.
 
 ## 1. Version Bump
 
-Modify `defaultConfig` in `app/build.gradle.kts`:
+Update `defaultConfig` in `app/build.gradle.kts`:
 
 ```kotlin
-versionCode = 5
-versionName = "1.3.0"
+versionCode = 6
+versionName = "1.3.1"
 ```
 
-Re-run the gate checks in [phase-gate.md](phase-gate.md), commit, and push to `main`.
+Run local checks:
 
-## 2. Git Tag & GitHub Release
+```powershell
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest
+```
 
-- Tag format follows `v<versionName>` (e.g., `v1.3.0`).
-- Release title: `Trackify v1.3.0`.
-- Target tag: commit containing the version bump with a green CI run.
-- Description template: [release-notes.md](../templates/release-notes.md).
-- Do not modify, move, or delete historical tags (`v1.0.0`, `v1.1.0`, `v1.1.1`, `v1.2.0`).
+Then commit and push to `main`.
 
-## 3. Post-Release Verification
+## 2. Tag & GitHub Release
 
+- Tag format: `v<versionName>` (example: `v1.3.1`).
+- Pushing a `v*` tag triggers `.github/workflows/release.yml`.
+- The workflow builds release/debug APKs and publishes a GitHub Release with generated notes.
+- Do not move or delete historical tags unless there is an explicit release-fix reason.
+
+## 3. Release Signing (GitHub Actions)
+
+`app/build.gradle.kts` supports release signing properties:
+- `MYAPP_RELEASE_STORE_FILE`
+- `MYAPP_RELEASE_STORE_PASSWORD`
+- `MYAPP_RELEASE_KEY_ALIAS`
+- `MYAPP_RELEASE_KEY_PASSWORD`
+
+Recommended GitHub Actions secrets:
+- `RELEASE_KEYSTORE_BASE64`
+- `RELEASE_STORE_PASSWORD`
+- `RELEASE_KEY_ALIAS`
+- `RELEASE_KEY_PASSWORD`
+
+If signing secrets are not configured, the release workflow falls back to a debug keystore (installable, but not an official release signature).
+
+## 4. Post-Release Verification
+
+- Confirm the GitHub Release assets contain APK files.
 - Verify latest release endpoint: `GET https://api.github.com/repos/drezvolx/Trackify/releases/latest`.
-- Home screen bell notification displays the updated version and opens the GitHub release page.
-- Settings support section displays the correct app version and Drezvolx author credits.
+- Install/upgrade on a real device and confirm data is preserved.
+- Verify in-app update check points to the new release.
 
-## 4. Hotfix Procedure
+## 5. Hotfix Procedure
 
-If a hotfix is required, create a fix commit on `main`, execute the phase gate, bump patch version (e.g., `v1.3.1`), and publish a new release tag.
+For a hotfix: fix on `main`, run checks, bump patch version (example: `v1.3.2`), push, then create a new tag.

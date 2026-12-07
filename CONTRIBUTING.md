@@ -1,20 +1,30 @@
 # Contributing to Trackify
 
-First off, thank you for taking the time to contribute! Trackify is an offline-first Android application designed for delivery drivers.
+Thank you for contributing to Trackify.
 
 ## Code of Conduct
 
-By participating, you are expected to uphold our [Code of Conduct](CODE_OF_CONDUCT.md).
+By participating, you are expected to uphold the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-## Architecture & Design Guidelines
+## Development Guidelines
 
-- **Feature-First Modular Architecture**: Code is split across core modules (`:core:designsystem`, `:core:model`, `:core:database`) and feature modules (`:feature:home`, `:feature:rekap`, `:feature:locations`, `:feature:notes`, `:feature:settings`).
-- **Design System (Cupertino HIG)**: Strict adherence to the 14-token neutral monochrome palette (`colors.xml` / `TrackifyColors.kt`), Inter font, and Iconoir solid icons. No hardcoded colors or external typefaces.
-- **Code Style**: Enforced by ktlint 1.8.0. All source code comments and documentation must be in **English**.
+- **Architecture**: Keep changes aligned with the existing modular structure (`app`, `core/*`, feature UI packages).
+- **UI**: Preserve the monochrome design system and existing navigation/behavior contracts unless the change is intentional and documented.
+- **Code style**: Kotlin style is enforced by ktlint (`1.8.0` in CI). Keep code and docs in English.
+- **Safety**: Do not add destructive data migrations. Backup/restore and Room schema changes must be migration-safe.
+
+## Local Checks
+
+```powershell
+java -jar ktlint.jar '**/*.kt' '**/*.kts' '!backup*/**' '!trackify_fix/**' '!**/build/**'
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest
+```
+
+CI also runs contract/theme guard checks before build/tests.
 
 ## Pull Request Process
 
-1. Fork the repo and create your branch from `main`.
-2. Ensure all **54+ unit tests** pass successfully.
-3. Run the ktlint check and ensure zero lint errors.
-4. Submit a pull request with a clear description of changes.
+1. Create a branch from `main`.
+2. Keep changes focused and include verification notes.
+3. Ensure local checks pass.
+4. Open a pull request with a clear summary and test evidence.

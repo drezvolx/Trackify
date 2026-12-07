@@ -1,20 +1,23 @@
-# Trackify Architecture Blueprint
+# Trackify Architecture
 
-Trackify is built on a **Feature-First Modular Clean Architecture** designed for high scalability, testability, and strict separation of concerns.
+Trackify is an offline-first Android app built with Kotlin, Jetpack Compose, Room, and Hilt.
 
-## Layering
+## Modules
 
-1. **Presentation (`:app`, `:feature:*`)**:
-   - Built with Jetpack Compose, Material 3, and ViewModels exposing immutable `StateFlow<TrackifyUiState>`.
-   - Adheres to modern iOS Cupertino Inset Grouped layout principles.
-2. **Domain (`:core:domain`)**:
-   - Pure Kotlin business rules (`TrackifyEngine`, `WageCalculator`, domain models). Zero Android SDK dependencies.
-3. **Data (`:core:data`, `:core:database`)**:
-   - Room Database v8, DAOs, `TrackifyRepository`, `AppPreferences`, and `DeviceLocationSource`.
-4. **Performance (`:core:performance`)**:
-   - `TrackifyGovernor` and frame health monitoring.
+- **`:app`**: UI screens (Home, Rekap, Locations, Notes, Settings), navigation, ViewModel, update/backup UI flows.
+- **`:core:domain`**: Pure domain logic and models (`TrackifyEngine`, wage/period calculations, CSV/backup helpers).
+- **`:core:data`**: Room database/DAOs, repository, preferences, and local data sources.
+- **`:core:designsystem`**: Shared UI components, icons, and theme tokens.
+- **`:core:performance`**: Startup/runtime performance helpers.
 
-## Data Flow & State
+## Data Flow
 
-- **Unidirectional Data Flow (UDF)**: State flows down; events flow up via typed callbacks.
-- **Single Source of Truth (SSOT)**: Room and SharedPreferences govern state emission.
+- **UDF**: UI emits events -> ViewModel -> repository/domain -> state flows back to UI.
+- **SSOT**: Room stores logs/locations/notes; preferences store lightweight settings/flags.
+
+## Key Runtime Pieces
+
+- **Room (current schema v11)**: Local persistence with explicit migrations.
+- **Rust bridge (optional path)**: `TrackifyRustBridge` loads native `trackify_core` and dispatches selected pure logic calls; Kotlin fallback remains available.
+- **Backup/Restore**: JSON export/import for logs, locations, notes, photos, and settings (with auto-backup support).
+- **Update flow**: In-app GitHub release check and APK download/install flow.

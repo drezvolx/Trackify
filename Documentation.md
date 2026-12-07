@@ -86,7 +86,7 @@ Cards use `TrackifyCard` token: rounded `20.dp`, `scheme.surface`, `1.dp outline
 ├── 📱 :app                 → Presentation entry point, Hilt DI, Navigation host
 ├── 🎨 :core:designsystem   → Centralized Cupertino HIG design tokens & Iconoir solid icons
 ├── 📦 :core:model          → Shared domain data structures
-├── 🗄️ :core:database       → Room Database v8, DAOs, and entities
+├── 🗄️ :core:database       → Room Database (current schema v11), DAOs, and entities
 ├── ⚙️ :core:domain         → Pure business logic, wage calculation engines
 ├── 📊 :core:performance    → TPG Frame health governor & query guards
 └── 🧩 :feature:*           → Independent feature modules (home, rekap, locations, notes, settings)

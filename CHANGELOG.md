@@ -4,6 +4,27 @@ Trackify release notes and development history. Latest entries on top.
 
 ---
 
+## Dec 7, 2026 - Trackify v1.3.1 UI Refresh, Backup/Update Improvements, and Rust Integration
+
+Maintenance and feature-hardening release focused on UI polish, safer data handling, and release automation.
+
+### Key Changes
+
+- **UI refresh**: Updated Home, Rekap, Locations, Notes, Settings, onboarding, and update screens with a cleaner iOS-inspired monochrome layout (no navbar visual/behavior changes).
+- **Backup improvements**: Added auto-backup to `Download/TrackifyBackup` (once per day, toggle in Settings) and fixed backup file writing to prevent corrupted/duplicated JSON output.
+- **Restore/update flow**: Improved backup restore handling and added in-app APK download/install flow for updates (DownloadManager + install prompt).
+- **Data safety**: Hardened Room migrations (safe path to v11) and removed destructive migration on upgrade; onboarding is shown only for new users.
+- **Rust integration (non-UI logic)**: Added Kotlin <-> Rust JNI bridge and moved selected pure logic to Rust with Kotlin fallback (wage/period/chart/CSV/backup/note/location helpers).
+- **Release workflow**: Fixed GitHub Release workflow APK path/signing setup and aligned setup actions with CI.
+
+### Verification
+
+- `:app:assembleDebug :app:testDebugUnitTest` passed locally.
+- CI validate workflow passed.
+- Smoke-tested on device (launch, DB open/migration, existing data visible, no fatal crash).
+
+---
+
 ## Dec 4, 2026 — Trackify v1.3.0 Release, License Upgrade to GNU GPLv3 & Complete English Documentation Standard
 
 Comprehensive feature update including strong copyleft licensing, Rust math engine integration, interactive task lists, universal auto-submit keyboard controls, and 100% English documentation standardization across the repository.

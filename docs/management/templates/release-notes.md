@@ -17,7 +17,7 @@ Brief summary: One or two sentences highlighting key features and improvements f
 
 ## Technical Details
 
-- Updated dependencies/architecture (e.g., DB v8, Hilt 2.60.1, Rust crate integration).
+- Updated dependencies/architecture (e.g., Room schema, Hilt, Rust integration/workflow updates).
 - Total unit test count and green CI validation run number.
 
 ## Credits & Support

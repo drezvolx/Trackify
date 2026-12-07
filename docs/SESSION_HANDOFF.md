@@ -7,11 +7,11 @@
 
 - Latest commit: check `git log -1`. Recent Cupertino redesign & modular architecture changes recorded.
 - Working tree clean. `main` pushed to `origin/main`.
-- Version: `versionCode = 4`, `versionName = "1.2.0"`.
+- Version: `versionCode = 6`, `versionName = "1.3.1"`.
 - **No new tags/releases** without explicit user instruction. Database remains v8.
 - Architecture: **Feature-First Modular Architecture** (`:core:designsystem`, `:core:model`, `:core:database`, `:feature:home`, `:feature:rekap`, `:feature:locations`, `:feature:notes`, `:feature:settings`, `:app`).
 - UI Style: **Modern iOS-Inspired Cupertino Style** (Large Title Header, Inset Grouped Lists, Translucent Frosted Glass, Iconoir Solid Icons).
-- Testing: **54 unit tests** passing, ktlint clean (`0 errors`), full mojibake elimination.
+- Testing: unit tests and CI validate passing (latest local smoke test + device launch verified).
 
 ## 2. Permanent Contracts
 
