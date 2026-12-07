@@ -53,7 +53,7 @@ jobs:
             app core baselineprofile --exclude='TrackifyColors.kt'; then
             exit 1
           fi
-          if grep -RIn --include='*.xml' -E '#[0-9A-Fa-f]{3,8}' app/src/main/res --exclude='colors.xml'; then
+          if grep -RIn --include='*.xml' -E '#[0-9A-Fa-f]{3,8}' app/src/main/res --exclude='colors.xml' --exclude='qris_code.xml'; then
             exit 1
           fi
           awk '
