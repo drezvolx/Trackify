@@ -81,7 +81,7 @@ jobs:
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${files[@]}" --clobber
-            gh release edit "$TAG" --title "Trackify $TAG" --latest
+            gh release edit "$TAG" --title "Trackify $TAG" --draft=false --prerelease=false --latest
           else
-            gh release create "$TAG" --title "Trackify $TAG" --generate-notes "${files[@]}"
+            gh release create "$TAG" --title "Trackify $TAG" --generate-notes --latest "${files[@]}"
           fi
