@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blankpages.trackify.R
+import com.blankpages.trackify.ui.theme.TrackifyColors
 
 /**
  * Persistent fixed header overlay (edge-to-edge aware).
@@ -50,7 +51,7 @@ fun TrackifyPersistentHeader(
     val scrolled by remember(listState) {
         derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 8 }
     }
-    val headerBg = if (scrolled) scheme.background.copy(alpha = 0.88f) else Color.Transparent
+    val headerBg = if (scrolled) scheme.background.copy(alpha = 0.88f) else TrackifyColors.Transparent
 
     Column(
         modifier = modifier

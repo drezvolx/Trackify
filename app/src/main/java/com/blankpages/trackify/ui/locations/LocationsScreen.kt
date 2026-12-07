@@ -100,6 +100,7 @@ import com.blankpages.trackify.ui.theme.LocalPinnedBottomPadding
 import com.blankpages.trackify.ui.theme.ScreenTitle
 import com.blankpages.trackify.ui.theme.TrackifyButton
 import com.blankpages.trackify.ui.theme.TrackifyCard
+import com.blankpages.trackify.ui.theme.TrackifyColors
 import com.blankpages.trackify.ui.theme.TrackifyDialog
 import com.blankpages.trackify.ui.theme.TrackifyGradients
 import com.blankpages.trackify.ui.theme.TrackifyIconButton
@@ -522,9 +523,9 @@ fun LocationsScreen(
                                             .background(
                                                 androidx.compose.ui.graphics.Brush.verticalGradient(
                                                     colors = listOf(
-                                                        androidx.compose.ui.graphics.Color.Transparent,
-                                                        androidx.compose.ui.graphics.Color.Transparent,
-                                                        androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.72f),
+                                                        TrackifyColors.Transparent,
+                                                        TrackifyColors.Transparent,
+                                                        TrackifyColors.Black.copy(alpha = 0.72f),
                                                     ),
                                                 ),
                                             ),
@@ -538,14 +539,14 @@ fun LocationsScreen(
                                             text = locTitle,
                                             fontSize = 20.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = androidx.compose.ui.graphics.Color.White,
+                                            color = TrackifyColors.Inverse,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                         Text(
                                             text = distanceText,
                                             fontSize = 13.sp,
-                                            color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.82f),
+                                            color = TrackifyColors.Inverse.copy(alpha = 0.82f),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )
@@ -744,7 +745,7 @@ fun LocationsScreen(
                 .height(180.dp),
             state = glassState,
             blurRadius = 24f,
-            tint = Color.Transparent,
+            tint = TrackifyColors.Transparent,
             fade = BlurFade.BOTTOM_UP,
         )
     }

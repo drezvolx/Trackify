@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import com.blankpages.trackify.ui.theme.TrackifyColors
 
 @Stable
 class GlassState {
@@ -91,26 +92,22 @@ fun BackdropBlur(
     modifier: Modifier = Modifier,
     state: GlassState = LocalGlassState.current,
     blurRadius: Float = 32f,
-    tint: Color = Color.Unspecified,
+    tint: Color? = null,
     fade: BlurFade = BlurFade.NONE,
 ) {
     var position by remember { mutableStateOf(Offset.Zero) }
-    val resolvedTint = if (tint == Color.Unspecified) {
-        if (isSystemInDarkTheme()) {
-            Color.Black.copy(alpha = 0.46f)
-        } else {
-            Color.White.copy(alpha = 0.34f)
-        }
+    val resolvedTint = tint ?: if (isSystemInDarkTheme()) {
+        TrackifyColors.Black.copy(alpha = 0.46f)
     } else {
-        tint
+        TrackifyColors.Inverse.copy(alpha = 0.34f)
     }
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
         Box(modifier = modifier.clipToBounds().background(resolvedTint))
         return
     }
     val fadeBrush = when (fade) {
-        BlurFade.TOP_DOWN -> Brush.verticalGradient(listOf(Color.Black, Color.Transparent))
-        BlurFade.BOTTOM_UP -> Brush.verticalGradient(listOf(Color.Transparent, Color.Black))
+        BlurFade.TOP_DOWN -> Brush.verticalGradient(listOf(TrackifyColors.Black, TrackifyColors.Transparent))
+        BlurFade.BOTTOM_UP -> Brush.verticalGradient(listOf(TrackifyColors.Transparent, TrackifyColors.Black))
         BlurFade.NONE -> null
     }
     Box(
@@ -165,7 +162,7 @@ fun BackdropBlur(
 @Composable
 fun GlassPillBackground(
     modifier: Modifier = Modifier,
-    color: Color = Color.Transparent,
+    color: Color = TrackifyColors.Transparent,
     shape: androidx.compose.ui.graphics.Shape = androidx.compose.ui.graphics.RectangleShape,
     reducedTransparency: Boolean = false,
 ) {

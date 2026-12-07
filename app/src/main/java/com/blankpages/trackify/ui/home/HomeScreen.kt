@@ -85,6 +85,7 @@ import com.blankpages.trackify.ui.theme.LocalGlassState
 import com.blankpages.trackify.ui.theme.LocalPinnedBottomPadding
 import com.blankpages.trackify.ui.theme.TabularFigures
 import com.blankpages.trackify.ui.theme.TrackifyButton
+import com.blankpages.trackify.ui.theme.TrackifyColors
 import com.blankpages.trackify.ui.theme.TrackifyDialog
 import com.blankpages.trackify.ui.theme.TrackifyGradients
 import com.blankpages.trackify.ui.theme.TrackifyIconButton
@@ -1345,7 +1346,7 @@ fun HomeScreen(
                 .height(180.dp),
             state = glassState,
             blurRadius = 24f,
-            tint = Color.Transparent,
+            tint = TrackifyColors.Transparent,
             fade = BlurFade.BOTTOM_UP,
         )
     }

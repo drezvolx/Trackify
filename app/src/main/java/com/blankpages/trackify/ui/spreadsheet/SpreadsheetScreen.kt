@@ -1423,7 +1423,7 @@ fun SpreadsheetScreen(
                 .height(180.dp),
             state = glassState,
             blurRadius = 24f,
-            tint = Color.Transparent,
+            tint = TrackifyColors.Transparent,
             fade = BlurFade.BOTTOM_UP,
         )
     }

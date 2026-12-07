@@ -90,6 +90,7 @@ import com.blankpages.trackify.ui.theme.LocalPinnedBottomPadding
 import com.blankpages.trackify.ui.theme.TrackifyButton
 import com.blankpages.trackify.ui.theme.TrackifyCard
 import com.blankpages.trackify.ui.theme.TrackifyChevron
+import com.blankpages.trackify.ui.theme.TrackifyColors
 import com.blankpages.trackify.ui.theme.TrackifyDialog
 import com.blankpages.trackify.ui.theme.TrackifyDivider
 import com.blankpages.trackify.ui.theme.TrackifyGradients
@@ -1344,7 +1345,7 @@ fun SettingsScreen(
                 .height(180.dp),
             state = glassState,
             blurRadius = 24f,
-            tint = Color.Transparent,
+            tint = TrackifyColors.Transparent,
             fade = BlurFade.BOTTOM_UP,
         )
     }

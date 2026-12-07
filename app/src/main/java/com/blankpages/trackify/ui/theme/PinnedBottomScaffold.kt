@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.blankpages.trackify.ui.theme.TrackifyColors
 
 /** Bottom inset (bar + nav) provided by [PinnedBottomScaffold]; screens read `.bottom`. */
 val LocalPinnedBottomPadding = compositionLocalOf { PaddingValues() }
@@ -49,7 +50,7 @@ val LocalPinnedBottomPadding = compositionLocalOf { PaddingValues() }
 @Composable
 fun PinnedBottomScaffold(
     modifier: Modifier = Modifier,
-    containerColor: Color = Color.Transparent,
+    containerColor: Color = TrackifyColors.Transparent,
     contentWindowInsets: WindowInsets = WindowInsets.statusBars,
     bottomBar: @Composable () -> Unit = {},
     bottomBarHeight: Dp = 0.dp,

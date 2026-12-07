@@ -17,6 +17,9 @@ object TrackifyColors {
     val Transparent: Color
         @Composable get() = colorResource(R.color.trackify_transparent)
 
+    val Black: Color
+        @Composable get() = colorResource(R.color.neutral_black)
+
     val DarkBackground: Color
         @Composable get() = colorResource(R.color.trackify_background_dark)
 
