@@ -44,15 +44,20 @@ object ReleaseInfoParser {
         val assets = json.optJSONArray("assets")
         var downloadUrl: String? = null
         if (assets != null) {
+            var fallback: String? = null
             for (index in 0 until assets.length()) {
                 val asset = assets.optJSONObject(index) ?: continue
                 val assetName = asset.optString("name").trim()
                 val candidate = asset.optString("browser_download_url").trim()
-                if (candidate.isNotEmpty() && assetName.endsWith(".apk", ignoreCase = true)) {
+                if (candidate.isEmpty() || !assetName.endsWith(".apk", ignoreCase = true)) continue
+                if (fallback == null) fallback = candidate
+                val lower = assetName.lowercase()
+                if ("release" in lower && "debug" !in lower) {
                     downloadUrl = candidate
                     break
                 }
             }
+            if (downloadUrl == null) downloadUrl = fallback
         }
         return ReleaseInfo(tag = tag, name = name, url = url, downloadUrl = downloadUrl, body = releaseBody)
     }
