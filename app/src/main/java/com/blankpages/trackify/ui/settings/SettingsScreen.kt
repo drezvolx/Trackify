@@ -74,6 +74,8 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.blankpages.trackify.R
 import com.blankpages.trackify.data.notification.DailyReminderScheduler
+import com.blankpages.trackify.domain.BackupPayload
+import com.blankpages.trackify.domain.EngineResult
 import com.blankpages.trackify.domain.ReminderTime
 import com.blankpages.trackify.domain.WageCalculator
 import com.blankpages.trackify.domain.WageMode
@@ -166,7 +168,8 @@ fun SettingsScreen(
     onUpdateReminderTime: (ReminderTime) -> Unit = {},
     onExportCsv: (Uri, YearMonth, (DataTaskResult) -> Unit) -> Unit = { _, _, _ -> },
     onBackupData: (Uri, (DataTaskResult) -> Unit) -> Unit = { _, _ -> },
-    onRestoreData: (Uri, (DataTaskResult) -> Unit) -> Unit = { _, _ -> },
+    onInspectBackup: (Uri, (EngineResult<BackupPayload>) -> Unit) -> Unit = { _, cb -> cb(EngineResult.Err("Unavailable")) },
+    onRestoreBackup: (BackupPayload, (DataTaskResult) -> Unit) -> Unit = { _, _ -> },
     onResetData: () -> Unit = {},
     courierName: String = "",
     logisticsProvider: String = "",
@@ -200,6 +203,7 @@ fun SettingsScreen(
     var showGuide by remember { mutableStateOf(false) }
     var showResetConfirm by remember { mutableStateOf(false) }
     var showRestoreConfirm by remember { mutableStateOf(false) }
+    var pendingRestore by remember { mutableStateOf<BackupPayload?>(null) }
     var showQris by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     var csvMonthText by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
@@ -245,9 +249,15 @@ fun SettingsScreen(
             }
         }
     val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            onRestoreData(uri) { result ->
-                Toast.makeText(context, result.message(context), Toast.LENGTH_SHORT).show()
+        if (uri == null) return@rememberLauncherForActivityResult
+        onInspectBackup(uri) { result ->
+            when (result) {
+                is EngineResult.Ok -> pendingRestore = result.value
+                is EngineResult.Err -> Toast.makeText(
+                    context,
+                    DataTaskResult.BackupRestoreFailed(result.message).message(context),
+                    Toast.LENGTH_SHORT,
+                ).show()
             }
         }
     }
@@ -1470,6 +1480,37 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TrackifyTextButton(onClick = { showRestoreConfirm = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    val backupPreview = pendingRestore
+    if (backupPreview != null) {
+        TrackifyDialog(
+            onDismissRequest = { pendingRestore = null },
+            title = { Text("Pratinjau backup") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("File backup siap dipulihkan. Cek ringkasan sebelum lanjut.")
+                    Text("Log harian: ${backupPreview.logs.size}")
+                    Text("Lokasi: ${backupPreview.locations.size}")
+                    Text("Catatan: ${backupPreview.notes.size}")
+                    Text("Foto catatan: ${backupPreview.notePhotos.size}")
+                }
+            },
+            confirmButton = {
+                TrackifyButton(onClick = {
+                    val payload = backupPreview
+                    pendingRestore = null
+                    onRestoreBackup(payload) { result ->
+                        Toast.makeText(context, result.message(context), Toast.LENGTH_SHORT).show()
+                    }
+                }) { Text("Restore") }
+            },
+            dismissButton = {
+                TrackifyTextButton(onClick = { pendingRestore = null }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },

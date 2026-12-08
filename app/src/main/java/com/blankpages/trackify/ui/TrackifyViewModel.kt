@@ -597,7 +597,7 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
         }
     }
 
-    fun importBackup(uri: Uri, onResult: (DataTaskResult) -> Unit) {
+    fun inspectBackup(uri: Uri, onResult: (EngineResult<BackupPayload>) -> Unit) {
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 val raw = runCatching {
@@ -606,27 +606,43 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
                     }
                 }.getOrNull()
                 if (raw.isNullOrBlank()) {
-                    DataTaskResult.BackupUnreadable
+                    EngineResult.Err("File backup kosong atau tidak bisa dibaca")
                 } else {
-                    when (val decoded = TrackifyEngine.decodeBackup(raw, LocalDate.now().toString())) {
-                        is EngineResult.Ok -> {
-                            repository.restoreSnapshot(decoded.value)
-                            repository.restoreBackupSettings(decoded.value.settings)
-                            overrideTodayLogFlow.value = null
-                            defaultRateFlow.value = repository.defaultRate
-                            settingsFlow.value = readSettings()
-                            DailyReminderScheduler.schedule(
-                                getApplication(),
-                                settingsFlow.value.dailyReminderEnabled,
-                            )
-                            DataTaskResult.BackupRestored(decoded.value.logs.size)
-                        }
-
-                        is EngineResult.Err -> DataTaskResult.BackupRestoreFailed(decoded.message)
-                    }
+                    TrackifyEngine.decodeBackup(raw, LocalDate.now().toString())
                 }
             }
             onResult(result)
+        }
+    }
+
+    fun restoreBackup(payload: BackupPayload, onResult: (DataTaskResult) -> Unit) {
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    repository.restoreSnapshot(payload)
+                    repository.restoreBackupSettings(payload.settings)
+                    overrideTodayLogFlow.value = null
+                    defaultRateFlow.value = repository.defaultRate
+                    settingsFlow.value = readSettings()
+                    DailyReminderScheduler.schedule(
+                        getApplication(),
+                        settingsFlow.value.dailyReminderEnabled,
+                    )
+                    DataTaskResult.BackupRestored(payload.logs.size)
+                }.getOrElse { e ->
+                    DataTaskResult.BackupRestoreFailed(e.message ?: "Restore gagal")
+                }
+            }
+            onResult(result)
+        }
+    }
+
+    fun importBackup(uri: Uri, onResult: (DataTaskResult) -> Unit) {
+        inspectBackup(uri) { decoded ->
+            when (decoded) {
+                is EngineResult.Ok -> restoreBackup(decoded.value, onResult)
+                is EngineResult.Err -> onResult(DataTaskResult.BackupRestoreFailed(decoded.message))
+            }
         }
     }
 
