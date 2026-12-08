@@ -1410,7 +1410,7 @@ fun SpreadsheetScreen(
                     fontSize = 34.sp,
                     lineHeight = 40.sp,
                     fontWeight = FontWeight.Bold,
-                    color = scheme.onSurface,
+                    color = scheme.onSurface.copy(alpha = if (scrolled) 0f else 1f),
                     maxLines = 1,
                 )
             }

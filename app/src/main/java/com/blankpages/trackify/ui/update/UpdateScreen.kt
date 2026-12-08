@@ -200,15 +200,41 @@ fun UpdateScreen(
                     Spacer(modifier = Modifier.height(2.dp))
 
                     if (hasNewer && latestRelease != null) {
+                        val readyApk = ApkInstaller.getReadyApk(context)
+                        val downloadStatus = ApkInstaller.getStatus(context)
+                        val statusText = when (downloadStatus) {
+                            "downloading" -> "Sedang mengunduh APK..."
+                            "ready" -> "APK sudah diunduh. Siap dipasang."
+                            "failed" -> "Unduhan gagal. Coba lagi."
+                            "missing" -> "File unduhan tidak ditemukan. Unduh ulang."
+                            else -> ""
+                        }
                         TrackifyButton(onClick = {
                             ApkInstaller.downloadAndInstall(context, latestRelease.downloadUrl, latestRelease.url)
                         }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Unduh", fontWeight = FontWeight.SemiBold)
+                            Text(if (readyApk != null) "Unduh ulang" else "Unduh", fontWeight = FontWeight.SemiBold)
+                        }
+                        if (readyApk != null) {
+                            TrackifyButton(onClick = {
+                                ApkInstaller.installReadyApk(context)
+                            }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Install ulang")
+                            }
                         }
                         TrackifyButton(onClick = {
                             openExternalUrl(context, latestRelease.url)
                         }, modifier = Modifier.fillMaxWidth()) {
                             Text("Catatan rilis")
+                        }
+                        if (statusText.isNotBlank()) {
+                            Text(
+                                text = statusText,
+                                fontSize = 12.sp,
+                                color = scheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                lineHeight = 17.sp,
+                                modifier = Modifier.padding(horizontal = 8.dp),
+                            )
                         }
                         Text(
                             text = "APK akan diunduh lewat aplikasi. Setelah selesai, izinkan pemasangan jika diminta.",

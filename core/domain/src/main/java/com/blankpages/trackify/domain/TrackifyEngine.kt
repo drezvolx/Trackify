@@ -935,7 +935,18 @@ object TrackifyEngine {
             if (parsed.isSuccess) return EngineResult.Ok(parsed.getOrThrow())
         }
         return runCatching {
-            val root = JSONObject(raw)
+            val root = try {
+                val tokener = org.json.JSONTokener(raw)
+                val value = tokener.nextValue()
+                if (tokener.more()) {
+                    throw IllegalArgumentException("File backup rusak atau tidak valid")
+                }
+                value as? JSONObject ?: throw IllegalArgumentException("File backup rusak atau tidak valid")
+            } catch (e: IllegalArgumentException) {
+                throw e
+            } catch (_: Exception) {
+                throw IllegalArgumentException("File backup rusak atau tidak valid")
+            }
             require(root.optString("app") == "Trackify") { "Header file mismatch (not a Trackify backup)" }
 
             val logs = root.optJSONArray("daily_logs").mapObjects { o ->

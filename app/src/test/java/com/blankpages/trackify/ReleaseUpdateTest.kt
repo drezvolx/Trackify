@@ -91,4 +91,39 @@ class ReleaseUpdateTest {
         assertNull(noAssets.downloadUrl)
         assertEquals("v1.0.0", noAssets.name)
     }
+
+    @Test
+    fun parserPrefersReleaseApkOverDebug() {
+        val payload = """
+            {
+              "tag_name": "v1.3.2",
+              "name": "Trackify v1.3.2",
+              "html_url": "https://github.com/drezvolx/Trackify/releases/tag/v1.3.2",
+              "assets": [
+                { "name": "Trackify-v1.3.2-debug.apk", "browser_download_url": "https://example.com/debug.apk" },
+                { "name": "Trackify-v1.3.2-release.apk", "browser_download_url": "https://example.com/release.apk" }
+              ],
+              "draft": false,
+              "prerelease": false
+            }
+        """.trimIndent()
+        val release = ReleaseInfoParser.parse(payload)!!
+        assertEquals("https://example.com/release.apk", release.downloadUrl)
+    }
+
+    @Test
+    fun parserFallsBackToFirstApkWhenNoReleaseAsset() {
+        val payload = """
+            {
+              "tag_name": "v1.3.2",
+              "name": "Trackify v1.3.2",
+              "html_url": "https://github.com/drezvolx/Trackify/releases/tag/v1.3.2",
+              "assets": [
+                { "name": "Trackify-v1.3.2-debug.apk", "browser_download_url": "https://example.com/debug.apk" }
+              ]
+            }
+        """.trimIndent()
+        val release = ReleaseInfoParser.parse(payload)!!
+        assertEquals("https://example.com/debug.apk", release.downloadUrl)
+    }
 }

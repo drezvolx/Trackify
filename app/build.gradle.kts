@@ -16,8 +16,8 @@ android {
         applicationId = "com.blankpages.trackify"
         minSdk = 26
         targetSdk = 37
-        versionCode = 6
-        versionName = "1.3.1"
+        versionCode = 7
+        versionName = "1.3.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -73,7 +73,7 @@ android {
 androidComponents {
     onVariants { variant ->
         variant.outputs.forEach { output ->
-            val name = "Trackify-v1.3.1-${variant.name}.apk"
+            val name = "Trackify-v1.3.2-${variant.name}.apk"
             output.outputFileName.set(name)
         }
     }

@@ -1193,7 +1193,7 @@ fun SettingsScreen(
                                                 if (autoBackupStatus.isNotBlank()) {
                                                     " Status: $autoBackupStatus"
                                                 } else {
-                                                    ""
+                                                    " Status: belum ada."
                                                 }
                                             Text(
                                                 text =
@@ -1392,7 +1392,7 @@ fun SettingsScreen(
                 fontSize = 34.sp,
                 lineHeight = 40.sp,
                 fontWeight = FontWeight.Bold,
-                color = scheme.onSurface,
+                color = scheme.onSurface.copy(alpha = if (scrolled) 0f else 1f),
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
             )

@@ -638,6 +638,7 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
             val dayMs = 24L * 60L * 60L * 1000L
             if (now - prefs.lastAutoBackupAt < dayMs) return@launch
 
+            val stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm"))
             val payload = BackupPayload(
                 logs = repository.dumpLogs(),
                 locations = repository.dumpLocations(),
@@ -649,20 +650,24 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
                 is EngineResult.Ok -> res.value
 
                 is EngineResult.Err -> {
-                    prefs.lastAutoBackupStatus = "Gagal: encode backup"
+                    val msg = "Gagal ($stamp): encode backup"
+                    prefs.lastAutoBackupStatus = msg
+                    settingsFlow.value = settingsFlow.value.copy(autoBackupStatus = msg)
                     return@launch
                 }
             }
 
             val ok = writeAutoBackupFile(getApplication(), encoded)
             if (ok) {
+                val msg = "Berhasil ($stamp)"
                 prefs.lastAutoBackupAt = now
-                prefs.lastAutoBackupStatus = "Berhasil"
+                prefs.lastAutoBackupStatus = msg
                 repository.setLastBackupTimestamp(now)
-                settingsFlow.value = settingsFlow.value.copy(lastBackupTimestamp = now, autoBackupStatus = "Berhasil")
+                settingsFlow.value = settingsFlow.value.copy(lastBackupTimestamp = now, autoBackupStatus = msg)
             } else {
-                prefs.lastAutoBackupStatus = "Gagal menyimpan file"
-                settingsFlow.value = settingsFlow.value.copy(autoBackupStatus = "Gagal menyimpan file")
+                val msg = "Gagal ($stamp): tidak bisa menyimpan file"
+                prefs.lastAutoBackupStatus = msg
+                settingsFlow.value = settingsFlow.value.copy(autoBackupStatus = msg)
             }
         }
     }

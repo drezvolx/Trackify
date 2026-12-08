@@ -42,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -232,6 +233,9 @@ fun HomeScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val listState = rememberLazyListState()
+    val scrolled by remember(listState) {
+        derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 8 }
+    }
     val glassState = remember { GlassState() }
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
@@ -1277,7 +1281,7 @@ fun HomeScreen(
                         fontSize = 34.sp,
                         lineHeight = 40.sp,
                         fontWeight = FontWeight.Bold,
-                        color = scheme.onSurface,
+                        color = scheme.onSurface.copy(alpha = if (scrolled) 0f else 1f),
                         modifier = Modifier.weight(1f),
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

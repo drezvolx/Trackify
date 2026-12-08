@@ -17,6 +17,8 @@ object ApkInstaller {
     private const val PREFS = "trackify_update"
     private const val KEY_DOWNLOAD_ID = "apk_download_id"
     private const val KEY_APK_NAME = "apk_download_name"
+    private const val KEY_APK_PATH = "apk_download_path"
+    private const val KEY_STATUS = "apk_download_status"
 
     fun downloadAndInstall(context: Context, downloadUrl: String?, releaseUrl: String) {
         val targetUrl = downloadUrl?.takeIf { it.isNotBlank() } ?: releaseUrl
@@ -41,9 +43,12 @@ object ApkInstaller {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putLong(KEY_DOWNLOAD_ID, id)
                 .putString(KEY_APK_NAME, fileName)
+                .putString(KEY_STATUS, "downloading")
+                .remove(KEY_APK_PATH)
                 .apply()
             Toast.makeText(context, context.getString(R.string.update_download_btn) + "...", Toast.LENGTH_SHORT).show()
         }.onFailure {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_STATUS, "failed").apply()
             openExternalUrl(context, targetUrl)
         }
     }
@@ -59,11 +64,23 @@ object ApkInstaller {
         cursor.use {
             if (!it.moveToFirst()) return
             val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-            if (status != DownloadManager.STATUS_SUCCESSFUL) return
+            if (status != DownloadManager.STATUS_SUCCESSFUL) {
+                prefs.edit().putString(KEY_STATUS, "failed").remove(KEY_DOWNLOAD_ID).apply()
+                Toast.makeText(context, "Unduhan gagal. Coba lagi.", Toast.LENGTH_SHORT).show()
+                return
+            }
             val localUri = it.getString(it.getColumnIndexOrThrow(DownloadManager.COLUMN_LOCAL_URI))
             val file = resolveDownloadedFile(localUri)
-            if (file == null || !file.exists()) return
-            prefs.edit().remove(KEY_DOWNLOAD_ID).remove(KEY_APK_NAME).apply()
+            if (file == null || !file.exists()) {
+                prefs.edit().putString(KEY_STATUS, "failed").remove(KEY_DOWNLOAD_ID).apply()
+                Toast.makeText(context, "File unduhan tidak ditemukan.", Toast.LENGTH_SHORT).show()
+                return
+            }
+            prefs.edit()
+                .putString(KEY_STATUS, "ready")
+                .putString(KEY_APK_PATH, file.absolutePath)
+                .remove(KEY_DOWNLOAD_ID)
+                .apply()
             promptInstall(context, file)
         }
     }
@@ -71,8 +88,39 @@ object ApkInstaller {
     fun resumePendingInstall(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val id = prefs.getLong(KEY_DOWNLOAD_ID, -1L)
-        if (id == -1L) return
-        handleDownloadComplete(context, id)
+        if (id != -1L) {
+            handleDownloadComplete(context, id)
+            return
+        }
+        val ready = getReadyApk(context) ?: return
+        // (Update) > If install permission was granted after download, allow retry.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()) {
+            promptInstall(context, ready)
+        }
+    }
+
+    fun getReadyApk(context: Context): File? {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val path = prefs.getString(KEY_APK_PATH, null) ?: return null
+        val file = File(path)
+        return if (file.exists()) file else {
+            prefs.edit().remove(KEY_APK_PATH).putString(KEY_STATUS, "missing").apply()
+            null
+        }
+    }
+
+    fun getStatus(context: Context): String {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return prefs.getString(KEY_STATUS, "") ?: ""
+    }
+
+    fun installReadyApk(context: Context) {
+        val file = getReadyApk(context)
+        if (file == null) {
+            Toast.makeText(context, "File APK belum siap. Unduh dulu.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        promptInstall(context, file)
     }
 
     private fun resolveDownloadedFile(localUri: String?): File? {
