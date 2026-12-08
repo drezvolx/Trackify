@@ -103,7 +103,9 @@ object ApkInstaller {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val path = prefs.getString(KEY_APK_PATH, null) ?: return null
         val file = File(path)
-        return if (file.exists()) file else {
+        return if (file.exists()) {
+            file
+        } else {
             prefs.edit().remove(KEY_APK_PATH).putString(KEY_STATUS, "missing").apply()
             null
         }

@@ -168,7 +168,10 @@ fun SettingsScreen(
     onUpdateReminderTime: (ReminderTime) -> Unit = {},
     onExportCsv: (Uri, YearMonth, (DataTaskResult) -> Unit) -> Unit = { _, _, _ -> },
     onBackupData: (Uri, (DataTaskResult) -> Unit) -> Unit = { _, _ -> },
-    onInspectBackup: (Uri, (EngineResult<BackupPayload>) -> Unit) -> Unit = { _, cb -> cb(EngineResult.Err("Unavailable")) },
+    onInspectBackup: (
+        Uri,
+        (EngineResult<BackupPayload>) -> Unit,
+    ) -> Unit = { _, cb -> cb(EngineResult.Err("Unavailable")) },
     onRestoreBackup: (BackupPayload, (DataTaskResult) -> Unit) -> Unit = { _, _ -> },
     onResetData: () -> Unit = {},
     courierName: String = "",
@@ -253,6 +256,7 @@ fun SettingsScreen(
         onInspectBackup(uri) { result ->
             when (result) {
                 is EngineResult.Ok -> pendingRestore = result.value
+
                 is EngineResult.Err -> Toast.makeText(
                     context,
                     DataTaskResult.BackupRestoreFailed(result.message).message(context),

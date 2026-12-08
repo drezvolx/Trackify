@@ -654,7 +654,9 @@ class TrackifyViewModel @Inject constructor(private val repository: TrackifyRepo
             val dayMs = 24L * 60L * 60L * 1000L
             if (now - prefs.lastAutoBackupAt < dayMs) return@launch
 
-            val stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm"))
+            val stamp = java.time.LocalDateTime.now().format(
+                java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm"),
+            )
             val payload = BackupPayload(
                 logs = repository.dumpLogs(),
                 locations = repository.dumpLocations(),
